@@ -70,6 +70,19 @@ export const ProgramStore = signalStore(
 
     return {
       load,
+      /** Пустое состояние: завести программу и сразу открыть форму первого дня */
+      async create(cycleStart: string): Promise<void> {
+        if (store.saving()) return;
+        patchState(store, { saving: true, formError: null });
+        try {
+          await repo.create('Моя программа', cycleStart);
+          patchState(store, { saving: false });
+          await load();
+          patchState(store, { editing: 'day:new' });
+        } catch (e) {
+          patchState(store, { saving: false, formError: message(e) });
+        }
+      },
       edit(key: string | null): void {
         patchState(store, { editing: key, confirm: null, formError: null, savedId: null });
       },

@@ -1,5 +1,5 @@
 // apps/web/src/features/auth-by-email/ui/login-form.ts — Angular 22, typed reactive forms
-import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SessionStore } from '@web/entities/session';
 import { UiButton } from '@web/shared/ui';
@@ -7,6 +7,8 @@ import { UiButton } from '@web/shared/ui';
 const INPUT =
   'h-12 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-base text-stone-900 ' +
   'outline-none focus:border-accent focus:ring-2 focus:ring-accent/30';
+
+export type AuthMode = 'sign-in' | 'sign-up';
 
 @Component({
   selector: 'app-login-form',
@@ -23,7 +25,8 @@ const INPUT =
       <div class="flex flex-col gap-2">
         <label for="password" class="text-sm font-medium">Пароль</label>
         <div class="relative">
-          <input id="password" formControlName="password" autocomplete="current-password"
+          <input id="password" formControlName="password"
+                 [attr.autocomplete]="mode() === 'sign-up' ? 'new-password' : 'current-password'"
                  [type]="showPassword() ? 'text' : 'password'" class="${INPUT} pr-12" />
           <button type="button" class="absolute top-0.5 right-0.5 flex size-11 items-center justify-center text-stone-600"
                   [attr.aria-label]="showPassword() ? 'Скрыть пароль' : 'Показать пароль'"
@@ -34,13 +37,17 @@ const INPUT =
             </svg>
           </button>
         </div>
+        @if (mode() === 'sign-up') {
+          <p class="text-[13px] text-stone-600">Минимум 8 символов</p>
+        }
         @if (error(); as message) {
           <p role="alert" class="text-sm text-red-700">{{ message }}</p>
         }
       </div>
 
       <button uiButton type="submit" [disabled]="pending()">
-        {{ pending() ? 'Входим…' : 'Войти' }}
+        @if (mode() === 'sign-up') { {{ pending() ? 'Создаю аккаунт…' : 'Зарегистрироваться' }} }
+        @else { {{ pending() ? 'Входим…' : 'Войти' }} }
       </button>
     </form>
   `,
@@ -48,8 +55,11 @@ const INPUT =
 export class LoginForm {
   private readonly session = inject(SessionStore);
 
+  readonly mode = input<AuthMode>('sign-in');
   /** Страница решает, куда вести после входа: фича не знает про роуты */
   readonly signedIn = output<void>();
+  /** Регистрация прошла, но Supabase ждёт подтверждения почты */
+  readonly confirmEmail = output<string>();
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
@@ -64,10 +74,25 @@ export class LoginForm {
       this.error.set('Введи email и пароль');
       return;
     }
+    const { email, password } = this.form.getRawValue();
+    const signUp = this.mode() === 'sign-up';
+    if (signUp && password.length < 8) {
+      this.error.set('Пароль — минимум 8 символов');
+      return;
+    }
     if (this.pending()) return; // защита от двойного тапа
     this.pending.set(true);
     this.error.set(null);
-    const { email, password } = this.form.getRawValue();
+
+    if (signUp) {
+      const result = await this.session.signUp(email, password);
+      this.pending.set(false);
+      if (result.status === 'error') this.error.set(result.message);
+      else if (result.status === 'confirm-email') this.confirmEmail.emit(email.trim());
+      else this.signedIn.emit();
+      return;
+    }
+
     const message = await this.session.signIn(email, password);
     this.pending.set(false);
     if (message) this.error.set(message);

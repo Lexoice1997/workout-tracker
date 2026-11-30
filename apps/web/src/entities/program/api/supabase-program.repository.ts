@@ -77,6 +77,11 @@ export class SupabaseProgramRepository extends ProgramRepository {
     };
   }
 
+  override async create(title: string, cycleStart: string): Promise<void> {
+    const { error } = await this.sb.from('programs').insert({ title, is_active: true, cycle_start: cycleStart });
+    if (error) throw new Error(error.message);
+  }
+
   override async catalog(): Promise<CatalogExercise[]> {
     const { data, error } = await this.sb.from('exercises').select('id, name, equipment, default_step_kg').order('name');
     if (error) throw new Error(error.message);

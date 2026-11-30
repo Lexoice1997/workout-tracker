@@ -33,7 +33,13 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
           @for (i of [1, 2, 3]; track i) { <div class="h-40 animate-pulse rounded-2xl bg-stone-200"></div> }
         }
         @case ('empty') {
-          <p class="text-sm text-stone-600">Нет активной программы. Залей её скриптом supabase/scripts/my-program.sql.</p>
+          <section class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4">
+            <p class="text-sm text-stone-600">Программы пока нет. Создай её: добавь тренировочные дни и упражнения в них — веса и подходы можно поменять в любой момент.</p>
+            @if (store.formError(); as e) { <p role="alert" class="text-sm text-red-700">{{ e }}</p> }
+            <button uiButton type="button" class="self-start" [disabled]="store.saving()" (click)="store.create(today)">
+              {{ store.saving() ? 'Создаю…' : 'Создать программу' }}
+            </button>
+          </section>
         }
         @case ('error') {
           <p class="text-sm text-red-700">{{ store.error() }}</p>
@@ -174,6 +180,8 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
 export class ProgramPage implements OnInit {
   protected readonly store = inject(ProgramStore);
   private readonly injector = inject(Injector);
+  /** Старт цикла новой программы — сегодня */
+  protected readonly today = todayLocal();
 
   /** ?slot=<id> — открыть слот сразу (ссылка «Настроить» из карточки упражнения) */
   readonly slot = input<string>();

@@ -147,7 +147,7 @@ const round = (n: number) => formatKg(Math.round(n));
                 }
               } @empty {
                 <p class="rounded-2xl border border-dashed border-stone-300 p-4 text-sm text-stone-600">
-                  {{ store.isToday() ? 'Сегодня ещё ничего. Отправь фото тарелки в Claude или добавь вручную.' : 'В этот день записей нет.' }}
+                  {{ store.isToday() ? 'Сегодня ещё ничего — добавь приём пищи.' : 'В этот день записей нет.' }}
                 </p>
               }
             }

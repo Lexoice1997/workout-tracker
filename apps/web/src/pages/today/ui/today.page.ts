@@ -24,7 +24,8 @@ import { TodayStore } from '../model/today.store';
         }
         @case ('empty') {
           <h1 class="text-2xl font-bold">Нет активной программы</h1>
-          <p class="text-sm text-stone-600">Залей программу скриптом supabase/scripts/my-program.sql в SQL Editor.</p>
+          <p class="text-sm text-stone-600">Составь свою программу тренировок — и здесь появится план на день.</p>
+          <a uiButton routerLink="/program" class="self-start">Создать программу</a>
         }
         @case ('error') {
           <h1 class="text-2xl font-bold">Не удалось загрузить</h1>

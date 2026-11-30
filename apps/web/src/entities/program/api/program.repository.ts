@@ -6,6 +6,8 @@ import type {
 export abstract class ProgramRepository {
   /** Активная программа: дни по порядку, в каждом слоты по порядку; null — программы нет */
   abstract active(): Promise<ProgramTree | null>;
+  /** Новая пустая активная программа (для нового пользователя) */
+  abstract create(title: string, cycleStart: string): Promise<void>;
   /** Каталог: общие упражнения + свои */
   abstract catalog(): Promise<CatalogExercise[]>;
   abstract updateSlot(id: string, patch: SlotPatch): Promise<ProgramSlot>;

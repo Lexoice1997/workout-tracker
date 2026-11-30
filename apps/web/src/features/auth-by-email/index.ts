@@ -1,1 +1,1 @@
-export { LoginForm } from './ui/login-form';
+export { LoginForm, type AuthMode } from './ui/login-form';

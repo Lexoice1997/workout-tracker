@@ -12,8 +12,13 @@ interface SessionState {
 
 const AUTH_ERRORS: Readonly<Record<string, string>> = {
   'Invalid login credentials': 'Неверный email или пароль',
-  'Email not confirmed': 'Email не подтверждён — подтверди пользователя в панели Supabase',
+  'Email not confirmed': 'Email не подтверждён — открой ссылку из письма',
+  'User already registered': 'Такой email уже зарегистрирован — войди',
+  'Password should be at least 6 characters.': 'Пароль — минимум 6 символов',
+  'Signup requires a valid password': 'Введи пароль',
 };
+
+export type SignUpResult = { readonly status: 'signed-in' | 'confirm-email' } | { readonly status: 'error'; readonly message: string };
 
 /** Единственный глобальный стор приложения */
 export const SessionStore = signalStore(
@@ -32,6 +37,22 @@ export const SessionStore = signalStore(
       // onAuthStateChange тоже выставит сессию — дублируем, чтобы guard после navigate видел её сразу
       patchState(store, { session: data.session, status: 'ready' });
       return null;
+    },
+    /** Регистрация. Если в Supabase включено подтверждение почты — сессии не будет до перехода по ссылке */
+    async signUp(email: string, password: string): Promise<SignUpResult> {
+      const { data, error } = await sb.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { emailRedirectTo: `${location.origin}/today` },
+      });
+      if (error) return { status: 'error', message: AUTH_ERRORS[error.message] ?? error.message };
+      // Supabase не раскрывает, что email занят: вернёт user без identities
+      if (data.user && data.user.identities?.length === 0) {
+        return { status: 'error', message: AUTH_ERRORS['User already registered']! };
+      }
+      if (!data.session) return { status: 'confirm-email' };
+      patchState(store, { session: data.session, status: 'ready' });
+      return { status: 'signed-in' };
     },
     async signOut(): Promise<void> {
       await sb.auth.signOut();

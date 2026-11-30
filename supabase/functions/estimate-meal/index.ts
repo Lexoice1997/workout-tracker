@@ -78,6 +78,11 @@ Deno.serve(async (req) => {
   if (!url || !anon) return json(500, { error: 'Нет SUPABASE_URL / SUPABASE_ANON_KEY в окружении функции' });
   const { data: auth, error: authError } = await createClient(url, anon).auth.getUser(jwt);
   if (authError || !auth.user) return json(401, { error: 'Нужен вход' });
+  // Регистрация открыта, а ключ Claude API — личный: функция только для владельца.
+  // Секреты проекта общие для всех функций, поэтому по умолчанию берём MCP_USER_ID из meal-mcp.
+  const owner = Deno.env.get('OWNER_USER_ID') ?? Deno.env.get('MCP_USER_ID');
+  if (!owner) return json(500, { error: 'Не задан секрет OWNER_USER_ID' });
+  if (auth.user.id !== owner) return json(403, { error: 'Оценка по фото недоступна' });
 
   // 2. Что прислали
   let body: Body;
