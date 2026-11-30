@@ -3,7 +3,8 @@ import { inject, Injectable } from '@angular/core';
 import type { Tables, TablesUpdate } from '@tracker/db-types';
 import { SUPABASE } from '@web/shared/api';
 import type {
-  CatalogExercise, CyclePatch, DayPatch, Equipment, NewExercise, ProgramDay, ProgramSlot, ProgramTree, SlotPatch,
+  CatalogExercise, CyclePatch, DayPatch, Equipment, NewExercise, ProgramDay, ProgramSlot, ProgramTemplate, ProgramTree, SlotPatch,
+  TemplateLevel,
 } from '../model/program.types';
 import { ProgramRepository } from './program.repository';
 
@@ -79,6 +80,35 @@ export class SupabaseProgramRepository extends ProgramRepository {
 
   override async create(title: string, cycleStart: string): Promise<void> {
     const { error } = await this.sb.from('programs').insert({ title, is_active: true, cycle_start: cycleStart });
+    if (error) throw new Error(error.message);
+  }
+
+  override async templates(): Promise<ProgramTemplate[]> {
+    const { data, error } = await this.sb
+      .from('programs')
+      .select('id, title, description, level, program_days(title, weekday, sort, program_exercises(sets, rep_min, rep_max, sort, exercises(name)))')
+      .is('user_id', null);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((p) => ({
+      id: p.id,
+      title: p.title,
+      description: p.description,
+      level: p.level as TemplateLevel | null, // CHECK в БД
+      days: [...p.program_days].sort(bySort).map((d) => ({
+        title: d.title,
+        weekday: d.weekday,
+        exercises: [...d.program_exercises].sort(bySort).map((e) => ({
+          name: e.exercises?.name ?? '—',
+          sets: e.sets,
+          repMin: e.rep_min,
+          repMax: e.rep_max,
+        })),
+      })),
+    }));
+  }
+
+  override async createFromTemplate(templateId: string, cycleStart: string): Promise<void> {
+    const { error } = await this.sb.rpc('create_program_from_template', { template_id: templateId, start_date: cycleStart });
     if (error) throw new Error(error.message);
   }
 

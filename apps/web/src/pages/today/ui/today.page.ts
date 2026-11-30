@@ -24,8 +24,8 @@ import { TodayStore } from '../model/today.store';
         }
         @case ('empty') {
           <h1 class="text-2xl font-bold">Нет активной программы</h1>
-          <p class="text-sm text-stone-600">Составь свою программу тренировок — и здесь появится план на день.</p>
-          <a uiButton routerLink="/program" class="self-start">Создать программу</a>
+          <p class="text-sm text-stone-600">Выбери готовую программу или собери свою — и здесь появится план на день.</p>
+          <a uiButton routerLink="/program" class="self-start">Выбрать программу</a>
         }
         @case ('error') {
           <h1 class="text-2xl font-bold">Не удалось загрузить</h1>

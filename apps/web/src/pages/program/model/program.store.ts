@@ -3,12 +3,15 @@ import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import {
   ProgramRepository,
-  type CatalogExercise, type CyclePatch, type DayPatch, type ProgramDayWithSlots, type ProgramSlot, type ProgramTree, type SlotPatch,
+  type CatalogExercise, type CyclePatch, type DayPatch, type ProgramDayWithSlots, type ProgramSlot, type ProgramTemplate, type ProgramTree,
+  type SlotPatch,
 } from '@web/entities/program';
 
 interface ProgramState {
   readonly program: ProgramTree | null;
   readonly catalog: readonly CatalogExercise[];
+  /** Готовые программы — грузятся только в пустом состоянии */
+  readonly templates: readonly ProgramTemplate[];
   readonly status: 'loading' | 'ready' | 'empty' | 'error';
   readonly error: string | null;
   /** Что раскрыто: id слота | 'new:<dayId>' | 'day:<dayId>' | 'day:new' | 'cycle' */
@@ -25,7 +28,7 @@ const nextSort = (items: readonly { readonly sort: number }[]) => Math.max(0, ..
 
 export const ProgramStore = signalStore(
   withState<ProgramState>({
-    program: null, catalog: [], status: 'loading', error: null,
+    program: null, catalog: [], templates: [], status: 'loading', error: null,
     editing: null, confirm: null, reorderDay: null, savedId: null, saving: false, formError: null,
   }),
   withMethods((store, repo = inject(ProgramRepository)) => {
@@ -62,7 +65,8 @@ export const ProgramStore = signalStore(
       try {
         const [program, catalog] = await Promise.all([repo.active(), repo.catalog()]); // независимы → параллельно
         const exists = program?.days.some((d) => d.slots.some((s) => s.id === openSlot)) ?? false;
-        patchState(store, { program, catalog, status: program ? 'ready' : 'empty', editing: exists ? (openSlot ?? null) : null });
+        const templates = program ? [] : await repo.templates();
+        patchState(store, { program, catalog, templates, status: program ? 'ready' : 'empty', editing: exists ? (openSlot ?? null) : null });
       } catch (e) {
         patchState(store, { status: 'error', error: message(e) });
       }
@@ -79,6 +83,18 @@ export const ProgramStore = signalStore(
           patchState(store, { saving: false });
           await load();
           patchState(store, { editing: 'day:new' });
+        } catch (e) {
+          patchState(store, { saving: false, formError: message(e) });
+        }
+      },
+      /** Пустое состояние: скопировать готовую программу и показать её в редакторе */
+      async useTemplate(templateId: string, cycleStart: string): Promise<void> {
+        if (store.saving()) return;
+        patchState(store, { saving: true, formError: null });
+        try {
+          await repo.createFromTemplate(templateId, cycleStart);
+          patchState(store, { saving: false });
+          await load();
         } catch (e) {
           patchState(store, { saving: false, formError: message(e) });
         }

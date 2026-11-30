@@ -6,6 +6,7 @@ import { ProgramRepository, SupabaseProgramRepository, type ProgramSlot } from '
 import { CycleForm } from '@web/features/edit-cycle';
 import { DayForm } from '@web/features/edit-day';
 import { SlotForm } from '@web/features/edit-slot';
+import { TemplatePicker } from '@web/features/pick-template';
 import { formatKg, formatScheme, weekdayShort } from '@web/shared/lib/format';
 import { todayLocal } from '@web/shared/lib/local-date';
 import { UiButton } from '@web/shared/ui';
@@ -17,7 +18,7 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
 
 @Component({
   selector: 'app-program-page',
-  imports: [CycleForm, DayForm, RouterLink, SlotForm, UiButton],
+  imports: [CycleForm, DayForm, RouterLink, SlotForm, TemplatePicker, UiButton],
   providers: [ProgramStore, { provide: ProgramRepository, useClass: SupabaseProgramRepository }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -33,13 +34,8 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
           @for (i of [1, 2, 3]; track i) { <div class="h-40 animate-pulse rounded-2xl bg-stone-200"></div> }
         }
         @case ('empty') {
-          <section class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4">
-            <p class="text-sm text-stone-600">Программы пока нет. Создай её: добавь тренировочные дни и упражнения в них — веса и подходы можно поменять в любой момент.</p>
-            @if (store.formError(); as e) { <p role="alert" class="text-sm text-red-700">{{ e }}</p> }
-            <button uiButton type="button" class="self-start" [disabled]="store.saving()" (click)="store.create(today)">
-              {{ store.saving() ? 'Создаю…' : 'Создать программу' }}
-            </button>
-          </section>
+          <app-template-picker [templates]="store.templates()" [pending]="store.saving()" [error]="store.formError()"
+                               (pick)="store.useTemplate($event, today)" (scratch)="store.create(today)" />
         }
         @case ('error') {
           <p class="text-sm text-red-700">{{ store.error() }}</p>

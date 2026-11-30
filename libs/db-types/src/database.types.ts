@@ -278,6 +278,8 @@ export type Database = {
           is_active: boolean
           cycle_start: string | null
           deload_every: number
+          description: string | null
+          level: string | null
         }
         Insert: {
           id?: string
@@ -286,6 +288,8 @@ export type Database = {
           is_active?: boolean
           cycle_start?: string | null
           deload_every?: number
+          description?: string | null
+          level?: string | null
         }
         Update: {
           id?: string
@@ -294,6 +298,8 @@ export type Database = {
           is_active?: boolean
           cycle_start?: string | null
           deload_every?: number
+          description?: string | null
+          level?: string | null
         }
         Relationships: []
       }
@@ -425,7 +431,10 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      create_program_from_template: {
+        Args: { template_id: string; start_date: string }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

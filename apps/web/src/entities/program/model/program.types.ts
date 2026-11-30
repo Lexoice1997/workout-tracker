@@ -31,6 +31,21 @@ export interface ProgramTree {
   readonly days: readonly ProgramDayWithSlots[];
 }
 
+export type TemplateLevel = 'beginner' | 'intermediate' | 'advanced';
+
+/** Готовая программа из каталога (programs с user_id = null) — только для просмотра и копирования */
+export interface ProgramTemplate {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string | null;
+  readonly level: TemplateLevel | null;
+  readonly days: readonly {
+    readonly title: string;
+    readonly weekday: number | null;
+    readonly exercises: readonly { readonly name: string; readonly sets: number; readonly repMin: number; readonly repMax: number }[];
+  }[];
+}
+
 /** Своё упражнение, создаётся прямо из формы слота */
 export interface NewExercise {
   readonly name: string;

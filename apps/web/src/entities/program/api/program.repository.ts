@@ -1,6 +1,6 @@
 // apps/web/src/entities/program/api/program.repository.ts — контракт редактора программы
 import type {
-  CatalogExercise, CyclePatch, DayPatch, NewExercise, ProgramDay, ProgramSlot, ProgramTree, SlotPatch,
+  CatalogExercise, CyclePatch, DayPatch, NewExercise, ProgramDay, ProgramSlot, ProgramTemplate, ProgramTree, SlotPatch,
 } from '../model/program.types';
 
 export abstract class ProgramRepository {
@@ -8,6 +8,10 @@ export abstract class ProgramRepository {
   abstract active(): Promise<ProgramTree | null>;
   /** Новая пустая активная программа (для нового пользователя) */
   abstract create(title: string, cycleStart: string): Promise<void>;
+  /** Готовые программы: дни и упражнения по порядку */
+  abstract templates(): Promise<ProgramTemplate[]>;
+  /** Скопировать шаблон себе и сделать активным; прежняя активная программа остаётся в истории */
+  abstract createFromTemplate(templateId: string, cycleStart: string): Promise<void>;
   /** Каталог: общие упражнения + свои */
   abstract catalog(): Promise<CatalogExercise[]>;
   abstract updateSlot(id: string, patch: SlotPatch): Promise<ProgramSlot>;
