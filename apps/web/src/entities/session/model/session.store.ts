@@ -20,6 +20,31 @@ const AUTH_ERRORS: Readonly<Record<string, string>> = {
 
 export type SignUpResult = { readonly status: 'signed-in' | 'confirm-email' } | { readonly status: 'error'; readonly message: string };
 
+/** signed-in — вошли; not-linked — этот Telegram ещё ни к чему не привязан (только для signin) */
+export type TelegramAuthResult =
+  | { readonly status: 'signed-in' | 'not-linked' | 'linked' }
+  | { readonly status: 'error'; readonly message: string };
+
+interface TgAuthResponse {
+  readonly status?: 'ok' | 'not_linked';
+  readonly session?: { readonly access_token: string; readonly refresh_token: string };
+  readonly error?: string;
+}
+
+/** Текст ошибки из ответа функции: supabase-js кладёт сам Response в error.context */
+async function functionError(error: unknown): Promise<string> {
+  const response = (error as { context?: unknown }).context;
+  if (response instanceof Response) {
+    try {
+      const body = (await response.json()) as TgAuthResponse;
+      if (body.error) return body.error;
+    } catch {
+      /* не JSON — ниже общий текст */
+    }
+  }
+  return error instanceof Error ? error.message : 'Не удалось связаться с сервером';
+}
+
 /** Единственный глобальный стор приложения */
 export const SessionStore = signalStore(
   { providedIn: 'root' },
@@ -30,6 +55,21 @@ export const SessionStore = signalStore(
     isAuthenticated: computed(() => session() !== null),
   })),
   withMethods((store, sb = inject(SUPABASE)) => ({
+    /**
+     * Вход из Telegram Mini App по подписанной initData.
+     * signin — только если Telegram уже привязан; signup — создать аккаунт; link — привязать к текущему аккаунту.
+     */
+    async telegram(action: 'signin' | 'signup' | 'link', initData: string): Promise<TelegramAuthResult> {
+      const { data, error } = await sb.functions.invoke<TgAuthResponse>('tg-auth', { body: { action, initData } });
+      if (error) return { status: 'error', message: await functionError(error) };
+      if (data?.status === 'not_linked') return { status: 'not-linked' };
+      if (action === 'link') return { status: 'linked' };
+      if (!data?.session) return { status: 'error', message: 'Сервер не вернул сессию' };
+      const { data: set, error: setError } = await sb.auth.setSession(data.session);
+      if (setError || !set.session) return { status: 'error', message: setError?.message ?? 'Не удалось сохранить сессию' };
+      patchState(store, { session: set.session, status: 'ready' });
+      return { status: 'signed-in' };
+    },
     /** null — успех; строка — текст ошибки для формы */
     async signIn(email: string, password: string): Promise<string | null> {
       const { data, error } = await sb.auth.signInWithPassword({ email: email.trim(), password });

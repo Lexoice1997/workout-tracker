@@ -1,0 +1,76 @@
+// apps/web/src/shared/lib/telegram.ts — Telegram Mini App: загрузка SDK и типизированный доступ к WebApp
+// https://core.telegram.org/bots/webapps
+
+/** Только то, чем пользуемся. Полный API — в документации */
+export interface TelegramWebApp {
+  readonly initData: string;
+  readonly initDataUnsafe: { readonly user?: { readonly id: number; readonly first_name?: string; readonly username?: string } };
+  readonly version: string;
+  readonly platform: string;
+  isVersionAtLeast(version: string): boolean;
+  ready(): void;
+  expand(): void;
+  disableVerticalSwipes?(): void;
+  setHeaderColor(color: string): void;
+  setBackgroundColor(color: string): void;
+  setBottomBarColor?(color: string): void;
+  readonly BackButton: {
+    show(): void;
+    hide(): void;
+    onClick(cb: () => void): void;
+    offClick(cb: () => void): void;
+  };
+  readonly HapticFeedback: {
+    selectionChanged(): void;
+    impactOccurred(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
+    notificationOccurred(type: 'error' | 'success' | 'warning'): void;
+  };
+}
+
+declare global {
+  interface Window {
+    Telegram?: { WebApp?: TelegramWebApp };
+  }
+}
+
+const SDK = 'https://telegram.org/js/telegram-web-app.js';
+const FLAG = 'tg-mini-app'; // sessionStorage: перезагрузка внутри Telegram может прийти уже без #tgWebAppData
+
+/** Открыто ли приложение внутри Telegram: клиент кладёт параметры запуска в hash URL */
+function launchedFromTelegram(): boolean {
+  try {
+    if (location.hash.includes('tgWebAppData')) {
+      sessionStorage.setItem(FLAG, '1');
+      return true;
+    }
+    return sessionStorage.getItem(FLAG) === '1';
+  } catch {
+    return location.hash.includes('tgWebAppData');
+  }
+}
+
+/**
+ * Вызывается в main.ts до старта Angular: SDK читает hash раньше, чем роутер его затрёт.
+ * Обычным браузерам скрипт не грузим — лишний запрос на чужой домен.
+ */
+export function loadTelegramSdk(): Promise<void> {
+  if (!launchedFromTelegram()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = SDK;
+    script.onload = () => resolve();
+    script.onerror = () => resolve(); // без SDK приложение работает как обычный сайт
+    document.head.appendChild(script);
+  });
+}
+
+/** WebApp, если мы внутри Telegram и он передал подписанные данные; иначе null */
+export function telegramWebApp(): TelegramWebApp | null {
+  const app = typeof window === 'undefined' ? undefined : window.Telegram?.WebApp;
+  return app?.initData ? app : null;
+}
+
+/** Лёгкая вибрация на шаге ± — только в Telegram */
+export function hapticSelection(): void {
+  telegramWebApp()?.HapticFeedback.selectionChanged();
+}

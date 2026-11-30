@@ -423,3 +423,7 @@ verify_jwt = false
 # MCP-коннектор для claude.ai: доступ по секрету в пути URL, JWT Supabase тут нет
 [functions.meal-mcp]
 verify_jwt = false
+
+# Вход из Telegram Mini App: подпись initData проверяет сама функция, JWT Supabase у пользователя ещё нет
+[functions.tg-auth]
+verify_jwt = false

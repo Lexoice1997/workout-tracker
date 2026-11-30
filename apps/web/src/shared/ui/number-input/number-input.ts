@@ -1,5 +1,6 @@
 // apps/web/src/shared/ui/number-input/number-input.ts — UI-кит: число с запятой + кнопки ± шаг
 import { ChangeDetectionStrategy, Component, effect, input, model, signal } from '@angular/core';
+import { hapticSelection } from '@web/shared/lib/telegram';
 
 const BTN =
   'flex size-11 shrink-0 items-center justify-center rounded-xl border border-stone-300 bg-white text-xl font-semibold ' +
@@ -60,6 +61,7 @@ export class UiNumberInput {
   }
 
   protected change(delta: number): void {
+    hapticSelection(); // в Telegram — лёгкая вибрация
     const next = Number(((this.value() ?? 0) + delta).toFixed(2));
     this.value.set(Math.max(this.min(), next));
   }
