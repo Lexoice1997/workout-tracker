@@ -9,7 +9,7 @@ interface NavItem {
   readonly path: string;
   readonly label: string;
   readonly icon: string; // d для <path> иконки 24×24
-  readonly mobile: boolean; // в нижней панели телефона 5 пунктов; «Программа» и «Замеры» (раз в месяц) — через «Ещё»
+  readonly mobile: boolean; // в нижней панели телефона 4 пункта; история, программа и замеры — через «Ещё»
 }
 
 const ITEMS: readonly NavItem[] = [
@@ -28,14 +28,14 @@ const ITEMS: readonly NavItem[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    <!-- Телефон: фиксированный низ, 5 равных кнопок. Активный пункт красим через aria-current, а не классами routerLinkActive: так базовый text-stone-* не перебивает цвет -->
+    <!-- Телефон: фиксированный низ, 4 равные кнопки. Активный пункт красим через aria-current, а не классами routerLinkActive: так базовый text-stone-* не перебивает цвет -->
     <nav aria-label="Разделы"
-         class="fixed inset-x-0 bottom-0 z-10 grid h-16 grid-cols-5 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+         class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-line bg-surface pb-[max(env(safe-area-inset-bottom),var(--tg-safe-area-inset-bottom,0px))] lg:hidden">
       @for (item of mobileItems; track item.path) {
         <a [routerLink]="item.path" routerLinkActive ariaCurrentWhenActive="page"
-           class="flex flex-col items-center justify-center gap-0.5 text-xs text-stone-600
-                  aria-[current=page]:font-semibold aria-[current=page]:text-accent">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           class="flex h-[68px] flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted
+                  aria-[current=page]:font-extrabold aria-[current=page]:text-accent-text">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
           {{ item.label }}
         </a>
@@ -44,12 +44,12 @@ const ITEMS: readonly NavItem[] = [
 
     <!-- Десктоп: боковое меню -->
     <aside class="hidden w-60 shrink-0 flex-col gap-1 border-r border-stone-200 bg-white px-4 py-6 lg:flex">
-      <p class="px-3 pb-5 text-base font-bold">Дневник</p>
+      <p class="px-3 pb-5 font-display text-base font-bold">Дневник</p>
       <nav aria-label="Разделы" class="flex flex-col gap-1">
         @for (item of items; track item.path) {
           <a [routerLink]="item.path" routerLinkActive ariaCurrentWhenActive="page"
              class="flex h-11 items-center rounded-lg px-3 text-[15px] text-stone-800 hover:bg-stone-100
-                    aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-accent">{{ item.label }}</a>
+                    aria-[current=page]:bg-soft aria-[current=page]:font-bold aria-[current=page]:text-accent-text">{{ item.label }}</a>
         }
       </nav>
       <div class="mt-auto flex flex-col gap-1 px-3 pt-6">

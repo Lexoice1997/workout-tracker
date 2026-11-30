@@ -4,7 +4,7 @@ import type { Tables, TablesUpdate } from '@tracker/db-types';
 import { SUPABASE } from '@web/shared/api';
 import type {
   CatalogExercise, CyclePatch, DayPatch, Equipment, NewExercise, ProgramDay, ProgramSlot, ProgramTemplate, ProgramTree, SlotPatch,
-  TemplateLevel,
+  TemplateLevel, TrainingPreferences,
 } from '../model/program.types';
 import { ProgramRepository } from './program.repository';
 
@@ -86,7 +86,7 @@ export class SupabaseProgramRepository extends ProgramRepository {
   override async templates(): Promise<ProgramTemplate[]> {
     const { data, error } = await this.sb
       .from('programs')
-      .select('id, title, description, level, program_days(title, weekday, sort, program_exercises(sets, rep_min, rep_max, sort, exercises(name)))')
+      .select('id, title, description, level, template_key, program_days(title, weekday, sort, program_exercises(sets, rep_min, rep_max, sort, exercises(name)))')
       .is('user_id', null);
     if (error) throw new Error(error.message);
     return (data ?? []).map((p) => ({
@@ -94,6 +94,7 @@ export class SupabaseProgramRepository extends ProgramRepository {
       title: p.title,
       description: p.description,
       level: p.level as TemplateLevel | null, // CHECK в БД
+      key: p.template_key,
       days: [...p.program_days].sort(bySort).map((d) => ({
         title: d.title,
         weekday: d.weekday,
@@ -109,6 +110,14 @@ export class SupabaseProgramRepository extends ProgramRepository {
 
   override async createFromTemplate(templateId: string, cycleStart: string): Promise<void> {
     const { error } = await this.sb.rpc('create_program_from_template', { template_id: templateId, start_date: cycleStart });
+    if (error) throw new Error(error.message);
+  }
+
+  override async savePreferences(prefs: TrainingPreferences): Promise<void> {
+    // user_id не шлём: default auth.uid(); onConflict — если строка профиля уже есть, обновится
+    const { error } = await this.sb
+      .from('profiles')
+      .upsert({ goal: prefs.goal, experience: prefs.experience, days_per_week: prefs.daysPerWeek }, { onConflict: 'user_id' });
     if (error) throw new Error(error.message);
   }
 

@@ -1,14 +1,19 @@
-// apps/web/src/pages/nutrition/ui/nutrition.page.ts — питание за день: итог против цели, приёмы пищи
+// apps/web/src/pages/nutrition/ui/nutrition.page.ts — питание за день: кольцо калорий, белок, записи
 // Фото еды считает Claude в своём приложении (коннектор meal-mcp), здесь — дневник, итоги и правка.
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import type { Meal, Progress } from '@tracker/domain';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import type { Meal } from '@tracker/domain';
 import { MealRepository, SupabaseMealRepository } from '@web/entities/meal';
-import { MealForm, SLOT_LABEL } from '@web/features/log-meal';
-import { formatDateLabel, formatKg } from '@web/shared/lib/format';
+import { MealForm } from '@web/features/log-meal';
+import { formatDateLabel } from '@web/shared/lib/format';
 import { UiButton, parseDecimal } from '@web/shared/ui';
 import { NutritionStore } from '../model/nutrition.store';
 
-const round = (n: number) => formatKg(Math.round(n));
+const INT = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+const TIME = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const RING = 2 * Math.PI * 52; // длина окружности кольца r=52
+const LABEL = 'text-xs font-extrabold uppercase tracking-[0.06em] text-muted';
+const INPUT = 'h-12 rounded-xl border border-stone-300 bg-surface px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30';
+const ACTION = 'flex min-h-[92px] flex-col items-start justify-between rounded-[18px] p-3 text-left';
 
 @Component({
   selector: 'app-nutrition-page',
@@ -20,177 +25,220 @@ const round = (n: number) => formatKg(Math.round(n));
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let s = store.summary();
-    <div class="mx-auto flex max-w-2xl flex-col gap-4 lg:max-w-5xl">
+    <div class="mx-auto flex max-w-xl flex-col gap-3.5">
       <header class="flex items-center justify-between gap-2">
-        <h1 class="text-2xl font-bold">Питание</h1>
+        <h1 class="font-display text-2xl font-bold">Питание</h1>
         <div class="flex items-center gap-1">
-          <button type="button" class="flex size-11 items-center justify-center rounded-xl text-stone-700 hover:bg-stone-200/60"
-                  aria-label="Предыдущий день" (click)="store.shiftDay(-1)">‹</button>
-          <span class="min-w-28 text-center text-[15px] font-medium">{{ store.isToday() ? 'Сегодня' : dateLabel(store.date()) }}</span>
-          <button type="button" class="flex size-11 items-center justify-center rounded-xl text-stone-700 hover:bg-stone-200/60
-                                       disabled:opacity-30" aria-label="Следующий день" [disabled]="store.isToday()"
-                  (click)="store.shiftDay(1)">›</button>
+          <button type="button" class="flex size-10 items-center justify-center rounded-full bg-surface text-ink" aria-label="Предыдущий день" (click)="store.shiftDay(-1)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <span class="min-w-20 px-1.5 text-center text-sm font-extrabold">{{ store.isToday() ? 'Сегодня' : dateLabel(store.date()) }}</span>
+          <button type="button" class="flex size-10 items-center justify-center rounded-full bg-surface text-ink disabled:opacity-30" aria-label="Следующий день"
+                  [disabled]="store.isToday()" (click)="store.shiftDay(1)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
         </div>
       </header>
 
-      <!-- grid-cols-1 = minmax(0,1fr): иначе длинная строка состава (nowrap) распирает колонку шире экрана -->
-      <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <div class="flex flex-col gap-4">
-          <!-- Итог дня -->
-          <section class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4" aria-labelledby="nu-day">
-            <div class="flex items-baseline justify-between">
-              <h2 id="nu-day" class="text-[15px] font-semibold">За день</h2>
-              <button type="button" class="h-9 text-sm font-medium text-stone-700 underline-offset-4 hover:underline"
-                      (click)="openTargets()">{{ store.hasTargets() ? 'Цели' : 'Задать цели' }}</button>
+      <!-- Итог дня -->
+      <section aria-label="Итог дня" class="flex flex-col gap-4 rounded-3xl bg-surface p-[18px]">
+        @if (store.editingTargets()) {
+          <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); saveTargets()">
+            <h2 class="text-[15px] font-extrabold">Цели на день</h2>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1.5">
+                <span class="text-[13px] text-muted">Ккал в день</span>
+                <input type="text" inputmode="numeric" placeholder="2500" [value]="kcalText()" (input)="kcalText.set($any($event.target).value)" class="${INPUT}" />
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="text-[13px] text-muted">Белок, г</span>
+                <input type="text" inputmode="numeric" placeholder="160" [value]="proteinText()" (input)="proteinText.set($any($event.target).value)" class="${INPUT}" />
+              </label>
             </div>
-            @if (store.editingTargets()) {
-              <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); saveTargets()">
-                <div class="grid grid-cols-2 gap-3">
-                  <label class="flex flex-col gap-1.5">
-                    <span class="text-[13px] text-stone-600">Ккал в день</span>
-                    <input type="text" inputmode="numeric" placeholder="2500" [value]="kcalText()" (input)="kcalText.set($any($event.target).value)"
-                           class="h-12 rounded-xl border border-stone-300 px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
-                  </label>
-                  <label class="flex flex-col gap-1.5">
-                    <span class="text-[13px] text-stone-600">Белок, г</span>
-                    <input type="text" inputmode="numeric" placeholder="180" [value]="proteinText()" (input)="proteinText.set($any($event.target).value)"
-                           class="h-12 rounded-xl border border-stone-300 px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
-                  </label>
-                </div>
-                <p class="-mt-1 text-[13px] text-stone-500">Белок на рекомпозиции — 1,6–2,2 г на кг веса. Пусто — без цели.</p>
-                @if (targetsInvalid()) { <p role="alert" class="text-sm text-red-700">Ккал 800–8000, белок 20–500 г.</p> }
-                @if (store.formError()) { <p role="alert" class="text-sm text-red-700">{{ store.formError() }}</p> }
-                <div class="flex gap-2">
-                  <button uiButton size="md" type="submit" class="flex-1" [disabled]="store.saving()">Сохранить</button>
-                  <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="store.editTargets(false)">Отмена</button>
-                </div>
-              </form>
-            } @else {
-              @for (p of [{ label: 'Калории', unit: 'ккал', v: s.kcal }, { label: 'Белок', unit: 'г', v: s.protein }]; track p.label) {
-                <div class="flex flex-col gap-1.5">
-                  <div class="flex items-baseline justify-between text-sm">
-                    <span class="text-stone-600">{{ p.label }}</span>
-                    <span class="tabular-nums"><strong class="text-base">{{ r(p.v.value) }}</strong>
-                      @if (p.v.target !== null) { / {{ r(p.v.target) }} } {{ p.unit }}</span>
-                  </div>
-                  @if (p.v.ratio !== null) {
-                    <div class="h-2 overflow-hidden rounded-full bg-stone-200" role="progressbar" [attr.aria-label]="p.label"
-                         [attr.aria-valuenow]="p.v.value" aria-valuemin="0" [attr.aria-valuemax]="p.v.target">
-                      <div class="h-full rounded-full" [class]="barClass(p.v)" [style.width.%]="Math.min(100, p.v.ratio * 100)"></div>
-                    </div>
-                    <span class="text-[13px] text-stone-600 tabular-nums">{{ leftText(p.v, p.unit) }}</span>
-                  }
-                </div>
+            <p class="-mt-1 text-[13px] text-muted">Белок — 1,6–2,2 г на кг веса. Пусто — без цели.</p>
+            @if (targetsInvalid()) { <p role="alert" class="text-sm text-red-600">Ккал 800–8000, белок 20–500 г.</p> }
+            @if (store.formError()) { <p role="alert" class="text-sm text-red-600">{{ store.formError() }}</p> }
+            <div class="flex gap-2">
+              <button uiButton size="md" type="submit" class="flex-1" [disabled]="store.saving()">Сохранить</button>
+              <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="store.editTargets(false)">Отмена</button>
+            </div>
+          </form>
+        } @else {
+          <div class="flex items-center gap-4">
+            <div class="relative size-28 shrink-0">
+              <svg width="112" height="112" viewBox="0 0 120 120" role="img" [attr.aria-label]="ringLabel()">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="var(--track)" stroke-width="12" />
+                <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round"
+                        [attr.stroke-dasharray]="ringDash()" transform="rotate(-90 60 60)" />
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center">
+                <span class="font-display text-lg font-bold">{{ ringCenter() }}</span>
+              </div>
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-1">
+              @if (s.kcal.left !== null) {
+                <span class="${LABEL}">{{ s.kcal.left >= 0 ? 'Осталось' : 'Перебор' }}</span>
+                <span class="font-display text-4xl font-bold leading-[1.05] text-accent-text">{{ int(abs(s.kcal.left)) }}</span>
+                <span class="text-sm text-muted">ккал · съедено {{ int(s.kcal.value) }} из {{ int(s.kcal.target!) }}</span>
+              } @else {
+                <span class="${LABEL}">Съедено</span>
+                <span class="font-display text-4xl font-bold leading-[1.05] text-accent-text">{{ int(s.kcal.value) }}</span>
+                <button type="button" class="self-start text-sm font-bold text-accent-text underline underline-offset-4" (click)="openTargets()">ккал · задать цель</button>
               }
-              <p class="text-[13px] text-stone-600 tabular-nums">Жиры {{ r(s.totals.fat) }} г · углеводы {{ r(s.totals.carbs) }} г</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2 rounded-[18px] bg-surface-2 p-3.5">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-[15px] font-extrabold">Белок — главное</span>
+              <span class="text-sm font-bold text-muted tabular-nums">{{ int(s.protein.value) }}{{ s.protein.target !== null ? ' из ' + int(s.protein.target) : '' }} г</span>
+            </div>
+            @if (s.protein.ratio !== null) {
+              <div class="h-2.5 rounded-full bg-track" role="progressbar" aria-label="Белок" [attr.aria-valuenow]="s.protein.value"
+                   aria-valuemin="0" [attr.aria-valuemax]="s.protein.target">
+                <div class="h-full rounded-full bg-warm" [style.width.%]="min(100, s.protein.ratio * 100)"></div>
+              </div>
+              <span class="text-[13px] text-muted">{{ proteinHint() }}</span>
+            } @else {
+              <span class="text-[13px] text-muted">Задай цель по белку — подскажу, сколько добрать.</span>
+            }
+          </div>
+          <div class="flex items-center justify-between text-[13px] text-muted tabular-nums">
+            <span>Жиры {{ int(s.totals.fat) }} г · углеводы {{ int(s.totals.carbs) }} г</span>
+            <button type="button" class="h-9 font-bold underline-offset-4 hover:underline" (click)="openTargets()">{{ store.hasTargets() ? 'Цели' : 'Задать цели' }}</button>
+          </div>
+        }
+      </section>
+
+      <!-- Добавить -->
+      @if (store.editing() === 'new') {
+        <section class="rounded-3xl bg-surface p-4" aria-labelledby="nu-new">
+          <h2 id="nu-new" class="mb-3 text-[15px] font-extrabold">Новый приём пищи</h2>
+          <app-meal-form [date]="store.date()" [pending]="store.saving()" [error]="store.formError()"
+                         (save)="store.save($event)" (dismiss)="store.edit(null)" />
+        </section>
+      } @else {
+        <section aria-label="Добавить" class="grid grid-cols-2 gap-2.5">
+          <button type="button" class="${ACTION} bg-accent text-on-accent" (click)="store.edit('new')">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
+            <span class="flex flex-col"><span class="text-[15px] font-extrabold">Вручную</span><span class="text-xs font-bold text-on-accent-muted">продукты и граммы</span></span>
+          </button>
+          <button type="button" class="${ACTION} bg-surface text-ink" [attr.aria-expanded]="store.recent() !== null" (click)="store.toggleRecent()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="text-accent-text"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></svg>
+            <span class="flex flex-col"><span class="text-[15px] font-extrabold">Повторить</span><span class="text-xs font-semibold text-muted">из недавних</span></span>
+          </button>
+        </section>
+        @if (store.recent(); as recent) {
+          <section aria-label="Недавние блюда" class="flex flex-col overflow-hidden rounded-[20px] bg-surface">
+            @for (m of recent; track m.id) {
+              <button type="button" class="flex min-h-14 items-center gap-3 border-b border-line px-4 text-left last:border-b-0 disabled:opacity-50"
+                      [disabled]="store.saving()" (click)="store.repeat(m)">
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate text-[15px] font-bold">{{ m.title }}</span>
+                  <span class="text-xs font-semibold text-muted">белок {{ int(m.totals.protein) }} г</span>
+                </span>
+                <span class="font-display text-sm font-medium">{{ int(m.totals.kcal) }}</span>
+                <span class="text-xl font-bold text-accent-text" aria-hidden="true">+</span>
+              </button>
+            } @empty {
+              <p class="p-4 text-sm text-muted">Пока нечего повторить — добавь первое блюдо вручную.</p>
             }
           </section>
+        }
+        @if (store.formError() && !store.editing()) { <p role="alert" class="text-sm text-red-600">{{ store.formError() }}</p> }
+        <p class="px-1 text-[13px] text-muted">Фото тарелки — в приложение Claude с подписью «запиши»: коннектор «Дневник питания» посчитает КБЖУ и добавит запись сюда.</p>
+      }
 
-          <!-- Новый приём пищи -->
-          @if (store.editing() === 'new') {
-            <section class="rounded-2xl border border-stone-200 bg-white p-4" aria-labelledby="nu-new">
-              <h2 id="nu-new" class="mb-3 text-[15px] font-semibold">Новый приём пищи</h2>
-              <app-meal-form [date]="store.date()" [pending]="store.saving()" [error]="store.formError()"
-                             (save)="store.save($event)" (dismiss)="store.edit(null)" />
-            </section>
-          } @else {
-            <div class="flex flex-col gap-2">
-              <button uiButton type="button" (click)="store.edit('new')">+ Добавить вручную</button>
-              <p class="text-[13px] text-stone-600">Фото еды — в приложение Claude с подписью «запиши»: коннектор «Дневник питания» посчитает КБЖУ и добавит запись сюда.</p>
-            </div>
+      <!-- Записи -->
+      <section aria-labelledby="nu-list" class="flex flex-col gap-1">
+        <h2 id="nu-list" class="${LABEL} mt-1 mb-0.5 px-1">Записи</h2>
+        @switch (store.status()) {
+          @case ('loading') {
+            <div class="h-24 animate-pulse rounded-[20px] bg-surface"></div>
           }
-        </div>
-
-        <!-- Приёмы пищи -->
-        <section class="flex flex-col gap-2" aria-labelledby="nu-list">
-          <h2 id="nu-list" class="text-[15px] font-semibold">Приёмы пищи</h2>
-          @switch (store.status()) {
-            @case ('loading') {
-              <div class="h-24 animate-pulse rounded-2xl bg-stone-200"></div>
-            }
-            @case ('error') {
-              <p class="text-sm text-red-700">{{ store.error() }}</p>
-              <button uiButton="secondary" size="md" type="button" class="self-start" (click)="store.reload()">Повторить</button>
-            }
-            @case ('ready') {
-              @for (g of s.bySlot; track g.slot) {
-                <div class="flex items-baseline justify-between px-1 pt-2 text-[13px] text-stone-600">
-                  <span class="font-semibold uppercase tracking-wide">{{ slotLabel[g.slot] }}</span>
-                  <span class="tabular-nums">{{ r(g.totals.kcal) }} ккал</span>
+          @case ('error') {
+            <p class="text-sm text-red-600">{{ store.error() }}</p>
+            <button uiButton="secondary" size="md" type="button" class="self-start" (click)="store.reload()">Повторить</button>
+          }
+          @case ('ready') {
+            @for (m of meals(); track m.id) {
+              @if (store.confirmDeleteId() === m.id) {
+                <div class="flex flex-col gap-3 rounded-[20px] bg-surface p-4">
+                  <p class="text-sm">Удалить «{{ m.title }}»? Это не отменить.</p>
+                  <div class="flex gap-2">
+                    <button uiButton="danger" size="md" type="button" class="flex-1" [disabled]="store.saving()"
+                            (click)="store.remove(m.id)">{{ store.saving() ? 'Удаляю…' : 'Да, удалить' }}</button>
+                    <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="store.askDelete(null)">Нет</button>
+                  </div>
                 </div>
-                @for (m of g.meals; track m.id) {
-                  <article class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4">
-                    @if (store.confirmDeleteId() === m.id) {
-                      <div class="flex flex-col gap-3 rounded-xl bg-red-50 p-3">
-                        <p class="text-sm text-red-900">Удалить «{{ m.title }}»? Это не отменить.</p>
-                        <div class="flex gap-2">
-                          <button uiButton="danger" size="md" type="button" class="flex-1" [disabled]="store.saving()"
-                                  (click)="store.remove(m.id)">{{ store.saving() ? 'Удаляю…' : 'Да, удалить' }}</button>
-                          <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="store.askDelete(null)">Нет</button>
-                        </div>
-                      </div>
-                    } @else if (store.editing() === m.id) {
-                      <app-meal-form [date]="store.date()" [initial]="m" [pending]="store.saving()" [error]="store.formError()"
-                                     (save)="store.save($event)" (dismiss)="store.edit(null)" (remove)="store.askDelete(m.id)" />
-                    } @else {
-                      <div class="flex items-start justify-between gap-3">
-                        <div class="flex min-w-0 flex-col gap-1">
-                          <span class="text-[15px] font-semibold">{{ m.title }}</span>
-                          <span class="text-[13px] text-stone-600 tabular-nums">{{ line(m) }}</span>
-                          <span class="truncate text-[13px] text-stone-500">{{ items(m) }}</span>
-                        </div>
-                        <button type="button" class="h-9 shrink-0 text-sm font-medium text-stone-700 underline-offset-4 hover:underline"
-                                (click)="store.edit(m.id)">Изменить</button>
-                      </div>
-                    }
-                  </article>
-                }
-              } @empty {
-                <p class="rounded-2xl border border-dashed border-stone-300 p-4 text-sm text-stone-600">
-                  {{ store.isToday() ? 'Сегодня ещё ничего — добавь приём пищи.' : 'В этот день записей нет.' }}
-                </p>
+              } @else if (store.editing() === m.id) {
+                <div class="rounded-[20px] bg-surface p-4">
+                  <app-meal-form [date]="store.date()" [initial]="m" [pending]="store.saving()" [error]="store.formError()"
+                                 (save)="store.save($event)" (dismiss)="store.edit(null)" (remove)="store.askDelete(m.id)" />
+                </div>
+              } @else {
+                <button type="button" class="flex min-h-[52px] items-center gap-3.5 border-b border-line px-1 text-left" (click)="store.edit(m.id)"
+                        [attr.aria-label]="m.title + ', ' + int(m.totals.kcal) + ' ккал, изменить'">
+                  <span class="w-11 font-display text-xs font-medium text-muted">{{ time(m) }}</span>
+                  <span class="flex min-w-0 flex-1 flex-col gap-px">
+                    <span class="truncate text-[15px] font-bold">{{ m.title }}</span>
+                    <span class="text-xs font-semibold text-muted">белок {{ int(m.totals.protein) }} г</span>
+                  </span>
+                  <span class="font-display text-sm font-medium">{{ int(m.totals.kcal) }}</span>
+                </button>
               }
+            } @empty {
+              <p class="rounded-[20px] border border-dashed border-stone-300 p-4 text-sm text-muted">
+                {{ store.isToday() ? 'Сегодня ещё ничего — добавь приём пищи.' : 'В этот день записей нет.' }}
+              </p>
             }
           }
-        </section>
-      </div>
+        }
+      </section>
     </div>
   `,
 })
 export class NutritionPage {
   protected readonly store = inject(NutritionStore);
-  protected readonly slotLabel = SLOT_LABEL;
-  protected readonly r = round;
-  protected readonly Math = Math;
+  protected readonly int = (n: number) => INT.format(Math.round(n));
+  protected readonly abs = Math.abs;
+  protected readonly min = Math.min;
 
   protected readonly kcalText = signal('');
   protected readonly proteinText = signal('');
   protected readonly targetsInvalid = signal(false);
 
+  /** Записи дня по времени добавления */
+  protected readonly meals = computed(() =>
+    [...this.store.summary().bySlot.flatMap((g) => g.meals)].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+  );
+
+  protected readonly ringDash = computed(() => {
+    const r = this.store.summary().kcal.ratio ?? 0;
+    const filled = Math.min(1, r) * RING;
+    return `${filled} ${RING}`;
+  });
+  protected readonly ringCenter = computed(() => {
+    const k = this.store.summary().kcal;
+    return k.ratio === null ? '—' : `${Math.round(k.ratio * 100)}%`;
+  });
+  protected readonly ringLabel = computed(() => {
+    const k = this.store.summary().kcal;
+    return k.ratio === null ? 'Цель по калориям не задана' : `Съедено ${Math.round(k.ratio * 100)}% нормы калорий`;
+  });
+
+  protected readonly proteinHint = computed(() => {
+    const p = this.store.summary().protein;
+    if (p.left === null) return '';
+    return p.left > 0 ? `Добери ${INT.format(Math.ceil(p.left))} г: творог, курица или протеин` : 'Норма белка на сегодня выполнена';
+  });
+
   protected dateLabel(d: string): string {
     return formatDateLabel(d);
   }
 
-  protected line(m: Meal): string {
-    const t = m.totals;
-    return `${round(t.kcal)} ккал · Б ${round(t.protein)} · Ж ${round(t.fat)} · У ${round(t.carbs)}`;
-  }
-
-  protected items(m: Meal): string {
-    return m.items.map((i) => `${i.name} ${round(i.grams)} г`).join(', ');
-  }
-
-  protected barClass(p: Progress): string {
-    if (p.ratio === null) return 'bg-accent';
-    if (p.ratio > 1.1) return 'bg-red-500';
-    return p.ratio >= 0.9 ? 'bg-green-600' : 'bg-accent';
-  }
-
-  protected leftText(p: Progress, unit: string): string {
-    if (p.left === null) return '';
-    if (p.left > 0) return `Осталось ${round(p.left)} ${unit}`;
-    if (p.left < 0) return `Перебор ${round(-p.left)} ${unit}`;
-    return 'Ровно в цель';
+  protected time(m: Meal): string {
+    return TIME.format(new Date(m.createdAt));
   }
 
   protected openTargets(): void {

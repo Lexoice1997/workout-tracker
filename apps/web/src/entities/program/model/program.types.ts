@@ -39,11 +39,20 @@ export interface ProgramTemplate {
   readonly title: string;
   readonly description: string | null;
   readonly level: TemplateLevel | null;
+  /** Стабильный ключ ('full-body-3', 'upper-lower-4' …): по нему знакомство выбирает программу */
+  readonly key: string | null;
   readonly days: readonly {
     readonly title: string;
     readonly weekday: number | null;
     readonly exercises: readonly { readonly name: string; readonly sets: number; readonly repMin: number; readonly repMax: number }[];
   }[];
+}
+
+/** Ответы знакомства: сохраняются в профиль */
+export interface TrainingPreferences {
+  readonly goal: 'muscle' | 'strength' | 'lean' | 'fit';
+  readonly experience: 'new' | 'mid' | 'pro';
+  readonly daysPerWeek: number; // 2–5
 }
 
 /** Своё упражнение, создаётся прямо из формы слота */

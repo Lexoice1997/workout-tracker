@@ -1,6 +1,6 @@
 // apps/web/src/entities/workout/api/supabase-workout.repository.ts — реализация на supabase-js 2.x
 import { inject, Injectable } from '@angular/core';
-import type { ActiveProgram, IsoDate, PlanSlot, SetLog, Workout } from '@tracker/domain';
+import { e1rm, type ActiveProgram, type IsoDate, type PlanSlot, type SetLog, type Workout } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
 import {
   logRowToSetLog, toActiveProgram, toHistoryEntry, toPlanSlot, toSetLog, toSetLogInsert, toWorkout, toWorkoutInsert,
@@ -96,5 +96,24 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
   override async deleteWorkout(workoutId: string): Promise<void> {
     const { error } = await this.sb.from('workouts').delete().eq('id', workoutId);
     if (error) throw new Error(error.message);
+  }
+
+  override async workoutDates(since: IsoDate): Promise<IsoDate[]> {
+    const { data, error } = await this.sb.from('workouts').select('date').gte('date', since).order('date');
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((r) => r.date);
+  }
+
+  override async bestE1rm(exerciseId: string, excludeWorkoutId: string): Promise<number | null> {
+    const { data, error } = await this.sb
+      .from('set_logs')
+      .select('weight_kg, reps')
+      .eq('exercise_id', exerciseId)
+      .neq('workout_id', excludeWorkoutId)
+      .gt('weight_kg', 0) // свой вес — не рекорд по килограммам
+      .limit(1000);
+    if (error) throw new Error(error.message);
+    const best = Math.max(0, ...(data ?? []).map((r) => e1rm(Number(r.weight_kg), Math.max(0, ...r.reps))));
+    return best > 0 ? best : null;
   }
 }

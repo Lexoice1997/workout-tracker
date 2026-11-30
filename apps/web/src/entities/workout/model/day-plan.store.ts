@@ -1,30 +1,32 @@
-// apps/web/src/pages/today/model/today.store.ts — @ngrx/signals 22, Angular 22, RxJS 7
+// apps/web/src/entities/workout/model/day-plan.store.ts — план дня: программа, слоты, прошлые и сегодняшние подходы
+// @ngrx/signals 22, Angular 22, RxJS 7. Общий для экранов «Сегодня» и «Тренировка»: у каждого свой экземпляр.
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import {
-  cycleWeek, isDeloadWeek, isoWeekday, nextPlan, pickDay, relevantLast,
-  type ActiveProgram, type Plan, type PlanSlot, type SetLog, type Workout,
+  cycleWeek, decide, isDeloadWeek, isoWeekday, nextPlan, pickDay, relevantLast, trainingStreak,
+  type ActiveProgram, type IsoDate, type Plan, type PlanSlot, type SetLog, type Workout,
 } from '@tracker/domain';
-import { WorkoutRepository } from '@web/entities/workout';
 import { todayLocal } from '@web/shared/lib/local-date';
 import { uuid } from '@web/shared/lib/uuid';
 import { catchError, EMPTY, from, pipe, switchMap, tap } from 'rxjs';
+import { WorkoutRepository } from '../api/workout.repository';
 
 type Status = 'loading' | 'ready' | 'error';
 
-interface TodayState {
+interface DayPlanState {
   readonly date: string;
   readonly program: ActiveProgram | null;
   readonly programStatus: Status | 'empty'; // empty — активной программы нет
   readonly dayId: string | null;
   readonly slots: readonly PlanSlot[];
   readonly lastNormal: Readonly<Record<string, SetLog>>; // slotId → лог; Record, а не Map: state — простой объект
-  readonly workout: Workout | null;                      // тренировка дня: из базы или новая (создастся при первом «Готово»)
+  readonly workout: Workout | null;                      // тренировка дня: из базы или новая (создастся при первом подходе)
   readonly todayLogs: Readonly<Record<string, SetLog>>;  // slotId → записанный сегодня лог
   readonly activeSlotId: string | null;                  // раскрытая карточка
   readonly dayStatus: Status;
   readonly error: string | null;
+  readonly workoutDates: readonly IsoDate[] | null;      // для серии недель; null — ещё не загрузили
 }
 
 export interface ExerciseCardVm {
@@ -33,6 +35,10 @@ export interface ExerciseCardVm {
   readonly last: SetLog | null;
   readonly logged: SetLog | null;
 }
+
+const DAY_MS = 86_400_000;
+const weeksAgo = (date: IsoDate, weeks: number): IsoDate =>
+  new Date(Date.parse(date) - weeks * 7 * DAY_MS).toISOString().slice(0, 10);
 
 const byId = (logs: readonly SetLog[]): Record<string, SetLog> =>
   Object.fromEntries(logs.flatMap((l) => (l.slotId ? [[l.slotId, l] as const] : [])));
@@ -44,9 +50,35 @@ const firstOpen = (slots: readonly PlanSlot[], logs: Readonly<Record<string, Set
 };
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const kg = (n: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(n);
+const lowerFirst = (s: string) => s.charAt(0).toLocaleLowerCase('ru') + s.slice(1);
+const repsText = (reps: readonly number[]) =>
+  reps.length > 1 && reps.every((r) => r === reps[0]) ? `${reps[0]} во всех подходах` : reps.join(' · ');
 
-export const TodayStore = signalStore( // без providedIn: живёт, пока открыт экран (providers роута)
-  withState<TodayState>({
+/** «Совет на сегодня» по главному упражнению — та же логика прогрессии, что считает план */
+function tipFor(card: ExerciseCardVm | null, deload: boolean): string | null {
+  if (!card) return null;
+  const { slot, plan, last } = card;
+  const name = lowerFirst(slot.name);
+  if (deload) return 'Неделя разгрузки: веса на 10% ниже и вдвое меньше подходов. Восстанавливаемся — сила вернётся с запасом.';
+  if (!last) {
+    return plan.weightKg !== null
+      ? `Первый раз ${name}: начни с ${kg(plan.weightKg)} кг и следи за техникой.`
+      : 'Первая тренировка: подбери рабочий вес — последний повтор тяжёлый, но чистый. Дальше приложение подскажет, когда прибавить.';
+  }
+  if (slot.stepKg === null) {
+    return decide(slot, last) === 'add-reps'
+      ? `В прошлый раз ${name}: ${repsText(last.reps)}. Сегодня добавь по повтору.`
+      : `В прошлый раз ${name}: ${repsText(last.reps)}. Добей ${slot.repMax} во всех подходах.`;
+  }
+  const before = `В прошлый раз ${name} ${kg(last.weightKg)} кг × ${repsText(last.reps)}.`;
+  return decide(slot, last) === 'add' && plan.weightKg !== null
+    ? `${before} Сегодня пробуем ${kg(plan.weightKg)} кг.`
+    : `${before} Сегодня тот же вес — добей ${slot.repMax} во всех подходах.`;
+}
+
+export const DayPlanStore = signalStore( // без providedIn: живёт, пока открыт экран
+  withState<DayPlanState>({
     date: todayLocal(),
     program: null,
     programStatus: 'loading',
@@ -58,8 +90,9 @@ export const TodayStore = signalStore( // без providedIn: живёт, пок�
     activeSlotId: null,
     dayStatus: 'loading',
     error: null,
+    workoutDates: null,
   }),
-  withComputed(({ date, program, dayId, slots, lastNormal, todayLogs }) => {
+  withComputed(({ date, program, dayId, slots, lastNormal, todayLogs, workoutDates }) => {
     const day = computed(() => program()?.days.find((d) => d.id === dayId()) ?? null);
     const todayWeekday = computed(() => isoWeekday(date()));
     const isToday = computed(() => day()?.weekday === todayWeekday());
@@ -88,7 +121,19 @@ export const TodayStore = signalStore( // без providedIn: живёт, пок�
     const loggedCount = computed(() => slots().filter((s) => todayLogs()[s.id]).length);
     /** Открыта запись за другую дату (из истории) */
     const isPastDate = computed(() => date() !== todayLocal());
-    return { day, isToday, isRestDay, isPastDate, isDeload, weekInCycle, deloadEvery, cards, loggedCount };
+    /** Главное упражнение дня: первое отмеченное «главным», иначе первое */
+    const mainCard = computed(() => cards().find((c) => c.slot.isMain) ?? cards()[0] ?? null);
+    const tip = computed(() => tipFor(mainCard(), isDeload()));
+    /** ~2,5 минуты на подход с отдыхом + разминка, до 5 минут */
+    const minutes = computed(() => Math.max(15, Math.round((cards().reduce((n, c) => n + c.plan.sets, 0) * 2.5 + 10) / 5) * 5));
+    const streak = computed(() => {
+      const dates = workoutDates();
+      const days = program()?.days.length ?? 0;
+      return dates && days ? trainingStreak(dates, days, todayLocal()) : null;
+    });
+    return {
+      day, isToday, isRestDay, isPastDate, isDeload, weekInCycle, deloadEvery, cards, loggedCount, mainCard, tip, minutes, streak,
+    };
   }),
   withMethods((store, repo = inject(WorkoutRepository)) => {
     /**
@@ -101,7 +146,7 @@ export const TodayStore = signalStore( // без providedIn: живёт, пок�
       const lastNormal = byId(await repo.lastNormalLogs(slots.map((s) => s.id)));
       const todayLogs = byId(existing?.logs ?? []);
       const workout: Workout = existing?.workout ?? {
-        id: uuid(), // в базу попадёт при первом «Готово»
+        id: uuid(), // в базу попадёт при первом подходе
         dayId,
         dayTitle: store.program()?.days.find((d) => d.id === dayId)?.title ?? '',
         date,
@@ -131,9 +176,17 @@ export const TodayStore = signalStore( // без providedIn: живёт, пок�
     /**
      * @param opts.date — дата записи (по умолчанию сегодня): из истории можно открыть прошлую тренировку
      * @param opts.dayId — конкретный день программы; иначе выбираем автоматически
+     * @param opts.streak — загрузить даты тренировок для серии недель (экран «Сегодня»)
      */
-    async function load(opts: { date?: string; dayId?: string } = {}): Promise<void> {
+    async function load(opts: { date?: string; dayId?: string; streak?: boolean } = {}): Promise<void> {
       patchState(store, { programStatus: 'loading', error: null, date: opts.date ?? todayLocal() });
+      if (opts.streak) {
+        // серия — украшение: не ждём и не роняем экран, если не загрузилась
+        repo.workoutDates(weeksAgo(todayLocal(), 26)).then(
+          (workoutDates) => patchState(store, { workoutDates }),
+          () => undefined,
+        );
+      }
       try {
         const program = await repo.activeProgram();
         const requested = program?.days.find((d) => d.id === opts.dayId);

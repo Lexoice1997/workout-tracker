@@ -84,6 +84,14 @@ export class OfflineWorkoutRepository extends WorkoutRepository {
     return this.remote.deleteWorkout(workoutId);
   }
 
+  override workoutDates(since: IsoDate): Promise<IsoDate[]> {
+    return this.remote.workoutDates(since);
+  }
+
+  override bestE1rm(exerciseId: string, excludeWorkoutId: string): Promise<number | null> {
+    return this.remote.bestE1rm(exerciseId, excludeWorkoutId);
+  }
+
   private async queueLog(workout: Workout, log: SetLog): Promise<SetLog> {
     await this.outbox.enqueueLog(workout, log);
     return log; // в базу уйдёт тот же объект: id сгенерированы на клиенте, upsert идемпотентен

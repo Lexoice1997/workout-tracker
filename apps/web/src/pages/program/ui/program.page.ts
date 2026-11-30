@@ -34,6 +34,13 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
           @for (i of [1, 2, 3]; track i) { <div class="h-40 animate-pulse rounded-2xl bg-stone-200"></div> }
         }
         @case ('empty') {
+          <a routerLink="/welcome" class="flex items-center justify-between gap-3 rounded-[20px] bg-soft p-4">
+            <span class="flex flex-col gap-0.5">
+              <span class="text-[15px] font-extrabold">Не знаешь, что выбрать?</span>
+              <span class="text-[13px] text-muted">Три вопроса — и подберём программу под цель</span>
+            </span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" class="shrink-0 text-accent-text"><path d="M9 6l6 6-6 6" /></svg>
+          </a>
           <app-template-picker [templates]="store.templates()" [pending]="store.saving()" [error]="store.formError()"
                                (pick)="store.useTemplate($event, today)" (scratch)="store.create(today)" />
         }

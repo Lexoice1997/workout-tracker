@@ -76,6 +76,21 @@ export class SupabaseMealRepository extends MealRepository {
     return toModel(data);
   }
 
+  override async recent(limit = 8): Promise<Meal[]> {
+    const { data, error } = await this.sb.from('meals').select(COLUMNS).order('created_at', { ascending: false }).limit(60);
+    if (error) throw new Error(error.message);
+    const seen = new Set<string>();
+    return (data ?? [])
+      .map(toModel)
+      .filter((m) => {
+        const key = m.title.trim().toLocaleLowerCase('ru');
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, limit);
+  }
+
   override async remove(id: string): Promise<void> {
     const { error } = await this.sb.from('meals').delete().eq('id', id);
     if (error) throw new Error(error.message);

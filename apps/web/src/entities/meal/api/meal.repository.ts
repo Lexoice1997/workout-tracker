@@ -8,6 +8,8 @@ export abstract class MealRepository {
   /** id null — insert, иначе update. Итоги КБЖУ считаются из items */
   abstract save(input: MealInput): Promise<Meal>;
   abstract remove(id: string): Promise<void>;
+  /** Недавние приёмы пищи без повторов по названию — для «Повторить» */
+  abstract recent(limit?: number): Promise<Meal[]>;
   abstract targets(): Promise<NutritionTargets>;
   abstract saveTargets(t: NutritionTargets): Promise<NutritionTargets>;
 }

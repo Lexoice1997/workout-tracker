@@ -24,4 +24,8 @@ export abstract class WorkoutRepository {
   abstract history(limit?: number): Promise<HistoryEntry[]>;
   /** Удаляет тренировку; подходы удаляются каскадом */
   abstract deleteWorkout(workoutId: string): Promise<void>;
+  /** Даты тренировок начиная с since — для серии недель */
+  abstract workoutDates(since: IsoDate): Promise<IsoDate[]>;
+  /** Лучший расчётный максимум (e1RM) упражнения за всё время, кроме этой тренировки; null — истории нет */
+  abstract bestE1rm(exerciseId: string, excludeWorkoutId: string): Promise<number | null>;
 }

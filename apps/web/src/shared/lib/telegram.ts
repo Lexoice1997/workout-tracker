@@ -7,6 +7,8 @@ export interface TelegramWebApp {
   readonly initDataUnsafe: { readonly user?: { readonly id: number; readonly first_name?: string; readonly username?: string } };
   readonly version: string;
   readonly platform: string;
+  readonly colorScheme: 'light' | 'dark';
+  onEvent?(event: 'themeChanged', cb: () => void): void;
   isVersionAtLeast(version: string): boolean;
   ready(): void;
   expand(): void;
@@ -73,4 +75,11 @@ export function telegramWebApp(): TelegramWebApp | null {
 /** Лёгкая вибрация на шаге ± — только в Telegram */
 export function hapticSelection(): void {
   telegramWebApp()?.HapticFeedback.selectionChanged();
+}
+
+/** Подход записан / отдых кончился — заметная вибрация; в браузере — navigator.vibrate, где есть */
+export function hapticSuccess(): void {
+  const app = telegramWebApp();
+  if (app) app.HapticFeedback.notificationOccurred('success');
+  else navigator.vibrate?.(30);
 }

@@ -1,7 +1,7 @@
 // apps/web/src/pages/nutrition/model/nutrition.store.ts — @ngrx/signals 22
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
-import { daySummary, type IsoDate } from '@tracker/domain';
+import { daySummary, slotByHour, type IsoDate } from '@tracker/domain';
 import { MealRepository, type Meal, type MealInput, type NutritionTargets } from '@web/entities/meal';
 import { addDays } from '@web/shared/lib/iso-date';
 import { todayLocal } from '@web/shared/lib/local-date';
@@ -18,6 +18,8 @@ interface NutritionState {
   readonly confirmDeleteId: string | null;
   readonly saving: boolean;
   readonly formError: string | null;
+  /** «Повторить»: недавние блюда; null — список закрыт */
+  readonly recent: readonly Meal[] | null;
 }
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -26,7 +28,7 @@ export const NutritionStore = signalStore(
   withState<NutritionState>({
     today: todayLocal(), date: todayLocal(), meals: [], targets: { kcal: null, protein: null },
     status: 'loading', error: null, editing: null, editingTargets: false, confirmDeleteId: null,
-    saving: false, formError: null,
+    saving: false, formError: null, recent: null,
   }),
   withComputed(({ meals, date, today, targets }) => ({
     summary: computed(() => daySummary(meals(), date(), targets())),
@@ -58,10 +60,37 @@ export const NutritionStore = signalStore(
         if (next <= store.today()) void loadDay(next);
       },
       edit(id: string | null): void {
-        patchState(store, { editing: id, confirmDeleteId: null, formError: null, editingTargets: false });
+        patchState(store, { editing: id, confirmDeleteId: null, formError: null, editingTargets: false, recent: null });
+      },
+      /** Открыть/закрыть «Повторить» */
+      async toggleRecent(): Promise<void> {
+        if (store.recent()) {
+          patchState(store, { recent: null });
+          return;
+        }
+        patchState(store, { editing: null, editingTargets: false, formError: null });
+        try {
+          patchState(store, { recent: await repo.recent() });
+        } catch (e) {
+          patchState(store, { formError: message(e) });
+        }
+      },
+      /** Записать то же блюдо ещё раз на выбранный день */
+      async repeat(meal: Meal): Promise<void> {
+        if (store.saving()) return;
+        patchState(store, { saving: true, formError: null });
+        try {
+          const slot = store.isToday() ? slotByHour(new Date().getHours()) : meal.slot;
+          const saved = await repo.save({
+            id: null, date: store.date(), slot, title: meal.title, items: meal.items, source: 'manual', note: null,
+          });
+          patchState(store, { meals: [...store.meals(), saved], saving: false, recent: null });
+        } catch (e) {
+          patchState(store, { saving: false, formError: message(e) });
+        }
       },
       editTargets(open: boolean): void {
-        patchState(store, { editingTargets: open, editing: null, formError: null });
+        patchState(store, { editingTargets: open, editing: null, formError: null, recent: null });
       },
       async save(input: MealInput): Promise<void> {
         if (store.saving()) return;

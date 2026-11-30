@@ -9,6 +9,19 @@ export const appRoutes: Routes = [
     title: 'Вход',
     loadComponent: () => import('@web/pages/login').then((m) => m.LoginPage),
   },
+  // Полноэкранные — без нижнего меню: знакомство и сама тренировка
+  {
+    path: 'welcome',
+    canMatch: [authGuard],
+    title: 'Знакомство',
+    loadComponent: () => import('@web/pages/welcome').then((m) => m.WelcomePage),
+  },
+  {
+    path: 'workout',
+    canMatch: [authGuard],
+    title: 'Тренировка',
+    loadComponent: () => import('@web/pages/workout').then((m) => m.WorkoutPage),
+  },
   {
     path: '',
     canMatch: [authGuard],

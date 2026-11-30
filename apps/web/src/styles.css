@@ -1,11 +1,119 @@
 /* apps/web/src/styles.css — Tailwind 4: конфиг в CSS, tailwind.config.js не нужен */
 @import "tailwindcss";
+@import "@fontsource-variable/manrope";   /* текст; кириллица — в наборе, грузится только нужный unicode-range */
+@import "@fontsource-variable/unbounded"; /* цифры и заголовки */
+
+/*
+ * Тема «личный тренер». Светлая — по умолчанию, тёмная — по системе (браузер)
+ * или по colorScheme Telegram (html[data-theme], ставит app/telegram-chrome.ts).
+ */
+:root {
+  --bg: #f5f6fa;
+  --surface: #ffffff;
+  --surface-2: #f0f1f5;
+  --ink: #17171c;
+  --muted: #5e6070;
+  --line: #e6e7ee;
+  --accent: #5b4bff;
+  --on-accent: #ffffff;
+  --on-accent-muted: #e4e1ff;
+  --accent-text: #4b3bef;
+  --soft: #eceaff;
+  --track: #e3e1f5;
+  --warm: #d9541e;
+  --warm-soft: #ffe9de;
+  --good-bg: #e3f5ea;
+  --good-label: #1d6b3a;
+  --good-text: #123d22;
+  /* шкала «stone» из прежней разметки — на те же токены, чтобы старые экраны тоже переключались темой */
+  --s50: #f8f9fb; --s100: var(--bg); --s200: var(--line); --s300: #d9dae3; --s400: #a3a5b3;
+  --s500: #7a7c8c; --s600: var(--muted); --s700: #3f414d; --s800: #2a2b33; --s900: var(--ink);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e0f10;
+  --surface: #1a1c1f;
+  --surface-2: #2a2d31;
+  --ink: #f2f2f2;
+  --muted: #a0a4a9;
+  --line: #2a2d31;
+  --accent: #c6f432;
+  --on-accent: #0e0f10;
+  --on-accent-muted: #3a4a0a;
+  --accent-text: #c6f432;
+  --soft: #262f0c;
+  --track: #2a2d31;
+  --warm: #ff8a50;
+  --warm-soft: #3a2216;
+  --good-bg: #16301f;
+  --good-label: #7fe0a2;
+  --good-text: #e3f8ea;
+  --s50: #16181a; --s300: #3a3d42; --s400: #6b6f75; --s500: #8a8e94; --s700: #c9ccd0; --s800: #e0e2e5;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0e0f10;
+    --surface: #1a1c1f;
+    --surface-2: #2a2d31;
+    --ink: #f2f2f2;
+    --muted: #a0a4a9;
+    --line: #2a2d31;
+    --accent: #c6f432;
+    --on-accent: #0e0f10;
+    --on-accent-muted: #3a4a0a;
+    --accent-text: #c6f432;
+    --soft: #262f0c;
+    --track: #2a2d31;
+    --warm: #ff8a50;
+    --warm-soft: #3a2216;
+    --good-bg: #16301f;
+    --good-label: #7fe0a2;
+    --good-text: #e3f8ea;
+    --s50: #16181a; --s300: #3a3d42; --s400: #6b6f75; --s500: #8a8e94; --s700: #c9ccd0; --s800: #e0e2e5;
+    color-scheme: dark;
+  }
+}
 
 @theme {
-  --font-sans: Inter, system-ui, sans-serif;
-  --color-accent: #2563eb;        /* bg-accent, text-accent, border-accent */
-  --color-accent-strong: #1d4ed8; /* hover */
-  --color-accent-soft: #dbeafe;   /* фон бейджей «Добавь вес» */
+  --font-sans: 'Manrope Variable', Manrope, system-ui, sans-serif;
+  --font-display: 'Unbounded Variable', Unbounded, 'Manrope Variable', sans-serif; /* font-display: крупные цифры и заголовки */
+
+  /* семантические цвета: bg-surface, text-muted, border-line … */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-on-accent-muted: var(--on-accent-muted);
+  --color-accent-text: var(--accent-text);
+  --color-accent-strong: var(--accent-text); /* прежнее имя: hover и текст на мягком фоне */
+  --color-accent-soft: var(--soft);           /* прежнее имя */
+  --color-soft: var(--soft);
+  --color-track: var(--track);
+  --color-warm: var(--warm);
+  --color-warm-soft: var(--warm-soft);
+  --color-good-bg: var(--good-bg);
+  --color-good-label: var(--good-label);
+  --color-good-text: var(--good-text);
+
+  /* прежние экраны: stone-* и white → токены темы */
+  --color-white: var(--surface);
+  --color-stone-50: var(--s50);
+  --color-stone-100: var(--s100);
+  --color-stone-200: var(--s200);
+  --color-stone-300: var(--s300);
+  --color-stone-400: var(--s400);
+  --color-stone-500: var(--s500);
+  --color-stone-600: var(--s600);
+  --color-stone-700: var(--s700);
+  --color-stone-800: var(--s800);
+  --color-stone-900: var(--s900);
 }
 
 @layer base {
@@ -14,5 +122,5 @@
   html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   /* и прямо на контролах — так надёжнее в старых iOS Safari */
   button, a, label, input, select, textarea, [role='button'], [role='radio'] { touch-action: manipulation; }
-  body { @apply bg-stone-100 text-stone-900 antialiased; }
+  body { @apply bg-bg font-sans text-ink antialiased; }
 }

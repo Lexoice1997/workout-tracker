@@ -16,11 +16,11 @@ const LINK = 'font-medium text-stone-900 underline underline-offset-4';
   template: `
     <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-6 py-8">
       <header class="flex flex-col gap-2">
-        <div class="flex size-14 items-center justify-center rounded-2xl bg-stone-900">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
+        <div class="flex size-14 items-center justify-center rounded-2xl bg-accent text-on-accent">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                stroke-linecap="round" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12" /></svg>
         </div>
-        <h1 class="mt-2 text-[28px] font-bold">Дневник тренировок</h1>
+        <h1 class="mt-2 font-display text-[28px] font-bold">Дневник тренировок</h1>
         <p class="text-[15px] text-stone-600">{{ subtitle() }}</p>
       </header>
 

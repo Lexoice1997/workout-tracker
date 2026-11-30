@@ -9,3 +9,4 @@ export * from './body/body-metrics';
 export * from './goals/goal-chart';
 export * from './goals/goal-revision';
 export * from './nutrition/nutrition';
+export * from './schedule/streak';

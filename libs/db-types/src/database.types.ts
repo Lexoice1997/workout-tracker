@@ -160,18 +160,27 @@ export type Database = {
           timezone: string
           kcal_target: number | null
           protein_target_g: number | null
+          goal: string | null
+          experience: string | null
+          days_per_week: number | null
         }
         Insert: {
           user_id?: string
           timezone?: string
           kcal_target?: number | null
           protein_target_g?: number | null
+          goal?: string | null
+          experience?: string | null
+          days_per_week?: number | null
         }
         Update: {
           user_id?: string
           timezone?: string
           kcal_target?: number | null
           protein_target_g?: number | null
+          goal?: string | null
+          experience?: string | null
+          days_per_week?: number | null
         }
         Relationships: []
       }
@@ -280,6 +289,7 @@ export type Database = {
           deload_every: number
           description: string | null
           level: string | null
+          template_key: string | null
         }
         Insert: {
           id?: string
@@ -290,6 +300,7 @@ export type Database = {
           deload_every?: number
           description?: string | null
           level?: string | null
+          template_key?: string | null
         }
         Update: {
           id?: string
@@ -300,6 +311,7 @@ export type Database = {
           deload_every?: number
           description?: string | null
           level?: string | null
+          template_key?: string | null
         }
         Relationships: []
       }

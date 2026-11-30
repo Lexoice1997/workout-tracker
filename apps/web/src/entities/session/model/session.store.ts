@@ -52,6 +52,11 @@ export const SessionStore = signalStore(
   withComputed(({ session }) => ({
     userId: computed(() => session()?.user.id ?? null),
     email: computed(() => session()?.user.email ?? null),
+    /** Имя из Telegram (метаданные при входе через Mini App); у email-аккаунтов — null */
+    firstName: computed(() => {
+      const name = session()?.user.user_metadata?.['first_name'];
+      return typeof name === 'string' && name.trim() ? name.trim() : null;
+    }),
     isAuthenticated: computed(() => session() !== null),
   })),
   withMethods((store, sb = inject(SUPABASE)) => ({
