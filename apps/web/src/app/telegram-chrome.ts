@@ -8,7 +8,7 @@ import { filter } from 'rxjs';
 /** Цвет фона темы (--bg в styles.css): шапка и низ Telegram сливаются с приложением */
 const BG = { light: '#f5f6fa', dark: '#0e0f10' } as const;
 /** Разделы нижней навигации, вход и знакомство: на них «Назад» закрывала бы приложение — кнопку прячем */
-const ROOTS = new Set(['/today', '/nutrition', '/progress', '/more', '/login', '/welcome']);
+const ROOTS = new Set(['/today', '/nutrition', '/progress', '/history', '/login', '/welcome']);
 
 /** Тема — из colorScheme Telegram: светлая или тёмная палитра приложения */
 function applyTheme(app: TelegramWebApp): void {
