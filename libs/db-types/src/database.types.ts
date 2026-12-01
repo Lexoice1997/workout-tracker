@@ -326,6 +326,7 @@ export type Database = {
           rep_max: number
           weight_kg: number
           reps: number[]
+          weights: number[] | null
           updated_at: string
         }
         Insert: {
@@ -338,6 +339,7 @@ export type Database = {
           rep_max: number
           weight_kg: number
           reps: number[]
+          weights?: number[] | null
           updated_at?: string
         }
         Update: {
@@ -350,6 +352,7 @@ export type Database = {
           rep_max?: number
           weight_kg?: number
           reps?: number[]
+          weights?: number[] | null
           updated_at?: string
         }
         Relationships: [
@@ -438,6 +441,7 @@ export type Database = {
           reps: number[] | null
           updated_at: string | null
           date: string | null
+          weights: number[] | null
         }
         Relationships: []
       }

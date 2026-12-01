@@ -318,11 +318,16 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
       patchState(store, { todayLogs, activeSlotId: firstOpen(store.slots(), todayLogs, log.slotId) });
     }
 
+    /** Сняли отметку с последнего подхода — лога больше нет. key — slotId, у добавленного упражнения id лога */
+    function onRemoved(key: string): void {
+      patchState(store, { todayLogs: Object.fromEntries(Object.entries(store.todayLogs()).filter(([k]) => k !== key)) });
+    }
+
     /** Тренировка завершена: обновить итог в сторе */
     function onFinished(workout: Workout): void {
       patchState(store, { workout });
     }
 
-    return { load, selectDay, retry, activate, onSaved, onFinished, loadCatalog, addExtra, removeExtra };
+    return { load, selectDay, retry, activate, onSaved, onRemoved, onFinished, loadCatalog, addExtra, removeExtra };
   }),
 );

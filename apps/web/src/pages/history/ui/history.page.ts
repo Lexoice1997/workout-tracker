@@ -2,7 +2,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SupabaseWorkoutRepository, WorkoutRepository, type HistoryEntry } from '@web/entities/workout';
-import { formatDateLabel, formatKg, formatReps, formatWeekRange } from '@web/shared/lib/format';
+import { formatDateLabel, formatSets, formatWeekRange } from '@web/shared/lib/format';
 import { UiButton } from '@web/shared/ui';
 import { HistoryStore } from '../model/history.store';
 
@@ -52,7 +52,7 @@ import { HistoryStore } from '../model/history.store';
                           <li class="flex justify-between gap-3">
                             <span class="min-w-0">{{ item.name }}</span>
                             <span class="shrink-0 font-medium tabular-nums">
-                              @if (item.log.weightKg > 0) { {{ kg(item.log.weightKg) }} × } {{ reps(item.log.reps) }}
+                              {{ sets(item.log) }}
                             </span>
                           </li>
                         } @empty {
@@ -98,8 +98,7 @@ export class HistoryPage {
   protected readonly store = inject(HistoryStore);
   protected readonly dateLabel = formatDateLabel;
   protected readonly range = formatWeekRange;
-  protected readonly kg = formatKg;
-  protected readonly reps = formatReps;
+  protected readonly sets = formatSets;
 
   protected meta(e: HistoryEntry): string {
     const n = e.logs.length;

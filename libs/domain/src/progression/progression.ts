@@ -24,9 +24,15 @@ export function roundDownToStep(kg: number, step: number): number {
   return Number((Math.floor(kg / step + 1e-9) * step).toFixed(2));
 }
 
+/** Вес каждого подхода: из weights, а у старых записей — один weightKg на все */
+export const setWeights = (log: Pick<SetLog, 'weightKg' | 'reps' | 'weights'>): readonly number[] =>
+  log.weights && log.weights.length === log.reps.length ? log.weights : log.reps.map(() => log.weightKg);
+
 export function decide(ex: PlanSlot, last: SetLog): Decision {
   const done = last.reps.slice(0, ex.sets);
-  const allTop = done.length === ex.sets && done.every((r) => r >= ex.repMax);
+  const weights = setWeights(last);
+  // подход легче рабочего веса верх диапазона не засчитывает
+  const allTop = done.length === ex.sets && done.every((r, i) => r >= ex.repMax && (weights[i] ?? 0) >= last.weightKg);
   if (!allTop) return 'hold';
   return ex.stepKg === null ? 'add-reps' : 'add';
 }

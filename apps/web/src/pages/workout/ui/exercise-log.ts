@@ -1,0 +1,306 @@
+// apps/web/src/pages/workout/ui/exercise-log.ts — карточка упражнения: таблица подходов, у каждого свой вес и повторы
+import { ChangeDetectionStrategy, Component, computed, inject, input, type OnInit, output, signal } from '@angular/core';
+import { bestE1rm, decide, nextPlan, setWeights, type SetLog, type Workout } from '@tracker/domain';
+import { WorkoutRepository, type ExerciseCardVm } from '@web/entities/workout';
+import { formatKg } from '@web/shared/lib/format';
+import { hapticSelection, hapticSuccess } from '@web/shared/lib/telegram';
+import { uuid } from '@web/shared/lib/uuid';
+import { parseDecimal } from '@web/shared/ui';
+
+const COLS = 'grid grid-cols-[30px_minmax(0,1fr)_68px_56px_44px] items-center gap-1.5';
+const INPUT = 'h-10 w-full min-w-0 rounded-[10px] text-center text-base font-extrabold text-ink outline-none placeholder:font-semibold placeholder:text-muted focus:ring-2 focus:ring-accent-text';
+const CHIP = 'rounded-full px-2 py-0.5 text-xs font-extrabold';
+const MAX_SETS = 10; // столько помещается в set_logs.reps
+
+const range = (min: number, max: number) => (min === max ? `${min}` : `${min}–${max}`);
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const parseReps = (s: string): number | null => (/^\d{1,3}$/.test(s.trim()) ? Math.min(100, Number(s.trim())) : null);
+const parseWeight = (s: string): number | null => {
+  const n = parseDecimal(s);
+  return n === null || n < 0 ? null : Math.min(999, Number(n.toFixed(2)));
+};
+
+/** Строка таблицы: текст полей как ввёл человек (пусто — берём подсказку) и отметка «сделан» */
+interface RowState {
+  readonly weight: string;
+  readonly reps: string;
+  readonly done: boolean;
+}
+
+interface RowView extends RowState {
+  readonly prev: string;
+  readonly weightHint: number | null;
+  readonly repsHint: number;
+}
+
+@Component({
+  selector: 'app-exercise-log',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block scroll-mt-24' },
+  template: `
+    @let c = card();
+    <section class="flex flex-col gap-2 rounded-3xl bg-surface p-3" [attr.aria-labelledby]="'ex-title-' + c.slot.id">
+      <div class="flex items-start gap-2 px-1 pt-1">
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 [id]="'ex-title-' + c.slot.id" class="font-display text-[17px] font-bold leading-tight">{{ c.slot.name }}</h2>
+          <div class="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-muted">
+            <span>{{ planText() }}</span>
+            @if (c.slot.isMain) { <span class="${CHIP} bg-soft text-accent-text">главное</span> }
+            @if (c.plan.isDeload && !bodyweight()) { <span class="${CHIP} bg-warm-soft text-warm">вес −10%</span> }
+            @if (c.extra) { <span class="${CHIP} bg-surface-2 text-muted">вне программы</span> }
+          </div>
+        </div>
+        @if (complete()) {
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent" role="img" aria-label="Упражнение записано">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+          </span>
+        } @else {
+          <span class="shrink-0 pt-0.5 text-sm font-extrabold" [class]="doneCount() > 0 ? 'text-accent-text' : 'text-muted'">{{ doneCount() }} / {{ rows().length }}</span>
+        }
+        @if (canDiscard()) {
+          <button type="button" class="-mr-1 -mt-1 flex size-10 shrink-0 items-center justify-center rounded-full text-muted" aria-label="Убрать упражнение" (click)="discard.emit()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        }
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <div class="${COLS} h-6 px-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted" aria-hidden="true">
+          <span class="text-center">№</span><span class="text-center">Прошлый</span><span class="text-center">Кг</span><span class="text-center">Повт</span><span></span>
+        </div>
+        @for (r of view(); track $index; let i = $index) {
+          <div class="${COLS} rounded-[14px] px-1 py-1" [class]="r.done ? 'bg-soft' : ''">
+            <span class="flex size-7 items-center justify-center justify-self-center rounded-full text-[13px] font-extrabold"
+                  [class]="r.done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted'">{{ i + 1 }}</span>
+            <span class="truncate text-center text-[13px] font-semibold text-muted">{{ r.prev }}</span>
+            @if (bodyweight()) {
+              <span class="text-center text-[13px] font-bold text-muted">свой</span>
+            } @else {
+              <input type="text" inputmode="decimal" autocomplete="off" class="${INPUT}" [class]="r.done ? 'bg-transparent' : 'bg-surface-2'"
+                     [attr.aria-label]="'Вес, подход ' + (i + 1)" [value]="r.weight" [placeholder]="r.weightHint === null ? 'кг' : kg(r.weightHint)"
+                     (input)="setField(i, 'weight', $any($event.target).value)" (change)="commit(i)" />
+            }
+            <input type="text" inputmode="numeric" autocomplete="off" class="${INPUT}" [class]="r.done ? 'bg-transparent' : 'bg-surface-2'"
+                   [attr.aria-label]="'Повторы, подход ' + (i + 1)" [value]="r.reps" [placeholder]="'' + r.repsHint"
+                   (input)="setField(i, 'reps', $any($event.target).value)" (change)="commit(i)" />
+            <button type="button" class="flex size-11 items-center justify-center justify-self-center rounded-[12px] disabled:opacity-50"
+                    [class]="r.done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted'" [attr.aria-pressed]="r.done"
+                    [attr.aria-label]="(r.done ? 'Снять отметку, подход ' : 'Записать подход ') + (i + 1)" (click)="toggle(i)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="flex gap-2">
+        @if (canDropRow()) {
+          <button type="button" class="h-10 flex-1 rounded-[12px] bg-surface-2 text-sm font-extrabold text-muted" (click)="dropRow()">− Подход</button>
+        }
+        <button type="button" class="h-10 flex-[2] rounded-[12px] bg-surface-2 text-sm font-extrabold text-ink disabled:opacity-40"
+                [disabled]="rows().length >= maxSets" (click)="addRow()">+ Подход</button>
+      </div>
+
+      @if (error(); as e) { <p role="alert" class="px-1 text-sm font-semibold text-red-600">{{ e }}</p> }
+      @if (record(); as rec) {
+        <p role="status" class="rounded-[14px] bg-good-bg px-3 py-2 text-sm font-bold text-good-text">
+          Рекорд: {{ kg(round1(rec.e1rm)) }} кг расчётного максимума, на {{ kg(roundHalf(rec.delta)) }} кг больше прежнего
+        </p>
+      } @else if (advice(); as a) {
+        <p class="px-1 text-[13px] font-semibold text-muted">{{ a }}</p>
+      }
+    </section>
+  `,
+})
+export class ExerciseLog implements OnInit {
+  private readonly repo = inject(WorkoutRepository);
+
+  readonly card = input.required<ExerciseCardVm>();
+  readonly workout = input.required<Workout>();
+
+  /** Лог сохранён (создан или перезаписан) */
+  readonly saved = output<SetLog>();
+  /** Сняли отметку с последнего подхода — лог удалён; ключ — как в DayPlanStore.todayLogs */
+  readonly removed = output<string>();
+  /** Убрать добавленное упражнение, по которому ничего не записано */
+  readonly discard = output<void>();
+
+  protected readonly kg = formatKg;
+  protected readonly maxSets = MAX_SETS;
+  protected readonly round1 = (n: number) => Math.round(n * 10) / 10;
+  protected readonly roundHalf = (n: number) => Math.max(0.5, Math.round(n * 2) / 2);
+
+  protected readonly rows = signal<readonly RowState[]>([]);
+  protected readonly error = signal<string | null>(null);
+  protected readonly record = signal<{ e1rm: number; delta: number } | null>(null);
+  private logId = '';
+  private stored = false; // лог уже есть в базе (или в очереди)
+  private chain: Promise<void> = Promise.resolve();
+
+  protected readonly bodyweight = computed(() => this.card().slot.stepKg === null);
+  protected readonly doneCount = computed(() => this.rows().filter((r) => r.done).length);
+  protected readonly complete = computed(() => this.rows().length > 0 && this.doneCount() === this.rows().length);
+  protected readonly canDiscard = computed(() => this.card().extra && !this.stored && this.doneCount() === 0);
+  /** Убрать можно только лишний подход сверх плана, пока он не отмечен */
+  protected readonly canDropRow = computed(() => {
+    const rows = this.rows();
+    return rows.length > this.card().plan.sets && rows.at(-1)?.done === false;
+  });
+
+  /** «4 × 5–6 · 85 кг» */
+  protected readonly planText = computed(() => {
+    const { slot, plan } = this.card();
+    const w = this.bodyweight() ? ' · свой вес' : plan.weightKg === null ? '' : ` · ${formatKg(plan.weightKg)} кг`;
+    return `${plan.sets} × ${range(slot.repMin, slot.repMax)}${w}`;
+  });
+
+  /**
+   * Подсказки в пустых полях: вес — как в подходе выше, иначе план, иначе прошлый раз;
+   * повторы — как в подходе выше, иначе этот подход в прошлый раз, иначе верх диапазона.
+   */
+  protected readonly view = computed<readonly RowView[]>(() => {
+    const { slot, plan, last } = this.card();
+    const lastWeights = last ? setWeights(last) : [];
+    let weight: number | null = null;
+    let reps: number | null = null;
+    return this.rows().map((r, i) => {
+      const weightHint = weight ?? plan.weightKg ?? lastWeights[i] ?? last?.weightKg ?? null;
+      const repsHint = reps ?? last?.reps[i] ?? slot.repMax;
+      weight = parseWeight(r.weight) ?? weightHint;
+      reps = parseReps(r.reps) ?? repsHint;
+      const lr = last?.reps[i];
+      const prev = lr === undefined ? '—' : this.bodyweight() ? `× ${lr}` : `${formatKg(lastWeights[i] ?? 0)}×${lr}`;
+      return { ...r, prev, weightHint, repsHint };
+    });
+  });
+
+  /** Что делать в следующий раз — та же прогрессия, что считает план */
+  protected readonly advice = computed(() => {
+    if (!this.complete()) return null;
+    if (this.workout().isDeload) return 'Разгрузка — прогрессию не двигаем.';
+    const log = this.draftLog();
+    if (!log) return null;
+    const { slot } = this.card();
+    switch (decide(slot, log)) {
+      case 'add': {
+        const next = nextPlan(slot, log, false).weightKg;
+        return next === null ? null : `В следующий раз: ${formatKg(next)} кг.`;
+      }
+      case 'add-reps': return 'В следующий раз — добавь по повтору.';
+      default: return `В следующий раз тот же вес — добей ${slot.repMax} во всех подходах.`;
+    }
+  });
+
+  ngOnInit(): void {
+    const c = this.card();
+    const logged = c.logged;
+    this.logId = logged?.id ?? (c.extra ? c.slot.id : uuid()); // у добавленного упражнения id лога = id карточки
+    this.stored = logged !== null;
+    const weights = logged ? setWeights(logged) : [];
+    const done = (logged?.reps ?? []).map((r, i): RowState => ({
+      weight: this.bodyweight() ? '' : formatKg(weights[i] ?? logged?.weightKg ?? 0),
+      reps: String(r),
+      done: true,
+    }));
+    const pending = Array.from({ length: Math.max(0, c.plan.sets - done.length) }, (): RowState => ({ weight: '', reps: '', done: false }));
+    this.rows.set([...done, ...pending]);
+  }
+
+  protected setField(i: number, field: 'weight' | 'reps', value: string): void {
+    this.rows.update((rows) => rows.map((r, k) => (k === i ? { ...r, [field]: value } : r)));
+  }
+
+  /** Поле отпустили: у отмеченного подхода правка сразу уходит в базу */
+  protected commit(i: number): void {
+    if (this.rows()[i]?.done) this.persist();
+  }
+
+  protected toggle(i: number): void {
+    const v = this.view()[i];
+    if (!v) return;
+    if (v.done) {
+      hapticSelection();
+      this.patchRow(i, { done: false });
+      this.record.set(null);
+    } else {
+      const weight = this.bodyweight() ? 0 : (parseWeight(v.weight) ?? v.weightHint);
+      if (weight === null) {
+        this.error.set(`Укажи вес в подходе ${i + 1}`);
+        return;
+      }
+      hapticSuccess();
+      // пустые поля фиксируем подсказкой: что видел человек, то и записали
+      this.patchRow(i, { weight: this.bodyweight() ? '' : formatKg(weight), reps: String(parseReps(v.reps) ?? v.repsHint), done: true });
+    }
+    this.persist();
+  }
+
+  protected addRow(): void {
+    if (this.rows().length >= MAX_SETS) return;
+    this.rows.update((rows) => [...rows, { weight: '', reps: '', done: false }]);
+  }
+
+  protected dropRow(): void {
+    if (this.canDropRow()) this.rows.update((rows) => rows.slice(0, -1));
+  }
+
+  private patchRow(i: number, patch: Partial<RowState>): void {
+    this.rows.update((rows) => rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+  }
+
+  /** Отмеченные подходы → лог упражнения; null — ни одного */
+  private draftLog(): SetLog | null {
+    const done = this.rows().filter((r) => r.done);
+    if (done.length === 0) return null;
+    const c = this.card();
+    const weights = done.map((r) => (this.bodyweight() ? 0 : (parseWeight(r.weight) ?? 0)));
+    return {
+      id: this.logId,
+      workoutId: this.workout().id,
+      slotId: c.extra ? null : c.slot.id, // вне программы: лог без слота
+      exerciseId: c.slot.exerciseId,
+      repMin: c.slot.repMin, // снимок диапазона на момент тренировки
+      repMax: c.slot.repMax,
+      weightKg: Math.max(0, ...weights), // рабочий вес — по нему прогрессия
+      reps: done.map((r) => parseReps(r.reps) ?? 0),
+      weights,
+    };
+  }
+
+  /** Сохранения идут по очереди: быстрые отметки подряд не обгоняют друг друга, в базу уходит последнее состояние */
+  private persist(): void {
+    this.chain = this.chain.then(() => this.flush());
+  }
+
+  private async flush(): Promise<void> {
+    const workout = this.workout();
+    const log = this.draftLog();
+    this.error.set(null);
+    try {
+      if (!log) {
+        if (!this.stored) return;
+        await this.repo.deleteSetLog(this.logId, workout.id);
+        this.stored = false;
+        this.removed.emit(this.card().extra ? this.logId : this.card().slot.id);
+        return;
+      }
+      const saved = await this.repo.saveSetLog(workout, log);
+      this.stored = true;
+      this.saved.emit(saved);
+      if (this.complete() && this.card().slot.isMain) void this.evaluate(saved);
+    } catch (e) {
+      this.error.set(`Не сохранилось: ${message(e)}`);
+    }
+  }
+
+  /** Главное упражнение готово: рекорд, если расчётный максимум выше лучшего за всё время */
+  private async evaluate(log: SetLog): Promise<void> {
+    if (log.weightKg <= 0) return; // свой вес — без рекордов в килограммах
+    const current = bestE1rm(log);
+    try {
+      const best = await this.repo.bestE1rm(log.exerciseId, log.workoutId);
+      if (best !== null && current > best + 0.01 && this.complete()) this.record.set({ e1rm: current, delta: current - best });
+    } catch {
+      /* без сети рекорд не покажем — не страшно */
+    }
+  }
+}

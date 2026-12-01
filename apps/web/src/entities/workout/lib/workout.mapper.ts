@@ -62,6 +62,7 @@ export function toSetLog(r: Tables<'last_normal_set_logs'>): SetLog | null {
     repMax: r.rep_max ?? 0,
     weightKg: Number(r.weight_kg),
     reps: r.reps,
+    weights: r.weights?.map(Number) ?? null,
   };
 }
 
@@ -69,7 +70,7 @@ export function toSetLog(r: Tables<'last_normal_set_logs'>): SetLog | null {
 
 export type LogRow = Pick<
   Tables<'set_logs'>,
-  'id' | 'workout_id' | 'program_exercise_id' | 'exercise_id' | 'rep_min' | 'rep_max' | 'weight_kg' | 'reps'
+  'id' | 'workout_id' | 'program_exercise_id' | 'exercise_id' | 'rep_min' | 'rep_max' | 'weight_kg' | 'reps' | 'weights'
 >;
 
 export type WorkoutRow = Pick<
@@ -86,6 +87,7 @@ export const logRowToSetLog = (r: LogRow): SetLog => ({
   repMax: r.rep_max,
   weightKg: Number(r.weight_kg),
   reps: r.reps,
+  weights: r.weights?.map(Number) ?? null, // numeric[] из PostgREST может прийти строками
 });
 
 export const toWorkout = (r: WorkoutRow): Workout => ({
@@ -116,6 +118,7 @@ export const toSetLogInsert = (l: SetLog): TablesInsert<'set_logs'> => ({
   rep_max: l.repMax,
   weight_kg: l.weightKg,
   reps: [...l.reps], // readonly → изменяемый массив для insert
+  weights: l.weights ? [...l.weights] : null,
 });
 
 // --- История (вечер 6) ---

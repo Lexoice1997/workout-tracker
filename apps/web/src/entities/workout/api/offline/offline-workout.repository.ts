@@ -56,6 +56,17 @@ export class OfflineWorkoutRepository extends WorkoutRepository {
     }
   }
 
+  /** Без сети можно убрать только то, что ещё ждёт в очереди: серверную запись удалим, когда будет связь */
+  override async deleteSetLog(logId: string, workoutId: string): Promise<void> {
+    const queued = (await this.outbox.queuedLogs(workoutId)).some((q) => q.log.id === logId);
+    if (queued) await this.outbox.drop('set-log', logId);
+    if (!navigator.onLine) {
+      if (queued) return;
+      throw new Error('Нет сети — отметку снимешь, когда появится связь');
+    }
+    await this.remote.deleteSetLog(logId);
+  }
+
   override async finishWorkout(workoutId: string, finish: { cardioMin: number | null; note: string | null }): Promise<Workout> {
     const workout = this.known.get(workoutId);
     const optimistic = async (): Promise<Workout> => {

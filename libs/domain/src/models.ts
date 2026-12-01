@@ -48,8 +48,10 @@ export interface SetLog {
   readonly exerciseId: string;
   readonly repMin: number;          // снимок диапазона для истории
   readonly repMax: number;
-  readonly weightKg: number;
+  readonly weightKg: number;       // рабочий вес: максимальный из подходов
   readonly reps: readonly number[]; // [6, 6, 5, 5]
+  /** Вес каждого подхода, той же длины, что reps; нет/null — все подходы с weightKg (старые записи) */
+  readonly weights?: readonly number[] | null;
 }
 
 export interface Workout {

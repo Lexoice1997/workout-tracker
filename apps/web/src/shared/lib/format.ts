@@ -11,6 +11,17 @@ export const formatScheme = (sets: number, repMin: number, repMax: number): stri
 /** [6, 6, 6, 5] → «6 · 6 · 6 · 5» */
 export const formatReps = (reps: readonly number[]): string => reps.join(' · ');
 
+/**
+ * Подходы с весом: один вес — «85 × 6 · 6 · 5», разный — «85×6 · 80×8», свой вес — «12 · 10».
+ * weights нет — все подходы с weightKg (старые записи).
+ */
+export function formatSets(log: { readonly weightKg: number; readonly reps: readonly number[]; readonly weights?: readonly number[] | null }): string {
+  const weights = log.weights && log.weights.length === log.reps.length ? log.weights : log.reps.map(() => log.weightKg);
+  if (weights.every((w) => w === 0)) return formatReps(log.reps);
+  if (weights.every((w) => w === weights[0])) return `${formatKg(weights[0] ?? 0)} × ${formatReps(log.reps)}`;
+  return log.reps.map((r, i) => `${formatKg(weights[i] ?? 0)}×${r}`).join(' · ');
+}
+
 const WEEKDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] as const;
 
 /** ISO 1–7 → «Пн»…«Вс» */

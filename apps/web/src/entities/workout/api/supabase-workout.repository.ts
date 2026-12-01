@@ -1,6 +1,6 @@
 // apps/web/src/entities/workout/api/supabase-workout.repository.ts — реализация на supabase-js 2.x
 import { inject, Injectable } from '@angular/core';
-import { e1rm, type ActiveProgram, type Exercise, type IsoDate, type PlanSlot, type SetLog, type Workout } from '@tracker/domain';
+import { bestE1rm, type ActiveProgram, type Exercise, type IsoDate, type PlanSlot, type SetLog, type Workout } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
 import {
   logRowToSetLog, toActiveProgram, toExercise, toHistoryEntry, toPlanSlot, toSetLog, toSetLogInsert, toWorkout, toWorkoutInsert,
@@ -8,7 +8,7 @@ import {
 } from '../lib/workout.mapper';
 import { WorkoutRepository, type DayWorkout } from './workout.repository';
 
-const LOG_COLUMNS = 'id, workout_id, program_exercise_id, exercise_id, rep_min, rep_max, weight_kg, reps';
+const LOG_COLUMNS = 'id, workout_id, program_exercise_id, exercise_id, rep_min, rep_max, weight_kg, reps, weights';
 const WORKOUT_COLUMNS = 'id, day_id, day_title, date, is_deload, cardio_min, note, finished_at';
 
 @Injectable({ providedIn: 'root' }) // root: им пользуется и очередь досылки (WorkoutOutbox)
@@ -72,6 +72,11 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
     return logRowToSetLog(data);
   }
 
+  override async deleteSetLog(logId: string): Promise<void> {
+    const { error } = await this.sb.from('set_logs').delete().eq('id', logId);
+    if (error) throw new Error(error.message);
+  }
+
   override async finishWorkout(workoutId: string, finish: { cardioMin: number | null; note: string | null }): Promise<Workout> {
     const { data, error } = await this.sb
       .from('workouts')
@@ -107,13 +112,14 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
   override async bestE1rm(exerciseId: string, excludeWorkoutId: string): Promise<number | null> {
     const { data, error } = await this.sb
       .from('set_logs')
-      .select('weight_kg, reps')
+      .select('weight_kg, reps, weights')
       .eq('exercise_id', exerciseId)
       .neq('workout_id', excludeWorkoutId)
       .gt('weight_kg', 0) // свой вес — не рекорд по килограммам
       .limit(1000);
     if (error) throw new Error(error.message);
-    const best = Math.max(0, ...(data ?? []).map((r) => e1rm(Number(r.weight_kg), Math.max(0, ...r.reps))));
+    const best = Math.max(0, ...(data ?? []).map((r) =>
+      bestE1rm({ weightKg: Number(r.weight_kg), reps: r.reps, weights: r.weights?.map(Number) ?? null })));
     return best > 0 ? best : null;
   }
 

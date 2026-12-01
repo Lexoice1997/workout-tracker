@@ -1,5 +1,6 @@
 // libs/domain/src/goals/weekly-best.ts — @tracker/domain: из подходов → лучший e1RM по неделям
 import type { IsoDate } from '../models';
+import { setWeights } from '../progression/progression';
 import { weekStart } from '../schedule/week';
 import { e1rm, type WeeklyBest } from './goal-forecast';
 
@@ -8,11 +9,14 @@ export interface DatedLog {
   readonly date: IsoDate;
   readonly weightKg: number;
   readonly reps: readonly number[];
+  readonly weights?: readonly number[] | null; // вес каждого подхода; нет — все с weightKg
 }
 
-/** Лучший подход лога: при одном весе это подход с максимумом повторов */
-export const bestE1rm = (log: DatedLog): number =>
-  log.reps.reduce((best, r) => Math.max(best, r > 0 ? e1rm(log.weightKg, r) : 0), 0);
+/** Лучший подход лога по расчётному максимуму: у каждого подхода свой вес */
+export const bestE1rm = (log: Pick<DatedLog, 'weightKg' | 'reps' | 'weights'>): number => {
+  const weights = setWeights(log);
+  return log.reps.reduce((best, r, i) => Math.max(best, r > 0 ? e1rm(weights[i] ?? 0, r) : 0), 0);
+};
 
 /**
  * Лучший e1RM за каждую неделю, по возрастанию недель.

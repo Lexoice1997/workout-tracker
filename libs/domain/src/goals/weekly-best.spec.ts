@@ -7,6 +7,8 @@ describe('bestE1rm', () => {
     expect(bestE1rm({ date: '2026-11-07', weightKg: 85, reps: [6, 6, 5, 4] })).toBeCloseTo(102, 1)); // 85 × (1 + 6/30)
   it('нулевые повторы не считаются', () =>
     expect(bestE1rm({ date: '2026-11-07', weightKg: 85, reps: [0, 0] })).toBe(0));
+  it('у каждого подхода свой вес: 80 × 10 лучше, чем 90 × 3', () =>
+    expect(bestE1rm({ weightKg: 90, reps: [3, 10], weights: [90, 80] })).toBeCloseTo(106.7, 1)); // 80 × (1 + 10/30)
 });
 
 describe('weeklyBests', () => {

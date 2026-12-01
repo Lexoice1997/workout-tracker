@@ -39,7 +39,7 @@ export class SupabaseGoalRepository extends GoalRepository {
     if (exerciseIds.length === 0) return [];
     const { data, error } = await this.sb
       .from('set_logs')
-      .select('exercise_id, weight_kg, reps, workouts!inner(date, is_deload)') // !inner: фильтр по тренировке отсекает строки
+      .select('exercise_id, weight_kg, reps, weights, workouts!inner(date, is_deload)') // !inner: фильтр по тренировке отсекает строки
       .in('exercise_id', [...exerciseIds])
       .eq('workouts.is_deload', false) // разгрузка занижает веса и ломает темп
       .gte('workouts.date', since);
@@ -49,6 +49,7 @@ export class SupabaseGoalRepository extends GoalRepository {
       date: r.workouts.date,
       weightKg: Number(r.weight_kg),
       reps: r.reps,
+      weights: r.weights?.map(Number) ?? null,
     }));
   }
 
