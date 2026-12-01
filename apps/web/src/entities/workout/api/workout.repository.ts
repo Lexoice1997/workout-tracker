@@ -1,5 +1,5 @@
 // apps/web/src/entities/workout/api/workout.repository.ts — контракт: UI и сторы знают только его
-import type { ActiveProgram, IsoDate, PlanSlot, SetLog, Workout } from '@tracker/domain';
+import type { ActiveProgram, Exercise, IsoDate, PlanSlot, SetLog, Workout } from '@tracker/domain';
 import type { HistoryEntry } from '../lib/workout.mapper';
 
 export interface DayWorkout {
@@ -28,4 +28,8 @@ export abstract class WorkoutRepository {
   abstract workoutDates(since: IsoDate): Promise<IsoDate[]>;
   /** Лучший расчётный максимум (e1RM) упражнения за всё время, кроме этой тренировки; null — истории нет */
   abstract bestE1rm(exerciseId: string, excludeWorkoutId: string): Promise<number | null>;
+  /** Каталог упражнений (общие и свои) — для упражнений, добавленных по ходу тренировки */
+  abstract catalog(): Promise<Exercise[]>;
+  /** Последний лог упражнения вне разгрузки, кроме этой тренировки; null — ни разу не делал */
+  abstract lastExerciseLog(exerciseId: string, excludeWorkoutId: string): Promise<SetLog | null>;
 }

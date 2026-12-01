@@ -5,7 +5,7 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import {
   cycleWeek, decide, isDeloadWeek, isoWeekday, nextPlan, pickDay, relevantLast, trainingStreak,
-  type ActiveProgram, type IsoDate, type Plan, type PlanSlot, type SetLog, type Workout,
+  type ActiveProgram, type Exercise, type IsoDate, type Plan, type PlanSlot, type SetLog, type Workout,
 } from '@tracker/domain';
 import { todayLocal } from '@web/shared/lib/local-date';
 import { uuid } from '@web/shared/lib/uuid';
@@ -22,7 +22,10 @@ interface DayPlanState {
   readonly slots: readonly PlanSlot[];
   readonly lastNormal: Readonly<Record<string, SetLog>>; // slotId → лог; Record, а не Map: state — простой объект
   readonly workout: Workout | null;                      // тренировка дня: из базы или новая (создастся при первом подходе)
-  readonly todayLogs: Readonly<Record<string, SetLog>>;  // slotId → записанный сегодня лог
+  readonly todayLogs: Readonly<Record<string, SetLog>>;  // slotId (у добавленного упражнения — id лога) → записанный сегодня лог
+  readonly extras: readonly PlanSlot[];                  // упражнения, добавленные по ходу тренировки: слот-заглушка, id = id лога
+  readonly extraLast: Readonly<Record<string, SetLog>>;  // id заглушки → прошлый лог этого упражнения
+  readonly catalog: readonly Exercise[] | null;          // каталог для «+ упражнение»; null — ещё не загружали
   readonly activeSlotId: string | null;                  // раскрытая карточка
   readonly dayStatus: Status;
   readonly error: string | null;
@@ -34,14 +37,35 @@ export interface ExerciseCardVm {
   readonly plan: Plan;
   readonly last: SetLog | null;
   readonly logged: SetLog | null;
+  readonly extra: boolean; // добавлено по ходу тренировки, в программе его нет
 }
 
 const DAY_MS = 86_400_000;
 const weeksAgo = (date: IsoDate, weeks: number): IsoDate =>
   new Date(Date.parse(date) - weeks * 7 * DAY_MS).toISOString().slice(0, 10);
 
-const byId = (logs: readonly SetLog[]): Record<string, SetLog> =>
-  Object.fromEntries(logs.flatMap((l) => (l.slotId ? [[l.slotId, l] as const] : [])));
+/** Ключ лога: слот программы, а у добавленного упражнения (слота нет) — сам id лога */
+const keyOf = (l: SetLog): string => l.slotId ?? l.id;
+const byId = (logs: readonly SetLog[]): Record<string, SetLog> => Object.fromEntries(logs.map((l) => [keyOf(l), l] as const));
+
+/**
+ * Слот-заглушка для упражнения вне программы. Схема — как в прошлый раз, если делал; иначе 3 × 8–12.
+ * id = id лога: по нему лог перезаписывается после каждого подхода.
+ */
+function extraSlot(id: string, dayId: string, ex: Exercise, last: SetLog | null): PlanSlot {
+  return {
+    id,
+    dayId,
+    exerciseId: ex.id,
+    name: ex.name,
+    sets: Math.min(10, Math.max(1, last?.reps.length ?? 3)),
+    repMin: last?.repMin || 8, // || — в старых логах бывает 0
+    repMax: last?.repMax || 12,
+    stepKg: ex.defaultStepKg,
+    startKg: null,
+    isMain: false,
+  };
+}
 
 /** Первая незаписанная карточка — её и раскрываем */
 const firstOpen = (slots: readonly PlanSlot[], logs: Readonly<Record<string, SetLog>>, after?: string): string | null => {
@@ -60,7 +84,7 @@ function tipFor(card: ExerciseCardVm | null, deload: boolean): string | null {
   if (!card) return null;
   const { slot, plan, last } = card;
   const name = lowerFirst(slot.name);
-  if (deload) return 'Неделя разгрузки: веса на 10% ниже и вдвое меньше подходов. Восстанавливаемся — сила вернётся с запасом.';
+  if (deload) return 'Неделя разгрузки: веса на 10% ниже, подходов столько же. Восстанавливаемся — сила вернётся с запасом.';
   if (!last) {
     return plan.weightKg !== null
       ? `Первый раз ${name}: начни с ${kg(plan.weightKg)} кг и следи за техникой.`
@@ -87,12 +111,15 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
     lastNormal: {},
     workout: null,
     todayLogs: {},
+    extras: [],
+    extraLast: {},
+    catalog: null,
     activeSlotId: null,
     dayStatus: 'loading',
     error: null,
     workoutDates: null,
   }),
-  withComputed(({ date, program, dayId, slots, lastNormal, todayLogs, workoutDates }) => {
+  withComputed(({ date, program, dayId, slots, lastNormal, todayLogs, workoutDates, extras, extraLast }) => {
     const day = computed(() => program()?.days.find((d) => d.id === dayId()) ?? null);
     const todayWeekday = computed(() => isoWeekday(date()));
     const isToday = computed(() => day()?.weekday === todayWeekday());
@@ -115,9 +142,18 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
     const cards = computed<readonly ExerciseCardVm[]>(() =>
       slots().map((slot) => {
         const last = relevantLast(slot, lastNormal()[slot.id] ?? null); // упражнение в слоте могли заменить
-        return { slot, last, plan: nextPlan(slot, last, isDeload()), logged: todayLogs()[slot.id] ?? null };
+        return { slot, last, plan: nextPlan(slot, last, isDeload()), logged: todayLogs()[slot.id] ?? null, extra: false };
       }),
     );
+    /** Добавленные по ходу: прогрессия от прошлого раза этого упражнения, без привязки к слоту */
+    const extraCards = computed<readonly ExerciseCardVm[]>(() =>
+      extras().map((slot) => {
+        const last = extraLast()[slot.id] ?? null;
+        return { slot, last, plan: nextPlan(slot, last, isDeload()), logged: todayLogs()[slot.id] ?? null, extra: true };
+      }),
+    );
+    /** Экран тренировки: программа и добавленные следом */
+    const allCards = computed(() => [...cards(), ...extraCards()]);
     const loggedCount = computed(() => slots().filter((s) => todayLogs()[s.id]).length);
     /** Открыта запись за другую дату (из истории) */
     const isPastDate = computed(() => date() !== todayLocal());
@@ -132,7 +168,7 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
       return dates && days ? trainingStreak(dates, days, todayLocal()) : null;
     });
     return {
-      day, isToday, isRestDay, isPastDate, isDeload, weekInCycle, deloadEvery, cards, loggedCount, mainCard, tip, minutes, streak,
+      day, isToday, isRestDay, isPastDate, isDeload, weekInCycle, deloadEvery, cards, allCards, loggedCount, mainCard, tip, minutes, streak,
     };
   }),
   withMethods((store, repo = inject(WorkoutRepository)) => {
@@ -155,8 +191,67 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
         note: null,
         finishedAt: null,
       };
-      return { slots, lastNormal, workout, todayLogs, activeSlotId: firstOpen(slots, todayLogs) };
+      const { extras, extraLast } = await restoreExtras(dayId, workout.id, existing?.logs ?? []);
+      return { slots, lastNormal, workout, todayLogs, extras, extraLast, activeSlotId: firstOpen(slots, todayLogs) };
     };
+
+    /**
+     * Упражнения вне программы, уже записанные сегодня (лог без слота). Названия — из каталога.
+     * Это украшение: без сети не роняем день, а показываем упражнение без названия.
+     */
+    async function restoreExtras(dayId: string, workoutId: string, logs: readonly SetLog[]) {
+      const own = logs.filter((l) => !l.slotId);
+      if (own.length === 0) return { extras: [] as PlanSlot[], extraLast: {} as Record<string, SetLog> };
+      const [catalog, lasts] = await Promise.all([
+        loadCatalog().catch((): readonly Exercise[] => []),
+        Promise.all(own.map((l) => repo.lastExerciseLog(l.exerciseId, workoutId).catch(() => null))),
+      ]);
+      const extras = own.map((l, i) => {
+        const ex: Exercise = catalog.find((e) => e.id === l.exerciseId)
+          ?? { id: l.exerciseId, name: 'Упражнение', equipment: 'machine', defaultStepKg: l.weightKg > 0 ? 2.5 : null };
+        return extraSlot(l.id, dayId, ex, lasts[i] ?? null);
+      });
+      const extraLast: Record<string, SetLog> = {};
+      own.forEach((l, i) => {
+        const last = lasts[i];
+        if (last) extraLast[l.id] = last;
+      });
+      return { extras, extraLast };
+    }
+
+    /** Каталог: один раз за экран */
+    async function loadCatalog(): Promise<readonly Exercise[]> {
+      const cached = store.catalog();
+      if (cached) return cached;
+      const catalog = await repo.catalog();
+      patchState(store, { catalog });
+      return catalog;
+    }
+
+    /**
+     * Добавить упражнение в эту тренировку (в программу не попадает). В базу — с первым подходом.
+     * @returns id карточки (слот-заглушка)
+     */
+    async function addExtra(ex: Exercise): Promise<string> {
+      const workout = store.workout();
+      const dayId = store.dayId();
+      if (!workout || !dayId) throw new Error('Тренировка ещё не загрузилась');
+      const last = await repo.lastExerciseLog(ex.id, workout.id).catch(() => null); // без сети — просто без «прошлого раза»
+      const id = uuid();
+      const catalog = store.catalog();
+      patchState(store, {
+        extras: [...store.extras(), extraSlot(id, dayId, ex, last)],
+        extraLast: last ? { ...store.extraLast(), [id]: last } : store.extraLast(),
+        catalog: catalog && !catalog.some((e) => e.id === ex.id) ? [...catalog, ex] : catalog, // своё новое — сразу в список
+      });
+      return id;
+    }
+
+    /** Убрать добавленное упражнение, пока по нему ничего не записано (записанное — уже в базе) */
+    function removeExtra(id: string): void {
+      if (store.todayLogs()[id]) return;
+      patchState(store, { extras: store.extras().filter((s) => s.id !== id) });
+    }
 
     const selectDay = rxMethod<string>(
       pipe(
@@ -215,8 +310,11 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
 
     /** Подход сохранён: отметить и раскрыть следующее незаписанное упражнение */
     function onSaved(log: SetLog): void {
-      if (!log.slotId) return;
-      const todayLogs = { ...store.todayLogs(), [log.slotId]: log };
+      const todayLogs = { ...store.todayLogs(), [keyOf(log)]: log };
+      if (!log.slotId) {
+        patchState(store, { todayLogs }); // добавленное упражнение: раскрытую карточку «Сегодня» не трогаем
+        return;
+      }
       patchState(store, { todayLogs, activeSlotId: firstOpen(store.slots(), todayLogs, log.slotId) });
     }
 
@@ -225,6 +323,6 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
       patchState(store, { workout });
     }
 
-    return { load, selectDay, retry, activate, onSaved, onFinished };
+    return { load, selectDay, retry, activate, onSaved, onFinished, loadCatalog, addExtra, removeExtra };
   }),
 );

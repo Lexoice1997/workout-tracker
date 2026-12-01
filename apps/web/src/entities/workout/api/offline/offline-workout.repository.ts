@@ -1,7 +1,7 @@
 // apps/web/src/entities/workout/api/offline/offline-workout.repository.ts
 // Декоратор над Supabase: запись без сети уходит в очередь, чтение подмешивает очередь.
 import { inject, Injectable } from '@angular/core';
-import type { ActiveProgram, IsoDate, PlanSlot, SetLog, Workout } from '@tracker/domain';
+import type { ActiveProgram, Exercise, IsoDate, PlanSlot, SetLog, Workout } from '@tracker/domain';
 import type { HistoryEntry } from '../../lib/workout.mapper';
 import { SupabaseWorkoutRepository } from '../supabase-workout.repository';
 import { WorkoutRepository, type DayWorkout } from '../workout.repository';
@@ -90,6 +90,14 @@ export class OfflineWorkoutRepository extends WorkoutRepository {
 
   override bestE1rm(exerciseId: string, excludeWorkoutId: string): Promise<number | null> {
     return this.remote.bestE1rm(exerciseId, excludeWorkoutId);
+  }
+
+  override catalog(): Promise<Exercise[]> {
+    return this.remote.catalog();
+  }
+
+  override lastExerciseLog(exerciseId: string, excludeWorkoutId: string): Promise<SetLog | null> {
+    return this.remote.lastExerciseLog(exerciseId, excludeWorkoutId);
   }
 
   private async queueLog(workout: Workout, log: SetLog): Promise<SetLog> {

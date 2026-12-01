@@ -35,10 +35,10 @@ describe('nextPlan', () => {
     expect(nextPlan(bench, log([6, 6, 6, 5]), false).weightKg).toBe(85));
   it('недоделанные подходы → держим', () =>
     expect(nextPlan(bench, log([6, 6, 6]), false).weightKg).toBe(85));
-  it('разгрузка: ×0,9 вниз к шагу, половина подходов', () =>
+  it('разгрузка: ×0,9 вниз к шагу, подходы как в программе', () =>
     expect(nextPlan(bench, log([6, 6, 6, 5]), true)).toEqual({
       weightKg: 75,
-      sets: 2,
+      sets: 4,
       isDeload: true,
     }));
 });

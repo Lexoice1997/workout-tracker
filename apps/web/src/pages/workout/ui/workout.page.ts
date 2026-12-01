@@ -3,8 +3,10 @@ import {
   ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, type OnInit, signal, untracked, viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { decide, e1rm, nextPlan, type SetLog, type Workout } from '@tracker/domain';
+import { decide, e1rm, nextPlan, type Exercise, type SetLog, type Workout } from '@tracker/domain';
+import { ProgramRepository, SupabaseProgramRepository, type NewExercise } from '@web/entities/program';
 import { DayPlanStore, OfflineWorkoutRepository, WorkoutRepository, type ExerciseCardVm } from '@web/entities/workout';
+import { ExercisePicker } from '@web/features/add-exercise';
 import { FinishPanel } from '@web/features/finish-workout';
 import { formatKg } from '@web/shared/lib/format';
 import { hapticSelection, hapticSuccess, telegramWebApp } from '@web/shared/lib/telegram';
@@ -19,6 +21,9 @@ const ROW = `${COLS} h-11 rounded-[14px] text-base`;
 const NUM = 'flex size-7 items-center justify-center rounded-full text-[13px] font-extrabold';
 const lowerFirst = (s: string) => s.charAt(0).toLocaleLowerCase('ru') + s.slice(1);
 const range = (min: number, max: number) => (min === max ? `${min}` : `${min}–${max}`);
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const ICON_BTN = 'flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink';
+const CHIP = 'rounded-full px-2.5 py-0.5 text-xs font-extrabold';
 
 type Status = 'done' | 'part' | 'todo';
 
@@ -37,8 +42,12 @@ interface Row {
 
 @Component({
   selector: 'app-workout-page',
-  imports: [FinishPanel, RouterLink],
-  providers: [DayPlanStore, { provide: WorkoutRepository, useClass: OfflineWorkoutRepository }],
+  imports: [ExercisePicker, FinishPanel, RouterLink],
+  providers: [
+    DayPlanStore,
+    { provide: WorkoutRepository, useClass: OfflineWorkoutRepository },
+    { provide: ProgramRepository, useClass: SupabaseProgramRepository }, // своё упражнение — в каталог
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'closeSheet()' },
   template: `
@@ -62,18 +71,21 @@ interface Row {
             }
             <div class="flex min-w-0 flex-1 flex-col">
               <span class="truncate font-display text-base font-bold">{{ dayTitle() }}</span>
-              <span class="text-[13px] font-semibold text-muted">упражнение {{ index() + 1 }} из {{ store.cards().length }}</span>
+              <span class="text-[13px] font-semibold text-muted">упражнение {{ index() + 1 }} из {{ store.allCards().length }}</span>
             </div>
-            <button #sheetOpener type="button" class="flex h-11 shrink-0 items-center gap-2 rounded-full bg-surface px-3.5 text-sm font-extrabold text-ink"
-                    aria-haspopup="dialog" (click)="sheet.set(true)">
+            <button type="button" class="${ICON_BTN}" aria-label="Добавить упражнение" aria-haspopup="dialog" (click)="openAdd()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+            <button type="button" class="flex h-11 shrink-0 items-center gap-2 rounded-full bg-surface px-3.5 text-sm font-extrabold text-ink"
+                    aria-haspopup="dialog" (click)="openList()">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg>
               Все
             </button>
           </header>
 
           <!-- номера упражнений: нажатие — переход -->
-          <nav aria-label="Упражнения" class="grid justify-items-center gap-2" [style.grid-template-columns]="'repeat(' + store.cards().length + ', minmax(0, 1fr))'">
-            @for (c of store.cards(); track c.slot.id; let i = $index) {
+          <nav aria-label="Упражнения" class="-m-1.5 grid justify-items-center gap-2 overflow-x-auto p-1.5" [style.grid-template-columns]="navCols()">
+            @for (c of store.allCards(); track c.slot.id; let i = $index) {
               <button type="button" [class]="circle(i, 'lg')" [attr.aria-label]="ariaFor(i)" [attr.aria-current]="i === index() ? 'step' : null" (click)="goTo(i)">
                 @if (status(i) === 'done') {
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -83,7 +95,7 @@ interface Row {
           </nav>
 
           @if (finishing()) {
-            <app-finish-panel [workout]="store.workout()!" [logged]="store.loggedCount()" [total]="store.cards().length"
+            <app-finish-panel [workout]="store.workout()!" [logged]="loggedTotal()" [total]="store.allCards().length"
                               (finished)="onFinished($event)" />
             <button type="button" class="h-11 self-center text-sm font-bold text-muted" (click)="finishing.set(false)">Вернуться к упражнениям</button>
           } @else if (card(); as c) {
@@ -94,8 +106,14 @@ interface Row {
               <div class="flex min-w-0 flex-1 flex-col items-center gap-0.5 text-center">
                 <h1 class="font-display text-xl font-bold leading-tight">{{ c.slot.name }}</h1>
                 <span class="text-sm font-semibold text-muted">{{ planText() }}</span>
+                @if (c.plan.isDeload || c.extra) {
+                  <span class="mt-1 flex flex-wrap justify-center gap-1.5">
+                    @if (c.plan.isDeload) { <span class="${CHIP} bg-warm-soft text-warm">{{ bodyweight() ? 'разгрузка' : 'разгрузка · вес −10%' }}</span> }
+                    @if (c.extra) { <span class="${CHIP} bg-surface-2 text-muted">вне программы</span> }
+                  </span>
+                }
               </div>
-              <button type="button" class="${ARROW}" aria-label="Следующее упражнение" [disabled]="index() === store.cards().length - 1" (click)="goTo(index() + 1)">
+              <button type="button" class="${ARROW}" aria-label="Следующее упражнение" [disabled]="index() === store.allCards().length - 1" (click)="goTo(index() + 1)">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
               </button>
             </section>
@@ -161,6 +179,12 @@ interface Row {
             }
 
             <div class="mt-auto flex flex-col gap-2.5">
+              @if (c.extra && !c.logged && done().length === 0) {
+                <button type="button" class="h-11 self-center text-sm font-bold text-muted" (click)="removeExtra()">Убрать это упражнение</button>
+              }
+              @if (exerciseDone() && nextOpen() === null && !store.workout()?.finishedAt) {
+                <button type="button" class="h-12 rounded-[16px] bg-surface text-base font-extrabold text-ink" aria-haspopup="dialog" (click)="openAdd()">+ Ещё упражнение</button>
+              }
               @if (error(); as e) { <p role="alert" class="text-sm text-red-600">Не сохранилось: {{ e }}</p> }
               <button type="button" (click)="main()" [disabled]="saving()"
                       class="flex min-h-[68px] flex-col items-center justify-center gap-0.5 rounded-[20px] bg-accent px-4 text-on-accent disabled:opacity-60">
@@ -180,16 +204,27 @@ interface Row {
                        class="relative mx-auto flex max-h-[85dvh] w-full max-w-md flex-col gap-3.5 overflow-y-auto rounded-t-[28px] bg-bg px-5 pt-2.5 pb-[max(24px,env(safe-area-inset-bottom))]">
                 <span class="h-[5px] w-10 self-center rounded-full bg-track" aria-hidden="true"></span>
                 <div class="flex items-center justify-between gap-3">
-                  <div class="flex min-w-0 flex-col">
-                    <h2 id="sheet-title" class="truncate font-display text-xl font-bold">{{ dayTitle() }}</h2>
-                    <span class="text-sm font-semibold text-muted">{{ store.cards().length }} {{ exercisesWord(store.cards().length) }} · записано {{ completedCount() }}</span>
-                  </div>
+                  @if (sheet() === 'add') {
+                    <div class="flex min-w-0 flex-col">
+                      <h2 id="sheet-title" class="truncate font-display text-xl font-bold">Добавить упражнение</h2>
+                      <span class="text-sm font-semibold text-muted">Только в эту тренировку — программа не изменится</span>
+                    </div>
+                  } @else {
+                    <div class="flex min-w-0 flex-col">
+                      <h2 id="sheet-title" class="truncate font-display text-xl font-bold">{{ dayTitle() }}</h2>
+                      <span class="text-sm font-semibold text-muted">{{ store.allCards().length }} {{ exercisesWord(store.allCards().length) }} · записано {{ completedCount() }}</span>
+                    </div>
+                  }
                   <button #sheetClose type="button" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink" aria-label="Закрыть" (click)="closeSheet()">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                   </button>
                 </div>
+                @if (sheet() === 'add') {
+                  <app-exercise-picker [catalog]="store.catalog()" [taken]="taken()" [pending]="adding()" [error]="addError()"
+                                       (pick)="addExercise($event)" (create)="createExercise($event)" />
+                } @else {
                 <ul class="overflow-hidden rounded-[20px] bg-surface">
-                  @for (c of store.cards(); track c.slot.id; let i = $index) {
+                  @for (c of store.allCards(); track c.slot.id; let i = $index) {
                     <li class="border-b border-line last:border-b-0">
                       <button type="button" class="flex min-h-16 w-full items-center gap-3.5 px-4 py-2.5 text-left text-ink" [class.bg-soft]="i === index()"
                               [attr.aria-current]="i === index() ? 'step' : null" (click)="goTo(i); closeSheet()">
@@ -200,15 +235,18 @@ interface Row {
                         </span>
                         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span class="text-[15px] font-extrabold">{{ c.slot.name }}</span>
-                          <span class="text-[13px] font-semibold text-muted">{{ planOf(c, i) }}</span>
+                          <span class="text-[13px] font-semibold text-muted">{{ planOf(c, i) }}{{ c.extra ? ' · вне программы' : '' }}</span>
                         </span>
                         <span class="shrink-0 text-sm font-extrabold" [class]="status(i) === 'todo' ? 'text-muted' : 'text-accent-text'">{{ progressOf(c, i) }}</span>
                       </button>
                     </li>
                   }
                 </ul>
+                <button type="button" class="flex h-14 items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-track text-base font-extrabold text-accent-text"
+                        (click)="openAdd()">+ Добавить упражнение</button>
                 @if (!store.workout()?.finishedAt) {
                   <button type="button" class="h-14 rounded-[18px] bg-surface-2 text-base font-extrabold text-ink" (click)="openFinish()">Завершить тренировку</button>
+                }
                 }
               </section>
             </div>
@@ -222,13 +260,15 @@ export class WorkoutPage implements OnInit {
   protected readonly store = inject(DayPlanStore);
   private readonly repo = inject(WorkoutRepository);
   private readonly router = inject(Router);
+  private readonly programs = inject(ProgramRepository);
 
   /** ?day=<id>&date=YYYY-MM-DD — какой день программы (date — правка прошлой записи) */
   readonly day = input<string>();
   readonly date = input<string>();
 
-  private readonly sheetOpener = viewChild<ElementRef<HTMLButtonElement>>('sheetOpener');
   private readonly sheetClose = viewChild<ElementRef<HTMLButtonElement>>('sheetClose');
+  /** Кнопка, которая открыла шторку: после закрытия фокус возвращается на неё */
+  private sheetOpener: HTMLElement | null = null;
 
   protected readonly inTelegram = telegramWebApp() !== null; // там системная «Назад»
   protected readonly kg = formatKg;
@@ -247,9 +287,12 @@ export class WorkoutPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly outcome = signal<Outcome | null>(null);
   protected readonly finishing = signal(false);
-  protected readonly sheet = signal(false);
+  /** Шторка: список упражнений или добавление нового */
+  protected readonly sheet = signal<'list' | 'add' | null>(null);
+  protected readonly adding = signal(false);
+  protected readonly addError = signal<string | null>(null);
 
-  protected readonly card = computed<ExerciseCardVm | null>(() => this.store.cards()[this.index()] ?? null);
+  protected readonly card = computed<ExerciseCardVm | null>(() => this.store.allCards()[this.index()] ?? null);
   protected readonly bodyweight = computed(() => this.card()?.slot.stepKg === null);
   protected readonly step = computed(() => this.card()?.slot.stepKg ?? 2.5);
   protected readonly weightText = computed(() => formatKg(this.weight()));
@@ -271,14 +314,23 @@ export class WorkoutPage implements OnInit {
 
   /** Статус упражнения для кружка: записано сегодня целиком / начато / не начато */
   protected status(i: number): Status {
-    const c = this.store.cards()[i];
+    const c = this.store.allCards()[i];
     if (!c) return 'todo';
     const n = i === this.index() ? this.done().length : (c.logged?.reps.length ?? 0);
     const need = i === this.index() ? this.planned() : this.plannedOf(c);
     return n >= need && n > 0 ? 'done' : n > 0 ? 'part' : 'todo';
   }
 
-  protected readonly completedCount = computed(() => this.store.cards().filter((_, i) => this.status(i) === 'done').length);
+  /** Упражнения, которые уже в тренировке: в каталоге их не предлагаем */
+  protected readonly taken = computed(() => new Set(this.store.allCards().map((c) => c.slot.exerciseId)));
+  protected readonly loggedTotal = computed(() => this.store.allCards().filter((c) => c.logged).length);
+  /** До 8 номеров — на всю ширину; больше — лента с прокруткой, чтобы кружки не стали мельче пальца */
+  protected readonly navCols = computed(() => {
+    const n = this.store.allCards().length;
+    return n <= 8 ? `repeat(${n}, minmax(0, 1fr))` : `repeat(${n}, 40px)`;
+  });
+
+  protected readonly completedCount = computed(() => this.store.allCards().filter((_, i) => this.status(i) === 'done').length);
 
   protected circle(i: number, size: 'lg' | 'sm'): string {
     const base = size === 'lg'
@@ -291,7 +343,7 @@ export class WorkoutPage implements OnInit {
   }
 
   protected ariaFor(i: number): string {
-    const c = this.store.cards()[i];
+    const c = this.store.allCards()[i];
     const st = this.status(i);
     return `${i + 1}. ${c?.slot.name ?? ''}${st === 'done' ? ', записано' : st === 'part' ? ', начато' : ''}`;
   }
@@ -359,8 +411,8 @@ export class WorkoutPage implements OnInit {
   });
 
   /** Следующее незаконченное упражнение после текущего (по кругу) */
-  private readonly nextOpen = computed(() => {
-    const cards = this.store.cards();
+  protected readonly nextOpen = computed(() => {
+    const cards = this.store.allCards();
     const i = this.index();
     for (let k = 1; k < cards.length; k++) {
       const j = (i + k) % cards.length;
@@ -373,14 +425,14 @@ export class WorkoutPage implements OnInit {
     if (this.saving()) return 'Сохраняю…';
     if (!this.exerciseDone()) return `Записать подход ${this.done().length + 1}`;
     const next = this.nextOpen();
-    if (next !== null) return `Дальше: ${lowerFirst(this.store.cards()[next]!.slot.name)}`;
+    if (next !== null) return `Дальше: ${lowerFirst(this.store.allCards()[next]!.slot.name)}`;
     return this.store.workout()?.finishedAt ? 'Готово' : 'Завершить тренировку';
   });
   protected readonly mainSub = computed(() => {
     if (!this.exerciseDone()) return this.bodyweight() ? `свой вес × ${this.reps()}` : `${formatKg(this.weight())} кг × ${this.reps()}`;
     const next = this.nextOpen();
-    if (next !== null) return `упражнение ${next + 1} из ${this.store.cards().length}`;
-    return this.store.workout()?.finishedAt ? 'к экрану «Сегодня»' : `все ${this.store.cards().length} ${this.exercisesWord(this.store.cards().length)} записаны`;
+    if (next !== null) return `упражнение ${next + 1} из ${this.store.allCards().length}`;
+    return this.store.workout()?.finishedAt ? 'к экрану «Сегодня»' : `все ${this.store.allCards().length} ${this.exercisesWord(this.store.allCards().length)} записаны`;
   });
 
   constructor() {
@@ -397,18 +449,18 @@ export class WorkoutPage implements OnInit {
       if (this.store.dayStatus() !== 'ready' || started) return;
       started = true;
       untracked(() => {
-        const cards = this.store.cards();
+        const cards = this.store.allCards();
         const first = cards.findIndex((c) => (c.logged?.reps.length ?? 0) < c.plan.sets);
         this.goTo(first === -1 ? 0 : first);
       });
     });
 
-    // шторка открылась — фокус на «Закрыть»; закрылась — обратно на «Все»
+    // шторка открылась — фокус на «Закрыть»; закрылась — обратно на кнопку, которая её открыла
     let wasOpen = false;
     effect(() => {
-      const open = this.sheet();
+      const open = this.sheet() !== null;
       if (open) this.sheetClose()?.nativeElement.focus();
-      else if (wasOpen) this.sheetOpener()?.nativeElement.focus();
+      else if (wasOpen) this.sheetOpener?.focus();
       wasOpen = open;
     });
   }
@@ -420,14 +472,14 @@ export class WorkoutPage implements OnInit {
 
   /** Перейти к упражнению: подтянуть записанные сегодня подходы и начальные значения */
   protected goTo(i: number): void {
-    const c = this.store.cards()[i];
+    const c = this.store.allCards()[i];
     if (!c) return;
     this.index.set(i);
     this.finishing.set(false);
     this.error.set(null);
     this.outcome.set(null);
     const logged = c.logged;
-    this.logId = logged?.id ?? uuid();
+    this.logId = logged?.id ?? (c.extra ? c.slot.id : uuid()); // у добавленного упражнения id лога = id карточки
     this.done.set(logged?.reps ?? []);
     this.weight.set(logged?.weightKg ?? c.plan.weightKg ?? c.last?.weightKg ?? 0);
     this.reps.set(this.initialReps(c, this.done()));
@@ -438,13 +490,63 @@ export class WorkoutPage implements OnInit {
     return done.at(-1) ?? c.last?.reps[done.length] ?? c.slot.repMax;
   }
 
+  private openSheet(kind: 'list' | 'add'): void {
+    if (this.sheet() === null) this.sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.sheet.set(kind);
+  }
+
+  protected openList(): void {
+    this.openSheet('list');
+  }
+
   protected closeSheet(): void {
-    this.sheet.set(false);
+    this.sheet.set(null);
   }
 
   protected openFinish(): void {
-    this.sheet.set(false);
+    this.sheet.set(null);
     this.finishing.set(true);
+  }
+
+  /** «+ упражнение»: каталог грузится при первом открытии */
+  protected openAdd(): void {
+    this.addError.set(null);
+    this.openSheet('add');
+    this.store.loadCatalog().catch((e: unknown) => this.addError.set(`Каталог не загрузился: ${message(e)}`));
+  }
+
+  protected addExercise(ex: Exercise): void {
+    void this.withAdding(async () => ex);
+  }
+
+  /** Своё упражнение: сначала в каталог, потом в тренировку */
+  protected createExercise(input: NewExercise): void {
+    void this.withAdding(() => this.programs.createExercise(input));
+  }
+
+  private async withAdding(resolve: () => Promise<Exercise>): Promise<void> {
+    if (this.adding()) return;
+    this.adding.set(true);
+    this.addError.set(null);
+    try {
+      const id = await this.store.addExtra(await resolve());
+      this.sheetOpener = null; // фокус не возвращаем: экран уже показывает новое упражнение
+      this.closeSheet();
+      this.goTo(this.store.allCards().findIndex((c) => c.slot.id === id));
+    } catch (e) {
+      this.addError.set(message(e));
+    } finally {
+      this.adding.set(false);
+    }
+  }
+
+  /** Добавил не то: убрать, пока ничего не записано */
+  protected removeExtra(): void {
+    const c = this.card();
+    if (!c?.extra) return;
+    const i = this.index();
+    this.store.removeExtra(c.slot.id);
+    this.goTo(Math.min(i, this.store.allCards().length - 1));
   }
 
   protected addSet(): void {
@@ -500,7 +602,7 @@ export class WorkoutPage implements OnInit {
     return {
       id: this.logId,
       workoutId: this.store.workout()!.id,
-      slotId: c.slot.id,
+      slotId: c.extra ? null : c.slot.id, // вне программы: лог без слота
       exerciseId: c.slot.exerciseId,
       repMin: c.slot.repMin, // снимок диапазона на момент тренировки
       repMax: c.slot.repMax,

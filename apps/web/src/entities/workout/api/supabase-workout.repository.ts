@@ -1,9 +1,9 @@
 // apps/web/src/entities/workout/api/supabase-workout.repository.ts — реализация на supabase-js 2.x
 import { inject, Injectable } from '@angular/core';
-import { e1rm, type ActiveProgram, type IsoDate, type PlanSlot, type SetLog, type Workout } from '@tracker/domain';
+import { e1rm, type ActiveProgram, type Exercise, type IsoDate, type PlanSlot, type SetLog, type Workout } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
 import {
-  logRowToSetLog, toActiveProgram, toHistoryEntry, toPlanSlot, toSetLog, toSetLogInsert, toWorkout, toWorkoutInsert,
+  logRowToSetLog, toActiveProgram, toExercise, toHistoryEntry, toPlanSlot, toSetLog, toSetLogInsert, toWorkout, toWorkoutInsert,
   type HistoryEntry,
 } from '../lib/workout.mapper';
 import { WorkoutRepository, type DayWorkout } from './workout.repository';
@@ -115,5 +115,26 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
     if (error) throw new Error(error.message);
     const best = Math.max(0, ...(data ?? []).map((r) => e1rm(Number(r.weight_kg), Math.max(0, ...r.reps))));
     return best > 0 ? best : null;
+  }
+
+  override async catalog(): Promise<Exercise[]> {
+    const { data, error } = await this.sb.from('exercises').select('id, name, equipment, default_step_kg').order('name');
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(toExercise);
+  }
+
+  override async lastExerciseLog(exerciseId: string, excludeWorkoutId: string): Promise<SetLog | null> {
+    // свежие по правке, а самый поздний по дате тренировки выбираем здесь: order по полю связанной таблицы сортирует не те строки
+    const { data, error } = await this.sb
+      .from('set_logs')
+      .select(`${LOG_COLUMNS}, workouts!inner(date, is_deload)`)
+      .eq('exercise_id', exerciseId)
+      .neq('workout_id', excludeWorkoutId)
+      .eq('workouts.is_deload', false) // разгрузочный вес не годится в «прошлый раз»
+      .order('updated_at', { ascending: false })
+      .limit(20);
+    if (error) throw new Error(error.message);
+    const latest = [...(data ?? [])].sort((a, b) => b.workouts.date.localeCompare(a.workouts.date))[0];
+    return latest ? logRowToSetLog(latest) : null;
   }
 }

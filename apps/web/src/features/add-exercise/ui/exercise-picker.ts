@@ -1,0 +1,118 @@
+// apps/web/src/features/add-exercise/ui/exercise-picker.ts — упражнение в тренировку: поиск по каталогу или своё новое
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { EQUIPMENT_OPTIONS, type CatalogExercise, type Equipment, type NewExercise } from '@web/entities/program';
+
+/** «Жим Гантелей» и «жим гантелеи» — одно и то же для поиска */
+const norm = (s: string) => s.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
+const CHIP = 'h-10 rounded-full px-3.5 text-sm font-bold';
+
+@Component({
+  selector: 'app-exercise-picker',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (creating()) {
+      <form class="flex flex-col gap-3.5" (submit)="$event.preventDefault(); submitNew()">
+        <div class="flex flex-col gap-1.5">
+          <label for="new-ex-name" class="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">Название</label>
+          <input id="new-ex-name" type="text" autocomplete="off" maxlength="80" placeholder="Например, Гакк-присед"
+                 class="h-12 rounded-[14px] bg-surface px-4 text-base text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-accent-text"
+                 [value]="name()" (input)="name.set($any($event.target).value)" />
+        </div>
+        <fieldset class="flex flex-col gap-1.5">
+          <legend class="mb-1.5 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">Снаряд</legend>
+          <div class="flex flex-wrap gap-2">
+            @for (e of equipment; track e.value) {
+              <button type="button" role="radio" [attr.aria-checked]="e.value === kind()" (click)="kind.set(e.value)"
+                      class="${CHIP}" [class]="e.value === kind() ? 'bg-accent text-on-accent' : 'bg-surface text-ink'">{{ e.label }}</button>
+            }
+          </div>
+        </fieldset>
+        @if (problem(); as p) { <p role="alert" class="text-sm font-semibold text-warm">{{ p }}</p> }
+        @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+        <button type="submit" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent disabled:opacity-50"
+                [disabled]="problem() !== null || pending()">{{ pending() ? 'Добавляю…' : 'Добавить в тренировку' }}</button>
+        <button type="button" class="h-11 text-sm font-bold text-muted" (click)="creating.set(false)">Назад к списку</button>
+      </form>
+    } @else {
+      <div class="flex flex-col gap-3">
+        <label for="ex-search" class="sr-only">Найти упражнение</label>
+        <input id="ex-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="Найти упражнение"
+               class="h-12 rounded-[14px] bg-surface px-4 text-base text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-accent-text"
+               [value]="query()" (input)="query.set($any($event.target).value)" />
+        @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+        @if (catalog(); as list) {
+          <ul class="overflow-hidden rounded-[20px] bg-surface">
+            <li class="border-b border-line">
+              <button type="button" class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left font-extrabold text-accent-text" (click)="startNew()">
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-accent-text text-lg" aria-hidden="true">+</span>
+                <span class="min-w-0 truncate">{{ query().trim() && !exact() ? 'Своё: «' + query().trim() + '»' : 'Своё упражнение' }}</span>
+              </button>
+            </li>
+            @for (e of filtered(); track e.id) {
+              <li class="border-b border-line last:border-b-0">
+                <button type="button" class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-ink disabled:opacity-45"
+                        [disabled]="taken().has(e.id) || pending()" (click)="pick.emit(e)">
+                  <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span class="text-[15px] font-extrabold">{{ e.name }}</span>
+                    <span class="text-[13px] font-semibold text-muted">{{ taken().has(e.id) ? 'уже в тренировке' : label(e.equipment) }}</span>
+                  </span>
+                </button>
+              </li>
+            } @empty {
+              <li class="px-4 py-4 text-sm font-semibold text-muted">В каталоге такого нет — добавь своё.</li>
+            }
+          </ul>
+        } @else if (!error()) {
+          <div class="h-64 animate-pulse rounded-[20px] bg-surface" aria-label="Загрузка каталога"></div>
+        }
+      </div>
+    }
+  `,
+})
+export class ExercisePicker {
+  /** null — каталог ещё грузится */
+  readonly catalog = input<readonly CatalogExercise[] | null>(null);
+  /** Упражнения, которые уже есть в тренировке: второй раз не добавляем */
+  readonly taken = input<ReadonlySet<string>>(new Set());
+  readonly pending = input(false);
+  readonly error = input<string | null>(null);
+
+  readonly pick = output<CatalogExercise>();
+  readonly create = output<NewExercise>();
+
+  protected readonly equipment = EQUIPMENT_OPTIONS;
+  protected readonly query = signal('');
+  protected readonly creating = signal(false);
+  protected readonly name = signal('');
+  protected readonly kind = signal<Equipment>('machine');
+
+  /** Все слова запроса — в названии, в любом порядке */
+  protected readonly filtered = computed(() => {
+    const words = norm(this.query()).split(/\s+/).filter(Boolean);
+    const list = this.catalog() ?? [];
+    return words.length === 0 ? list : list.filter((e) => words.every((w) => norm(e.name).includes(w)));
+  });
+  protected readonly exact = computed(() => (this.catalog() ?? []).some((e) => norm(e.name) === norm(this.query())));
+
+  protected readonly problem = computed<string | null>(() => {
+    const name = this.name().trim();
+    if (!name) return 'Назови упражнение.';
+    if ((this.catalog() ?? []).some((e) => norm(e.name) === norm(name))) return 'Такое уже есть в каталоге — выбери его в списке.';
+    return null;
+  });
+
+  protected label(e: Equipment): string {
+    return EQUIPMENT_OPTIONS.find((o) => o.value === e)?.label ?? '';
+  }
+
+  protected startNew(): void {
+    this.name.set(this.exact() ? '' : this.query().trim());
+    this.creating.set(true);
+  }
+
+  protected submitNew(): void {
+    if (this.problem() !== null || this.pending()) return;
+    const step = EQUIPMENT_OPTIONS.find((o) => o.value === this.kind())?.step ?? null;
+    this.create.emit({ name: this.name().trim(), equipment: this.kind(), defaultStepKg: step });
+  }
+}

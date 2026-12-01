@@ -49,7 +49,7 @@ export function nextPlan(ex: PlanSlot, lastNormalRaw: SetLog | null, deload: boo
 
   return {
     weightKg: base === null ? null : roundDownToStep(base * 0.9, ex.stepKg ?? 0.5),
-    sets: Math.ceil(ex.sets / 2),
+    sets: ex.sets, // подходов столько же, сколько в программе: разгружаем только вес
     isDeload: true,
   };
 }

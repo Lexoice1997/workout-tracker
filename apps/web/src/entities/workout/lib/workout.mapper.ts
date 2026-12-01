@@ -1,6 +1,6 @@
 // apps/web/src/entities/workout/lib/workout.mapper.ts — строки Supabase (snake_case, numeric) → доменные типы
 import type { Tables, TablesInsert } from '@tracker/db-types';
-import type { ActiveProgram, PlanSlot, ProgramDay, SetLog, Workout } from '@tracker/domain';
+import type { ActiveProgram, Exercise, PlanSlot, ProgramDay, SetLog, Workout } from '@tracker/domain';
 
 type DayRow = Pick<Tables<'program_days'>, 'id' | 'code' | 'title' | 'weekday' | 'sort'>;
 
@@ -39,6 +39,15 @@ export const toPlanSlot = (r: SlotRow): PlanSlot => ({
   stepKg: num(r.step_kg) ?? num(r.exercises?.default_step_kg ?? null), // шаг слота важнее шага каталога
   startKg: num(r.start_kg),
   isMain: r.is_main,
+});
+
+export type ExerciseRow = Pick<Tables<'exercises'>, 'id' | 'name' | 'equipment' | 'default_step_kg'>;
+
+export const toExercise = (r: ExerciseRow): Exercise => ({
+  id: r.id,
+  name: r.name,
+  equipment: r.equipment as Exercise['equipment'], // CHECK в БД: одно из пяти значений
+  defaultStepKg: num(r.default_step_kg),
 });
 
 /** Во view все колонки nullable — строки без ключевых полей отбрасываем */

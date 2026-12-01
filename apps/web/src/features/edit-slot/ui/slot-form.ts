@@ -1,18 +1,12 @@
 // apps/web/src/features/edit-slot/ui/slot-form.ts — слот программы: новый или правка; упражнение (в т.ч. своё), схема, старт, шаг
 import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
-import type { CatalogExercise, Equipment, ProgramSlot, SlotPatch } from '@web/entities/program';
+import { EQUIPMENT_OPTIONS, type CatalogExercise, type Equipment, type ProgramSlot, type SlotPatch } from '@web/entities/program';
 import { formatKg } from '@web/shared/lib/format';
 import { UiButton, UiNumberInput, UiStepper } from '@web/shared/ui';
 
 const NEW = '__new__';
 
-const EQUIPMENT: readonly { readonly value: Equipment; readonly label: string; readonly step: number | null }[] = [
-  { value: 'barbell', label: 'Штанга', step: 2.5 },
-  { value: 'dumbbell', label: 'Гантели', step: 2 },
-  { value: 'machine', label: 'Тренажёр', step: 5 },
-  { value: 'cable', label: 'Блок', step: 5 },
-  { value: 'bodyweight', label: 'Свой вес', step: null },
-];
+const EQUIPMENT = EQUIPMENT_OPTIONS;
 
 @Component({
   selector: 'app-slot-form',

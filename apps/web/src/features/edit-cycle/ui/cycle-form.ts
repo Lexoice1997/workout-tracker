@@ -22,7 +22,7 @@ const monday = (iso: string): string => addDays(iso, -((new Date(`${iso}T00:00:0
         <span class="text-sm text-stone-600">Разгрузка — каждая</span>
         <ui-stepper label="неделя разгрузки" [min]="3" [max]="12" [value]="every()" (valueChange)="every.set($event)" />
       </div>
-      <p class="-mt-2 text-[13px] text-stone-500">Неделя {{ every() }} — разгрузка: вес × 0,9, половина подходов. Старт лучше ставить на понедельник.</p>
+      <p class="-mt-2 text-[13px] text-stone-500">Неделя {{ every() }} — разгрузка: вес × 0,9, подходы те же. Старт лучше ставить на понедельник.</p>
       @if (error()) { <p role="alert" class="text-sm text-red-700">{{ error() }}</p> }
       <div class="flex gap-2">
         <button uiButton size="md" type="submit" class="flex-1" [disabled]="!start() || pending()">{{ pending() ? 'Сохраняю…' : 'Сохранить' }}</button>
