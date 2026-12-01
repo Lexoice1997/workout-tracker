@@ -19,7 +19,8 @@
   --on-accent-muted: #e4e1ff;
   --accent-text: #4b3bef;
   --soft: #eceaff;
-  --track: #e3e1f5;
+  --track: #d5d6de;
+  --scrim: rgba(23, 23, 28, 0.45); /* затемнение под шторкой */
   --warm: #d9541e;
   --warm-soft: #ffe9de;
   --good-bg: #e3f5ea;
@@ -43,7 +44,8 @@
   --on-accent-muted: #3a4a0a;
   --accent-text: #c6f432;
   --soft: #262f0c;
-  --track: #2a2d31;
+  --track: #3a3d42;
+  --scrim: rgba(0, 0, 0, 0.6);
   --warm: #ff8a50;
   --warm-soft: #3a2216;
   --good-bg: #16301f;
@@ -66,7 +68,8 @@
     --on-accent-muted: #3a4a0a;
     --accent-text: #c6f432;
     --soft: #262f0c;
-    --track: #2a2d31;
+    --track: #3a3d42;
+    --scrim: rgba(0, 0, 0, 0.6);
     --warm: #ff8a50;
     --warm-soft: #3a2216;
     --good-bg: #16301f;
@@ -96,6 +99,7 @@
   --color-accent-soft: var(--soft);           /* прежнее имя */
   --color-soft: var(--soft);
   --color-track: var(--track);
+  --color-scrim: var(--scrim);
   --color-warm: var(--warm);
   --color-warm-soft: var(--warm-soft);
   --color-good-bg: var(--good-bg);
