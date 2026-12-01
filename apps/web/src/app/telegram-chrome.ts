@@ -3,21 +3,17 @@ import { Location } from '@angular/common';
 import { inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { telegramWebApp, type TelegramWebApp } from '@web/shared/lib/telegram';
+import { applyTheme, onSchemeChange, setSystemScheme, THEME_BG, type Scheme } from '@web/shared/lib/theme';
 import { filter } from 'rxjs';
 
-/** Цвет фона темы (--bg в styles.css): шапка и низ Telegram сливаются с приложением */
-const BG = { light: '#f5f6fa', dark: '#0e0f10' } as const;
 /** Разделы нижней навигации, вход и знакомство: на них «Назад» закрывала бы приложение — кнопку прячем */
 const ROOTS = new Set(['/today', '/nutrition', '/progress', '/history', '/login', '/welcome']);
 
-/** Тема — из colorScheme Telegram: светлая или тёмная палитра приложения */
-function applyTheme(app: TelegramWebApp): void {
-  const scheme = app.colorScheme === 'dark' ? 'dark' : 'light';
-  document.documentElement.dataset['theme'] = scheme;
-  document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute('content', BG[scheme]);
-  app.setHeaderColor(BG[scheme]);
-  app.setBackgroundColor(BG[scheme]);
-  if (app.isVersionAtLeast('7.10')) app.setBottomBarColor?.(BG[scheme]);
+/** Шапка и низ Telegram — цветом фона темы, чтобы сливались с приложением */
+function paintChrome(app: TelegramWebApp, scheme: Scheme): void {
+  app.setHeaderColor(THEME_BG[scheme]);
+  app.setBackgroundColor(THEME_BG[scheme]);
+  if (app.isVersionAtLeast('7.10')) app.setBottomBarColor?.(THEME_BG[scheme]);
 }
 
 /** provideAppInitializer: вне Telegram ничего не делает */
@@ -30,8 +26,10 @@ export function setupTelegramChrome(): void {
   app.ready();
   app.expand();
   if (app.isVersionAtLeast('7.7')) app.disableVerticalSwipes?.(); // свайп вниз по списку подходов не должен закрывать приложение
-  applyTheme(app);
-  app.onEvent?.('themeChanged', () => applyTheme(app));
+  // тема: выбор в настройках, а «как в системе» — как в Telegram
+  onSchemeChange((scheme) => paintChrome(app, scheme));
+  setSystemScheme(() => (app.colorScheme === 'dark' ? 'dark' : 'light'));
+  app.onEvent?.('themeChanged', applyTheme);
 
   let navigations = 0;
   app.BackButton.onClick(() => {
