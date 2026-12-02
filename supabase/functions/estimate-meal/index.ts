@@ -11,7 +11,11 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.8.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 
-const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-opus-5-5';
+const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-haiku-5-5';
+// Серверный повтор при отказе классификатора есть у Opus / Sonnet / Fable; у Haiku его нет — параметр не шлём, иначе 400
+const FALLBACK = /^claude-(opus|sonnet|fable)-/.test(MODEL)
+  ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
+  : {};
 const PHOTO_LIMIT = 2;
 const TEXT_LIMIT = 10;
 const MAX_IMAGE_B64 = 2_000_000; // ~1,5 МБ; клиент жмёт до 1024 px JPEG, это ~150–300 КБ
@@ -170,9 +174,7 @@ Deno.serve(async (req) => {
     const response = await client.beta.messages.create({
       model: MODEL,
       max_tokens: 16000,
-      // если классификатор безопасности откажет — API сам повторит запрос на рекомендованной модели
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      ...FALLBACK,
       system: system(lang),
       output_config: {
         effort: 'medium',

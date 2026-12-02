@@ -7,7 +7,11 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.8.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 
-const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-opus-5-5';
+const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-haiku-5-5';
+// Серверный повтор при отказе классификатора есть у Opus / Sonnet / Fable; у Haiku его нет — параметр не шлём, иначе 400
+const FALLBACK = /^claude-(opus|sonnet|fable)-/.test(MODEL)
+  ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
+  : {};
 const MAX_FACTS = 8_000;          // символов JSON: цифр недели больше не бывает
 const WEEKS_BACK = 5;             // отчёт можно попросить максимум за 5 недель назад
 const PENDING_TTL_MS = 2 * 60_000; // зависший «в работе» дольше 2 минут — пробуем снова
@@ -150,8 +154,7 @@ Deno.serve(async (req) => {
     const response = await client.beta.messages.create({
       model: MODEL,
       max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      ...FALLBACK,
       system: system(lang),
       output_config: {
         effort: 'medium',
