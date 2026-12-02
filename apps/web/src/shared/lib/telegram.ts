@@ -11,6 +11,8 @@ export interface TelegramWebApp {
   onEvent?(event: 'themeChanged', cb: () => void): void;
   isVersionAtLeast(version: string): boolean;
   ready(): void;
+  /** Открыть t.me-ссылку внутри Telegram (Mini App при этом сворачивается в чат) */
+  openTelegramLink?(url: string): void;
   expand(): void;
   disableVerticalSwipes?(): void;
   setHeaderColor(color: string): void;
@@ -89,4 +91,11 @@ export function hapticSuccess(): void {
   const app = telegramWebApp();
   if (app) app.HapticFeedback.notificationOccurred('success');
   else navigator.vibrate?.(30);
+}
+
+/** Открыть t.me-ссылку: в Mini App — средствами Telegram, в браузере — новой вкладкой (приложение Telegram перехватит) */
+export function openTelegramLink(url: string): void {
+  const app = telegramWebApp();
+  if (app?.openTelegramLink) app.openTelegramLink(url);
+  else window.open(url, '_blank', 'noopener');
 }

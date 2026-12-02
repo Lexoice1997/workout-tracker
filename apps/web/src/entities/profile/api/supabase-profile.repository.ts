@@ -9,10 +9,21 @@ export class SupabaseProfileRepository {
   private readonly sb = inject(SUPABASE);
 
   async settings(): Promise<UserSettings> {
-    const { data, error } = await this.sb.from('profiles').select('display_name, rest_default_sec, rest_vibrate').maybeSingle();
+    const { data, error } = await this.sb
+      .from('profiles')
+      .select('display_name, rest_default_sec, rest_vibrate, notify_workout, notify_food, notify_workout_hour, notify_food_hour')
+      .maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return DEFAULT_SETTINGS; // строки ещё нет: создастся при первом сохранении
-    return { displayName: data.display_name, restDefaultSec: data.rest_default_sec, restVibrate: data.rest_vibrate };
+    return {
+      displayName: data.display_name,
+      restDefaultSec: data.rest_default_sec,
+      restVibrate: data.rest_vibrate,
+      notifyWorkout: data.notify_workout,
+      notifyFood: data.notify_food,
+      notifyWorkoutHour: data.notify_workout_hour,
+      notifyFoodHour: data.notify_food_hour,
+    };
   }
 
   async save(patch: Partial<UserSettings>): Promise<void> {
@@ -20,6 +31,10 @@ export class SupabaseProfileRepository {
     if (patch.displayName !== undefined) row.display_name = patch.displayName;
     if (patch.restDefaultSec !== undefined) row.rest_default_sec = patch.restDefaultSec;
     if (patch.restVibrate !== undefined) row.rest_vibrate = patch.restVibrate;
+    if (patch.notifyWorkout !== undefined) row.notify_workout = patch.notifyWorkout;
+    if (patch.notifyFood !== undefined) row.notify_food = patch.notifyFood;
+    if (patch.notifyWorkoutHour !== undefined) row.notify_workout_hour = patch.notifyWorkoutHour;
+    if (patch.notifyFoodHour !== undefined) row.notify_food_hour = patch.notifyFoodHour;
     // upsert: строки профиля может не быть (user_id — default auth.uid())
     const { error } = await this.sb.from('profiles').upsert(row, { onConflict: 'user_id' });
     if (error) throw new Error(error.message);

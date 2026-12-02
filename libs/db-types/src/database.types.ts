@@ -172,6 +172,10 @@ export type Database = {
           display_name: string | null
           rest_default_sec: number
           rest_vibrate: boolean
+          notify_workout: boolean
+          notify_food: boolean
+          notify_workout_hour: number
+          notify_food_hour: number
         }
         Insert: {
           user_id?: string
@@ -184,6 +188,10 @@ export type Database = {
           display_name?: string | null
           rest_default_sec?: number
           rest_vibrate?: boolean
+          notify_workout?: boolean
+          notify_food?: boolean
+          notify_workout_hour?: number
+          notify_food_hour?: number
         }
         Update: {
           user_id?: string
@@ -196,6 +204,10 @@ export type Database = {
           display_name?: string | null
           rest_default_sec?: number
           rest_vibrate?: boolean
+          notify_workout?: boolean
+          notify_food?: boolean
+          notify_workout_hour?: number
+          notify_food_hour?: number
         }
         Relationships: []
       }
@@ -397,6 +409,12 @@ export type Database = {
           },
         ]
       }
+      telegram_links: {
+        Row: { user_id: string; chat_id: number; lang: string; linked_at: string }
+        Insert: { user_id: string; chat_id: number; lang?: string; linked_at?: string }
+        Update: { user_id?: string; chat_id?: number; lang?: string; linked_at?: string }
+        Relationships: []
+      }
       weekly_reports: {
         Row: {
           id: string
@@ -504,6 +522,10 @@ export type Database = {
       }
     }
     Functions: {
+      create_telegram_link_code: {
+        Args: { p_lang?: string }
+        Returns: string
+      }
       create_program_from_template: {
         Args: { template_id: string; start_date: string }
         Returns: string

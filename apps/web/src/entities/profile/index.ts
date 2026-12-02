@@ -1,2 +1,3 @@
 export { ProfileSettings } from './model/profile-settings';
-export { DEFAULT_SETTINGS, REST_CHOICES, type UserSettings } from './model/profile.types';
+export { DEFAULT_SETTINGS, NOTIFY_HOURS, REST_CHOICES, type UserSettings } from './model/profile.types';
+export { TelegramLinkRepository } from './api/telegram-link.repository';

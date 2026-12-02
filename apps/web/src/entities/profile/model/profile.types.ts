@@ -7,10 +7,23 @@ export interface UserSettings {
   readonly restDefaultSec: number;
   /** Вибрация, когда отдых кончился */
   readonly restVibrate: boolean;
+  /** Напоминание в Telegram в день тренировки, если её ещё нет */
+  readonly notifyWorkout: boolean;
+  /** Напоминание в Telegram: еда не записана или белка мало */
+  readonly notifyFood: boolean;
+  /** Час напоминаний, 0–23, по поясу пользователя */
+  readonly notifyWorkoutHour: number;
+  readonly notifyFoodHour: number;
 }
 
 /** Варианты отдыха в чипах: настройки и экран тренировки; 0 — выключен */
 export const REST_CHOICES = [0, 30, 60, 90, 120, 180, 300] as const;
 
 /** Пока не загрузили или строки профиля ещё нет — как default в БД */
-export const DEFAULT_SETTINGS: UserSettings = { displayName: null, restDefaultSec: 120, restVibrate: true };
+export const DEFAULT_SETTINGS: UserSettings = {
+  displayName: null, restDefaultSec: 120, restVibrate: true,
+  notifyWorkout: true, notifyFood: true, notifyWorkoutHour: 18, notifyFoodHour: 21,
+};
+
+/** Часы в выпадающем списке напоминаний */
+export const NOTIFY_HOURS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] as const;

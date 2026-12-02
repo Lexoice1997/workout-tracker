@@ -431,3 +431,11 @@ verify_jwt = false
 # Удаление аккаунта: JWT проверяет сама функция (admin.auth.getUser), как estimate-meal
 [functions.delete-account]
 verify_jwt = false
+
+# Вебхук Telegram-бота: запросы подписаны секретом X-Telegram-Bot-Api-Secret-Token, JWT нет
+[functions.telegram-bot]
+verify_jwt = false
+
+# Напоминания: зовёт pg_cron с заголовком x-cron-secret, JWT нет
+[functions.reminders]
+verify_jwt = false

@@ -5,6 +5,7 @@ import { ProfileSettings, REST_CHOICES } from '@web/entities/profile';
 import { SessionStore } from '@web/entities/session';
 import { WorkoutOutbox } from '@web/entities/workout';
 import { ExportButtons } from '@web/features/export-data';
+import { TelegramNotify } from './telegram-notify';
 import { lang, LANG_NAMES, LANGS, LOCALE, setLanguage, t, TPipe, type Lang, type TKey } from '@web/shared/i18n';
 import { clearDataCaches } from '@web/shared/lib/clear-data-caches';
 import { formatRest } from '@web/shared/lib/format';
@@ -27,7 +28,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 @Component({
   selector: 'app-settings-page',
-  imports: [ExportButtons, UiButton, TPipe],
+  imports: [ExportButtons, TelegramNotify, UiButton, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let s = profile.settings();
@@ -158,6 +159,12 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
           </div>
         </div>
         @if (trainingError(); as e) { <p role="alert" class="px-1 text-[13px] text-red-600">{{ e }}</p> }
+      </section>
+
+      <!-- Напоминания в Telegram -->
+      <section class="flex flex-col gap-2" aria-labelledby="set-notify">
+        <h2 id="set-notify" class="${LABEL}">{{ 'notify.section' | t }}</h2>
+        <app-telegram-notify />
       </section>
 
       <!-- Данные -->
