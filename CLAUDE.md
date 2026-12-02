@@ -21,7 +21,7 @@ pnpm exec nx serve web                                   # dev-сервер
 pnpm exec nx run-many -t lint test build --exclude web-e2e   # то же, что CI
 pnpm exec nx test domain                                 # бизнес-логика
 pnpm exec steiger apps/web/src                           # архитектура FSD
-deno check supabase/functions/*/index.ts                 # Edge Functions
+deno check --node-modules-dir=none supabase/functions/*/index.ts   # Edge Functions
 ```
 
 **Полные проверки гоняет CI, а не ты.** Не запускай `lint` / `test` / `build` / `steiger` целиком перед каждым коммитом:
