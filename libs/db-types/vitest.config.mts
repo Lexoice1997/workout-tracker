@@ -9,6 +9,7 @@ export default defineConfig(() => ({
   test: {
     name: 'db-types',
     watch: false,
+    passWithNoTests: true, // в либе только типы из supabase gen types — тестировать нечего
     globals: true,
     environment: 'node',
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],

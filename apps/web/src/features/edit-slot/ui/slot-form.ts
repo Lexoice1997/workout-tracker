@@ -89,7 +89,7 @@ const EQUIPMENT = EQUIPMENT_OPTIONS;
         <button uiButton size="md" type="submit" class="flex-1" [disabled]="!valid() || !dirty() || pending()">
           {{ (pending() ? 'common.saving' : slot() ? 'common.save' : 'common.add') | t }}
         </button>
-        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
+        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="dismiss.emit()">{{ 'common.cancel' | t }}</button>
       </div>
       @if (slot() && removable()) {
         <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">{{ 'slotForm.removeFromDay' | t }}</button>
@@ -105,7 +105,7 @@ export class SlotForm implements OnInit {
   readonly error = input<string | null>(null);
 
   readonly save = output<SlotPatch>();
-  readonly cancel = output<void>();
+  readonly dismiss = output<void>(); // не «cancel»: так называется DOM-событие
   readonly remove = output<void>();
 
   protected readonly NEW = NEW;

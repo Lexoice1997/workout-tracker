@@ -1,49 +1,55 @@
+# .github/workflows/ci.yml — проверки на каждый push и PR.
+# Фронтенд деплоит Cloudflare Workers Builds сам (push в main), Edge Functions — deploy-functions.yml.
 name: CI
 
 on:
   push:
-    branches:
-      - master
+    branches: [main, 'claude/**']
   pull_request:
 
 permissions:
-  actions: read
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  main:
+  web:
+    name: Lint · test · build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-        with:
-          filter: tree:0
-          fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
-        name: Install pnpm
         with:
           run_install: false
 
-      # This enables task distribution via Nx Cloud
-      # Run this command as early as possible, before dependencies are installed
-      # Configure Nx Agents and task distribution in .nx/ci-config.yaml
-      # Learn more at https://nx.dev/ci/reference/nx-cloud-cli#nx-cloud-start-nx-agents
-      # Connect your workspace by running "nx connect" and uncomment this line to enable task distribution
-      # - run: pnpm dlx nx start-nx-agents
-
-      # Cache node_modules
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: 'pnpm'
+          cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps
 
-      # Prepend any command with "nx record --" to record its logs to Nx Cloud
-      # - run: pnpm exec nx record -- echo Hello World
-      # When you enable task distribution, run the e2e-ci task instead of e2e
-      - run: pnpm exec nx run-many -t lint test build e2e
-      # Nx Cloud recommends fixes for failures to help you get CI green faster. Learn more: https://nx.dev/ci/features/self-healing-ci
-      - run: pnpm exec nx fix-ci
-        if: always()
+      # e2e не гоняем: им нужен живой Supabase с тестовым аккаунтом
+      - name: Lint, test, build
+        run: pnpm exec nx run-many -t lint test build --exclude web-e2e
+
+      - name: FSD-архитектура (steiger)
+        run: pnpm exec steiger apps/web/src
+
+  functions:
+    name: Edge Functions (deno check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check
+        run: deno check supabase/functions/*/index.ts

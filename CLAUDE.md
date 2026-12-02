@@ -1,0 +1,134 @@
+# CLAUDE.md — правила проекта Workout Tracker
+
+Дневник тренировок и питания: PWA + Telegram Mini App. Пиши код так, будто его завтра читает другой человек:
+коротко, строго типизировано, с комментарием «почему», а не «что».
+
+## Стек
+
+| Слой | Что |
+|---|---|
+| Монорепо | Nx 24, pnpm |
+| Фронтенд | Angular 22 (standalone, signals, zoneless-ready), @ngrx/signals, Tailwind, Dexie (офлайн) |
+| Бэкенд | Supabase: Postgres + RLS, Auth, Edge Functions (Deno 2), pg_cron, Vault |
+| ИИ | Claude API из Edge Functions (`@anthropic-ai/sdk`), по умолчанию `claude-haiku-5-5` |
+| Деплой | Cloudflare Workers (статика), Supabase (функции) |
+
+## Команды
+
+```bash
+pnpm install
+pnpm exec nx serve web                                   # dev-сервер
+pnpm exec nx run-many -t lint test build --exclude web-e2e   # то же, что CI
+pnpm exec nx test domain                                 # бизнес-логика
+pnpm exec steiger apps/web/src                           # архитектура FSD
+deno check supabase/functions/*/index.ts                 # Edge Functions
+```
+
+Перед коммитом: `lint test build` и `steiger` зелёные. Новых предупреждений линтера не добавлять.
+
+## Структура
+
+```
+apps/web/src/          Angular-приложение, Feature-Sliced Design
+  app/                 корень: роуты, guards, layout (shell), конфиг
+  pages/               экраны: <name>/ui/<name>.page.ts, model/<name>.store.ts, api/ — если нужно только странице
+  widgets/             крупные блоки из нескольких сущностей (goal-chart, app-nav)
+  features/            действия пользователя: формы, пикеры (log-meal, edit-slot, …)
+  entities/            сущности: api/ (репозитории), model/ (типы, сторы), lib/ (мапперы)
+  shared/              без бизнес-смысла: ui/ (кнопки, шторка), lib/, api/ (supabase-клиент), i18n/, config/
+apps/web-e2e/          Playwright (в CI не гоняется — нужен живой бэкенд)
+libs/domain/           @tracker/domain — чистый TS: прогрессия, e1RM, питание, недели, советы. Без Angular и Supabase
+libs/db-types/         @tracker/db-types — типы БД (supabase gen types / правка руками)
+supabase/migrations/   SQL-миграции, по файлу на изменение
+supabase/functions/    Edge Functions, по папке на функцию
+```
+
+### Правила импорта (FSD, проверяет steiger)
+
+- Слой импортирует только **нижние**: `app → pages → widgets → features → entities → shared`.
+- Между слайсами одного слоя импортов нет (`features/a` не знает про `features/b`).
+- Снаружи слайса — только через его `index.ts` (public API). `@web/shared/config`, а не `@web/shared/config/environment`.
+- Внутри приложения — алиасы `@web/*`, `@tracker/domain`, `@tracker/db-types`; относительные пути — только внутри своего слайса.
+- Формула, которую можно проверить тестом, живёт в `libs/domain`, а не в компоненте или сторе.
+
+## Именование
+
+| Что | Как |
+|---|---|
+| Файлы | `kebab-case`: `meal-form.ts`, `nutrition.page.ts`, `nutrition.store.ts`, `meal.repository.ts`, `meal.types.ts`, `*.spec.ts` |
+| Первая строка файла | комментарий с путём и назначением: `// apps/web/src/... — что это и зачем` |
+| Компоненты | селектор `app-…` (фичи, страницы), `ui-…` (shared/ui); класс без суффикса Component: `MealForm`, `NutritionPage`, `UiSheet` |
+| Outputs | не имена DOM-событий: `dismiss`, а не `cancel`; `save`, `remove`, `estimated` |
+| Сторы | `XxxStore` (signalStore), методы — глаголы: `openMenu`, `save`, `shiftDay` |
+| Репозитории | `abstract class XxxRepository` + `SupabaseXxxRepository`; UI знает только абстракцию |
+| БД | `snake_case`, таблицы во множественном числе; в TS — `camelCase` через мапперы |
+
+## Angular
+
+- Только standalone, `ChangeDetectionStrategy.OnPush`, `inject()`, `input()` / `output()` / `computed()` / `signal()`.
+- Шаблоны — встроенный control flow: `@if`, `@for (… ; track …)`, `@switch`, `@let`. Без `*ngIf` / `NgModule`.
+- Состояние экрана — `signalStore` из `@ngrx/signals`, в `providers` страницы (живёт, пока открыт экран).
+  Асинхронные потоки — `rxMethod` + `switchMap` (новый запрос отменяет старый), ошибки ловить **внутри** `switchMap`.
+- Строгие типы: без `any`, без `!` там, где можно сузить тип. `readonly` у полей интерфейсов.
+- Шаблоны и классы Tailwind — внутри компонента; повторяющиеся наборы классов — константы над `@Component`.
+- Нижние шторки — только `UiSheet` (`shared/ui/sheet`): фокус, Esc, фон и блокировка прокрутки уже внутри.
+
+## UI и доступность
+
+- Mobile-first: проверяй на 390 px. Тап-цели ≥ 44 px (`h-11`, `size-11`).
+- Цвета — токены (`bg-surface`, `text-muted`, `bg-accent`, `text-on-accent`, `bg-good-bg`, `bg-warm-soft`…), темы светлая/тёмная работают через них. Хардкод цвета — только бренд чужого сервиса (Telegram `#2AABEE`).
+- Иконки — inline SVG с `aria-hidden="true"`; у кнопки-иконки — `aria-label`.
+- Переключатель — `role="switch"` + `aria-checked`; выбор из вариантов — `role="radiogroup"` / `role="radio"`.
+- Ошибки — `role="alert"`, прогресс — `role="status"`.
+
+## i18n (ru · en · uz · kaa)
+
+- Любая строка интерфейса — через `t('key')` / `{{ 'key' | t }}`. Русский словарь (`locales/ru`) — эталон.
+- Новый ключ добавляешь **во все четыре** словаря: тип `Translation<typeof ru>` не скомпилируется без него, тест `i18n.spec.ts` сверит плейсхолдеры.
+- Числовые строки — `Plural` (`{ one, few, many, other }`), число передаётся как `n`.
+- Не звать `t()` на верхнем уровне модуля — словарь грузится после импорта. В константах держи `TKey`.
+- Тексты из базы (каталог упражнений, шаблоны) переводит `tc()` в мапперах.
+
+## Даты и время
+
+- Дата дня — `IsoDate` (`'YYYY-MM-DD'`) в поясе пользователя: `todayLocal()`. Никогда `new Date().toISOString().slice(0, 10)` для «сегодня».
+- Арифметика дат — `shared/lib/iso-date` (UTC-полночь, без сдвигов на час).
+- На сервере день считается по `profiles.timezone` (по умолчанию `Asia/Tashkent`).
+
+## База (Supabase)
+
+- **RLS на каждой таблице.** Пользовательские данные — политика `own rows` по `auth.uid()`.
+- Таблицы, которые пишет только сервер (`ai_usage`, `weekly_reports`, `telegram_links`, `notification_log`), — без политик записи; пишут Edge Functions от `service_role` или `security definer`-функции с `revoke … from public, anon`.
+- Миграция = файл `supabase/migrations/<yyyymmddhhmmss>_<name>.sql` в git + применение к проду (Supabase MCP `apply_migration` или SQL Editor). Одно без другого не бывает.
+- ⚠️ История миграций в базе расходится с именами файлов (версии применения ≠ имена). Не запускать `supabase db push` без `supabase migration repair`.
+- Поменял схему — обнови `libs/db-types/src/database.types.ts`.
+- Секреты: внешние ключи (`ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN`) — в секретах Edge Functions; внутренние (вебхук, cron) — в Vault, читаются `app_secret()`. В git — никогда.
+
+## Edge Functions
+
+- Deno 2, импорты `npm:pkg@точная-версия`. Одна функция — одна папка, `index.ts`, комментарий-шапка с контрактом запроса/ответа.
+- `verify_jwt = false` в `config.toml`, авторизация внутри: `admin.auth.getUser(jwt)` (пользователь) или секрет в заголовке (cron, вебхук).
+- Ответ об ошибке — JSON `{ error, code }`; клиент ветвится по `code`, текст пользователю — из i18n.
+- Ничего, что стоит денег (Claude API), без лимита: см. `consume_ai_quota` / `release_ai_quota`.
+
+## ИИ
+
+- Модель — `Deno.env ANTHROPIC_MODEL ?? 'claude-haiku-5-5'`. `fallbacks` — только для Opus/Sonnet/Fable (у Haiku его нет → 400).
+- Ответ — structured outputs (`output_config.format`), без парсинга свободного текста. Читать блоки по `type`, проверять `stop_reason`.
+- **Цифры считает код, ИИ пишет текст.** Факты (рекорды, объём, белок) — из `libs/domain`, в промпт идут только они.
+- То, что можно посчитать формулой (советы после тренировки), — без ИИ.
+- Лимиты: владельцу (`OWNER_USER_ID` / `MCP_USER_ID`) без лимита, остальным — 2 фото и 10 текстов в день; недельный отчёт — один на неделю.
+
+## Тесты
+
+- Любая новая логика в `libs/domain` — со spec (vitest), по одному `it` на правило, названия по-русски.
+- UI-компоненты проверяем глазами (Playwright-скриншот на 390 px) — юнит-тесты разметки не пишем.
+
+## Git и CI/CD
+
+- Коммиты — Conventional Commits по-русски: `feat(nutrition): …`, `fix(workout): …`, `refactor(…)`, тело — список изменений.
+- Работа в ветке → проверки зелёные → fast-forward в `main`.
+- **CI** (`.github/workflows/ci.yml`, push в `main` и `claude/**`, PR): lint · test · build · steiger, `deno check` функций.
+- **CD фронтенда**: Cloudflare Workers Builds собирает и выкатывает каждый push в `main` (настроено в Cloudflare).
+- **CD функций** (`deploy-functions.yml`): push в `main` с изменениями в `supabase/functions/**` → `supabase functions deploy`. Нужен секрет репозитория `SUPABASE_ACCESS_TOKEN`.
+- Миграции — вручную (см. «База»).

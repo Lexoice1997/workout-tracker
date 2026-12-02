@@ -56,7 +56,7 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
             @if (store.editing() === 'cycle') {
               <h2 id="cycle-h" class="mb-3 text-[15px] font-semibold">{{ 'program.cycle' | t }}</h2>
               <app-cycle-form [cycleStart]="p.cycleStart" [deloadEvery]="p.deloadEvery" [pending]="store.saving()" [error]="store.formError()"
-                              (save)="store.saveCycle($event)" (cancel)="store.edit(null)" />
+                              (save)="store.saveCycle($event)" (dismiss)="store.edit(null)" />
             } @else {
               <div class="flex items-start justify-between gap-3">
                 <div class="flex flex-col gap-0.5">
@@ -89,7 +89,7 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
                     </div>
                   } @else if (store.editing() === 'day:' + d.day.id) {
                     <app-day-form [day]="d.day" [others]="dayList()" [pending]="store.saving()" [error]="store.formError()"
-                                  (save)="store.saveDay(d.day.id, $event)" (cancel)="store.edit(null)" (remove)="store.askConfirm('day:' + d.day.id)" />
+                                  (save)="store.saveDay(d.day.id, $event)" (dismiss)="store.edit(null)" (remove)="store.askConfirm('day:' + d.day.id)" />
                   } @else {
                     <div class="flex items-center justify-between gap-2">
                       <h2 [id]="'day-' + d.day.id" class="min-w-0 text-[15px] font-semibold">
@@ -120,7 +120,7 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
                       } @else if (store.editing() === s.id) {
                         <h3 class="mb-3 text-[15px] font-semibold">{{ s.name }}</h3>
                         <app-slot-form [slot]="s" [catalog]="store.catalog()" [pending]="store.saving()" [error]="store.formError()"
-                                       (save)="store.saveSlot(s.id, $event)" (cancel)="store.edit(null)" (remove)="store.askConfirm('slot:' + s.id)" />
+                                       (save)="store.saveSlot(s.id, $event)" (dismiss)="store.edit(null)" (remove)="store.askConfirm('slot:' + s.id)" />
                       } @else {
                         <div class="flex items-center justify-between gap-3">
                           @if (reorder) {
@@ -157,7 +157,7 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
                     @if (store.editing() === 'new:' + d.day.id) {
                       <h3 class="mb-3 text-[15px] font-semibold">{{ 'program.newExercise' | t }}</h3>
                       <app-slot-form [catalog]="store.catalog()" [pending]="store.saving()" [error]="store.formError()"
-                                     (save)="store.addSlot(d.day.id, $event)" (cancel)="store.edit(null)" />
+                                     (save)="store.addSlot(d.day.id, $event)" (dismiss)="store.edit(null)" />
                     } @else {
                       <button type="button" class="h-9 text-sm font-semibold text-accent" (click)="store.edit('new:' + d.day.id)">{{ 'program.addExercise' | t }}</button>
                     }
@@ -171,7 +171,7 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
             <section class="rounded-2xl border border-stone-200 bg-white p-4">
               <h2 class="mb-3 text-[15px] font-semibold">{{ 'program.newDay' | t }}</h2>
               <app-day-form [others]="dayList()" [pending]="store.saving()" [error]="store.formError()"
-                            (save)="store.saveDay(null, $event)" (cancel)="store.edit(null)" />
+                            (save)="store.saveDay(null, $event)" (dismiss)="store.edit(null)" />
             </section>
           } @else {
             <button uiButton="secondary" type="button" (click)="store.edit('day:new')">{{ 'program.addDay' | t }}</button>

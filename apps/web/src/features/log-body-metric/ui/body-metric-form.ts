@@ -66,7 +66,7 @@ const toText = (v: number | null): string => (v === null ? '' : formatKg(v));
           {{ pending() ? ('common.saving' | t) : ('bodyForm.save' | t) }}
         </button>
         @if (cancelable()) {
-          <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
+          <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="dismiss.emit()">{{ 'common.cancel' | t }}</button>
         }
       </div>
       @if (initial()) {
@@ -84,7 +84,7 @@ export class BodyMetricForm implements OnInit {
   readonly error = input<string | null>(null);
 
   readonly save = output<BodyMetricInput>();
-  readonly cancel = output<void>();
+  readonly dismiss = output<void>(); // не «cancel»: так называется DOM-событие
   readonly remove = output<void>();
 
   protected readonly fields = FIELDS;

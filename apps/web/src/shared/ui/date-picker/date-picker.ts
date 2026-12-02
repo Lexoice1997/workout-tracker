@@ -79,7 +79,7 @@ const NAV_BTN =
           </button>
         </div>
 
-        <div #grid role="grid" [attr.aria-label]="title()" class="flex flex-col gap-0.5" (keydown)="onKey($event)">
+        <div #grid role="grid" tabindex="-1" [attr.aria-label]="title()" class="flex flex-col gap-0.5" (keydown)="onKey($event)">
           <div role="row" class="grid grid-cols-7">
             @for (w of weekdays; track w; let i = $index) {
               <span role="columnheader" class="py-1 text-center text-xs font-medium" [class]="i > 4 ? 'text-stone-400' : 'text-stone-500'">{{ w }}</span>

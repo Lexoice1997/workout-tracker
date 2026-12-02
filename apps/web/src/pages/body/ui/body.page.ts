@@ -82,7 +82,7 @@ const v = (n: number | null) => (n === null ? '—' : formatKg(n));
                   <h2 id="bm-new" class="mb-3 text-[15px] font-semibold">{{ store.isEmpty() ? ('body.firstMetric' | t) : ('body.newMetric' | t) }}</h2>
                   <app-body-metric-form [previous]="s.latest" [takenDates]="store.takenDates()" [cancelable]="!store.isEmpty()"
                                         [pending]="store.saving()" [error]="store.formError()"
-                                        (save)="store.save($event)" (cancel)="store.edit(null)" />
+                                        (save)="store.save($event)" (dismiss)="store.edit(null)" />
                 </section>
               } @else {
                 <button uiButton type="button" (click)="store.edit('new')">{{ 'body.newMetric' | t }}</button>
@@ -106,7 +106,7 @@ const v = (n: number | null) => (n === null ? '—' : formatKg(n));
                     } @else if (store.editing() === m.id) {
                       <h3 class="text-[15px] font-semibold">{{ full(m.date) }}</h3>
                       <app-body-metric-form [initial]="m" [pending]="store.saving()" [error]="store.formError()"
-                                            (save)="store.save($event)" (cancel)="store.edit(null)" (remove)="store.askDelete(m.id)" />
+                                            (save)="store.save($event)" (dismiss)="store.edit(null)" (remove)="store.askDelete(m.id)" />
                     } @else {
                       <div class="flex items-start justify-between gap-3">
                         <div class="flex min-w-0 flex-col gap-1">

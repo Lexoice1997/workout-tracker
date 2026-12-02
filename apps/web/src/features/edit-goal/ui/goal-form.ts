@@ -41,7 +41,7 @@ import { UiButton, UiDatePicker, UiNumberInput, UiStepper, type DatePreset } fro
         <button uiButton size="md" type="submit" class="flex-1" [disabled]="!valid() || pending()">
           {{ pending() ? ('common.saving' | t) : ('common.save' | t) }}
         </button>
-        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
+        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="dismiss.emit()">{{ 'common.cancel' | t }}</button>
       </div>
       @if (item()) {
         <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">{{ 'goal.remove' | t }}</button>
@@ -56,7 +56,7 @@ export class GoalForm implements OnInit {
   readonly error = input<string | null>(null);
 
   readonly save = output<GoalInput>();
-  readonly cancel = output<void>();
+  readonly dismiss = output<void>(); // не «cancel»: так называется DOM-событие
   readonly remove = output<void>();
 
   protected readonly today = todayLocal();

@@ -46,7 +46,7 @@ const pace = (kg: number) => (kg >= 0 ? '+' : '−') + formatKg(Math.abs(Number(
 
                 @if (store.editing() === card.item.id) {
                   <app-goal-form [item]="card.item" [pending]="store.saving()" [error]="store.formError()"
-                                 (save)="store.save($event)" (cancel)="store.edit(null)" (remove)="store.remove(card.item.id)" />
+                                 (save)="store.save($event)" (dismiss)="store.edit(null)" (remove)="store.remove(card.item.id)" />
                 } @else {
                   <p class="text-[22px] font-bold">
                     @if (card.latest; as l) {
@@ -103,7 +103,7 @@ const pace = (kg: number) => (kg >= 0 ? '+' : '−') + formatKg(Math.abs(Number(
             <section class="rounded-2xl border border-stone-200 bg-white p-4">
               <h2 class="mb-3 text-[15px] font-semibold">{{ 'progress.newGoal' | t }}</h2>
               <app-goal-form [exercises]="store.freeExercises()" [pending]="store.saving()" [error]="store.formError()"
-                             (save)="store.save($event)" (cancel)="store.edit(null)" />
+                             (save)="store.save($event)" (dismiss)="store.edit(null)" />
             </section>
           } @else {
             <button uiButton="secondary" type="button" (click)="store.edit('new')">{{ 'progress.addGoal' | t }}</button>

@@ -35,7 +35,7 @@ const WEEKDAYS: readonly string[] = Array.from({ length: 7 }, (_, i) => {
         <button uiButton size="md" type="submit" class="flex-1" [disabled]="!title().trim() || pending()">
           {{ (pending() ? 'common.saving' : day() ? 'common.save' : 'dayForm.addDay') | t }}
         </button>
-        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
+        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="dismiss.emit()">{{ 'common.cancel' | t }}</button>
       </div>
       @if (day()) {
         <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">{{ 'dayForm.removeDay' | t }}</button>
@@ -50,7 +50,7 @@ export class DayForm implements OnInit {
   readonly error = input<string | null>(null);
 
   readonly save = output<DayPatch>();
-  readonly cancel = output<void>();
+  readonly dismiss = output<void>(); // не «cancel»: так называется DOM-событие
   readonly remove = output<void>();
 
   protected readonly weekdays = WEEKDAYS;

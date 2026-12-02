@@ -28,7 +28,7 @@ const monday = (iso: string): string => addDays(iso, -((new Date(`${iso}T00:00:0
       @if (error()) { <p role="alert" class="text-sm text-red-700">{{ error() }}</p> }
       <div class="flex gap-2">
         <button uiButton size="md" type="submit" class="flex-1" [disabled]="!start() || pending()">{{ (pending() ? 'common.saving' : 'common.save') | t }}</button>
-        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
+        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="dismiss.emit()">{{ 'common.cancel' | t }}</button>
       </div>
     </form>
   `,
@@ -40,7 +40,7 @@ export class CycleForm implements OnInit {
   readonly error = input<string | null>(null);
 
   readonly save = output<CyclePatch>();
-  readonly cancel = output<void>();
+  readonly dismiss = output<void>(); // не «cancel»: так называется DOM-событие
 
   protected readonly start = signal('');
   protected readonly every = signal(6);
