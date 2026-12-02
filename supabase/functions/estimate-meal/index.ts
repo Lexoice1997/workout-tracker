@@ -8,6 +8,7 @@
 //
 // POST { mode: 'photo', image, mediaType, comment?, lang? } | { mode: 'text', text, lang? }
 //   → { estimate, remaining: number | null, model }
+// Telegram-бот зовёт так же, но с заголовком x-bot-secret (секрет вебхука из Vault) и userId в теле.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.8.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 
@@ -86,6 +87,8 @@ interface Body {
   readonly comment?: unknown;
   readonly text?: unknown;
   readonly lang?: unknown;
+  /** Только для вызова из Telegram-бота (с x-bot-secret): чей лимит тратить */
+  readonly userId?: unknown;
 }
 
 /** Дата 'YYYY-MM-DD' в поясе пользователя: лимит обнуляется в его полночь, а не в UTC */
@@ -107,22 +110,32 @@ Deno.serve(async (req) => {
   if (!url || !serviceKey) return json(500, { error: 'Нет SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY', code: 'config' });
   if (!apiKey) return json(500, { error: 'Не задан секрет ANTHROPIC_API_KEY', code: 'config' });
 
-  // 1. Кто зовёт. verify_jwt выключен в config.toml (с новыми ключами шлюз его не проверяет) — проверяем сами.
+  // 1. Что прислали
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const jwt = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '').trim() ?? '';
-  if (!jwt) return json(401, { error: 'Нужен вход', code: 'auth' });
-  const { data: auth, error: authError } = await admin.auth.getUser(jwt);
-  if (authError || !auth.user) return json(401, { error: 'Нужен вход', code: 'auth' });
-  const userId = auth.user.id;
-  const owner = Deno.env.get('OWNER_USER_ID') ?? Deno.env.get('MCP_USER_ID');
-
-  // 2. Что прислали
   let body: Body;
   try {
     body = await req.json();
   } catch {
     return json(400, { error: 'Тело — JSON', code: 'bad_request' });
   }
+
+  // 2. Кто зовёт. verify_jwt выключен в config.toml (с новыми ключами шлюз его не проверяет) — проверяем сами.
+  //    Пользователь приложения — JWT; Telegram-бот — секрет вебхука из Vault + userId привязанного чата.
+  let userId: string;
+  const botSecret = req.headers.get('x-bot-secret');
+  if (botSecret) {
+    const { data: secret } = await admin.rpc('app_secret', { p_name: 'telegram_webhook_secret' });
+    if (typeof secret !== 'string' || secret.length < 32 || botSecret !== secret) return json(403, { error: 'Нет доступа', code: 'auth' });
+    if (typeof body.userId !== 'string' || !/^[0-9a-f-]{36}$/.test(body.userId)) return json(400, { error: 'Нет userId', code: 'bad_request' });
+    userId = body.userId;
+  } else {
+    const jwt = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '').trim() ?? '';
+    if (!jwt) return json(401, { error: 'Нужен вход', code: 'auth' });
+    const { data: auth, error: authError } = await admin.auth.getUser(jwt);
+    if (authError || !auth.user) return json(401, { error: 'Нужен вход', code: 'auth' });
+    userId = auth.user.id;
+  }
+  const owner = Deno.env.get('OWNER_USER_ID') ?? Deno.env.get('MCP_USER_ID');
   const lang: Lang = body.lang === 'en' || body.lang === 'uz' || body.lang === 'kaa' ? body.lang : 'ru';
   const mode = body.mode === 'text' ? 'text' : 'photo';
 
