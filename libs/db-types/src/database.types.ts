@@ -176,6 +176,10 @@ export type Database = {
           notify_food: boolean
           notify_workout_hour: number
           notify_food_hour: number
+          sex: string | null
+          birth_year: number | null
+          height_cm: number | null
+          activity: string | null
         }
         Insert: {
           user_id?: string
@@ -192,6 +196,10 @@ export type Database = {
           notify_food?: boolean
           notify_workout_hour?: number
           notify_food_hour?: number
+          sex?: string | null
+          birth_year?: number | null
+          height_cm?: number | null
+          activity?: string | null
         }
         Update: {
           user_id?: string
@@ -208,6 +216,10 @@ export type Database = {
           notify_food?: boolean
           notify_workout_hour?: number
           notify_food_hour?: number
+          sex?: string | null
+          birth_year?: number | null
+          height_cm?: number | null
+          activity?: string | null
         }
         Relationships: []
       }

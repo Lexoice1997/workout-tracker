@@ -12,3 +12,4 @@ export * from './nutrition/nutrition';
 export * from './schedule/streak';
 export * from './coach/workout-review';
 export * from './coach/weekly-facts';
+export * from './nutrition/targets';

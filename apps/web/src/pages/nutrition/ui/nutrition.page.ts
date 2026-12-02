@@ -3,6 +3,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { Meal } from '@tracker/domain';
 import { MealRepository, SupabaseMealRepository } from '@web/entities/meal';
+import { TargetsCalculator } from '@web/features/calc-targets';
 import { MealAi, MealForm } from '@web/features/log-meal';
 import { LOCALE, TPipe, t } from '@web/shared/i18n';
 import { formatDateLabel, formatInt } from '@web/shared/lib/format';
@@ -18,7 +19,7 @@ const TILE_ICON = 'mb-1 flex size-10 items-center justify-center rounded-[12px] 
 
 @Component({
   selector: 'app-nutrition-page',
-  imports: [MealAi, MealForm, TPipe, UiButton, UiSheet],
+  imports: [MealAi, MealForm, TargetsCalculator, TPipe, UiButton, UiSheet],
   providers: [
     NutritionStore,
     { provide: MealRepository, useClass: SupabaseMealRepository },
@@ -45,7 +46,10 @@ const TILE_ICON = 'mb-1 flex size-10 items-center justify-center rounded-[12px] 
       <section [attr.aria-label]="'nutrition.daySummary' | t" class="flex flex-col gap-4 rounded-3xl bg-surface p-[18px]">
         @if (store.editingTargets()) {
           <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); saveTargets()">
-            <h2 class="text-[15px] font-extrabold">{{ 'nutrition.dailyTargets' | t }}</h2>
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-[15px] font-extrabold">{{ 'nutrition.dailyTargets' | t }}</h2>
+              <button type="button" class="h-9 rounded-full bg-soft px-3 text-sm font-bold text-accent-text" (click)="store.openCalc()">{{ 'calc.open' | t }}</button>
+            </div>
             <div class="grid grid-cols-2 gap-3">
               <label class="flex flex-col gap-1.5">
                 <span class="text-[13px] text-muted">{{ 'nutrition.kcalPerDay' | t }}</span>
@@ -169,7 +173,7 @@ const TILE_ICON = 'mb-1 flex size-10 items-center justify-center rounded-[12px] 
     }
 
     @if (store.sheet(); as step) {
-      <ui-sheet [title]="sheetTitle(step)" [subtitle]="sheetSubtitle()" [backable]="step !== 'menu' && !store.editingId()"
+      <ui-sheet [title]="sheetTitle(step)" [subtitle]="sheetSubtitle()" [backable]="step !== 'menu' && step !== 'calc' && !store.editingId()"
                 (closed)="store.closeSheet()" (back)="store.backToMenu()">
         @switch (step) {
           @case ('menu') {
@@ -220,6 +224,9 @@ const TILE_ICON = 'mb-1 flex size-10 items-center justify-center rounded-[12px] 
             }
             <app-meal-form [date]="store.date()" [initial]="store.editingMeal()" [draft]="store.draft()" [pending]="store.saving()" [error]="store.formError()"
                            (save)="store.save($event)" (dismiss)="store.closeSheet()" (remove)="store.askDelete(store.editingId())" />
+          }
+          @case ('calc') {
+            <app-targets-calculator (applied)="store.onTargetsApplied($event)" />
           }
           @case ('recent') {
             @if (store.recent(); as recent) {
@@ -288,6 +295,7 @@ export class NutritionPage {
       case 'menu': return t('mealSheet.title');
       case 'ai': return t('mealSheet.aiTitle');
       case 'recent': return t('nutrition.recent');
+      case 'calc': return t('calc.title');
       case 'form':
         if (this.store.editingId()) return t('mealSheet.editTitle');
         return this.store.draft() ? t('mealAi.checkTitle') : t('nutrition.newMeal');
@@ -314,6 +322,8 @@ export class NutritionPage {
   }
 
   protected openTargets(): void {
+    // норму ещё не задавали — сразу калькулятор: мало кто знает свои цифры наизусть
+    if (!this.store.hasTargets()) return this.store.openCalc();
     const tg = this.store.targets();
     this.kcalText.set(tg.kcal === null ? '' : String(tg.kcal));
     this.proteinText.set(tg.protein === null ? '' : String(tg.protein));

@@ -8,8 +8,8 @@ import type { MealAiMode, MealAiResult } from '@web/features/log-meal';
 import { addDays } from '@web/shared/lib/iso-date';
 import { todayLocal } from '@web/shared/lib/local-date';
 
-/** Шаг шторки: меню действий, ИИ (фото/текст), форма приёма пищи, недавние блюда */
-export type MealSheet = 'menu' | 'ai' | 'form' | 'recent';
+/** Шаг шторки: меню действий, ИИ (фото/текст), форма приёма пищи, недавние блюда, калькулятор нормы */
+export type MealSheet = 'menu' | 'ai' | 'form' | 'recent' | 'calc';
 
 interface NutritionState {
   readonly today: IsoDate;
@@ -130,6 +130,14 @@ export const NutritionStore = signalStore(
         } catch (e) {
           patchState(store, { saving: false, formError: message(e) });
         }
+      },
+      /** Калькулятор нормы по полу, возрасту, росту, весу, активности и цели */
+      openCalc(): void {
+        patchState(store, { ...CLOSED, sheet: 'calc', editingTargets: false });
+      },
+      /** Калькулятор сохранил норму в профиль — показываем её сразу */
+      onTargetsApplied(t: NutritionTargets): void {
+        patchState(store, { targets: t, ...CLOSED });
       },
       editTargets(open: boolean): void {
         patchState(store, { editingTargets: open, ...CLOSED });
