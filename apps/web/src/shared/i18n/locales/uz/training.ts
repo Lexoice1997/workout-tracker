@@ -167,4 +167,11 @@ export const training: Translation<typeof source> = {
     },
     deload: 'Yengillashtirish haftasi: vaznlar ataylab past. Tiklaning — progressiya keyingi haftada qaytadi.',
   },
+  warmup: {
+    title: 'Isinish va disklar',
+    work: 'ishchi',
+    bar: 'boʻsh grif',
+    plates: '{plates} / tomon',
+    platesRest: '{plates} / tomon (+{rest} yetmaydi)',
+  },
 };

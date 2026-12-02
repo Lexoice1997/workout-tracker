@@ -41,6 +41,8 @@ export interface PlanSlot {
   readonly isMain: boolean;
   /** Отдых после подхода, секунды: null/нет — по умолчанию из настроек, 0 — выключен */
   readonly restSec?: number | null;
+  /** Снаряд из каталога: для штанги показываем разминку и блины */
+  readonly equipment?: Exercise['equipment'] | null;
 }
 
 export interface SetLog {

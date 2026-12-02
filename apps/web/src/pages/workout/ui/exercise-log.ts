@@ -1,6 +1,6 @@
 // apps/web/src/pages/workout/ui/exercise-log.ts — карточка упражнения: таблица подходов, у каждого свой вес и повторы
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, type OnInit, output, signal } from '@angular/core';
-import { bestE1rm, decide, nextPlan, setWeights, type SetLog, type Workout } from '@tracker/domain';
+import { BAR_KG, bestE1rm, decide, nextPlan, platesPerSide, setWeights, warmupSets, type SetLog, type Workout } from '@tracker/domain';
 import { WorkoutRepository, type ExerciseCardVm } from '@web/entities/workout';
 import { t, TPipe } from '@web/shared/i18n';
 import { formatKg, formatRest } from '@web/shared/lib/format';
@@ -14,6 +14,15 @@ const CHIP = 'rounded-full px-2 py-0.5 text-xs font-extrabold';
 const MAX_SETS = 10; // столько помещается в set_logs.reps
 
 const range = (min: number, max: number) => (min === max ? `${min}` : `${min}–${max}`);
+/** «25 + 5 + 1,25 / сторона», пустой гриф — «гриф»; не набирается — с остатком */
+function platesLabel(totalKg: number): string {
+  const load = platesPerSide(totalKg);
+  if (!load) return '';
+  if (load.perSide.length === 0) return t('warmup.bar');
+  const side = load.perSide.map((p) => formatKg(p)).join(' + ');
+  return load.restKg > 0 ? t('warmup.platesRest', { plates: side, rest: formatKg(load.restKg) }) : t('warmup.plates', { plates: side });
+}
+
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const parseReps = (s: string): number | null => (/^\d{1,3}$/.test(s.trim()) ? Math.min(100, Number(s.trim())) : null);
 const parseWeight = (s: string): number | null => {
@@ -77,6 +86,31 @@ interface RowView extends RowState {
           </button>
         }
       </div>
+
+      @if (warmup(); as w) {
+        <!-- разминка и блины: только для штанги, свёрнуто по умолчанию -->
+        <details class="group mx-1 rounded-[14px] bg-surface-2 px-3 py-2">
+          <summary class="flex min-h-9 cursor-pointer list-none items-center gap-2 text-[13px] font-extrabold text-ink [&::-webkit-details-marker]:hidden">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" class="text-accent-text"><path d="M3 12h2M19 12h2M7 7v10M17 7v10M7 12h10" /></svg>
+            <span class="shrink-0 whitespace-nowrap">{{ 'warmup.title' | t }}</span>
+            <!-- свёрнуто — сразу видно, что вешать; раскрыто — то же в последней строке -->
+            <span class="min-w-0 flex-1 truncate text-right font-semibold text-muted group-open:invisible">{{ w.platesText }}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" class="text-muted transition-transform group-open:rotate-180"><path d="M6 9l6 6 6-6" /></svg>
+          </summary>
+          <ul class="flex flex-col gap-1 pt-1.5 pb-1">
+            @for (s of w.sets; track $index) {
+              <li class="flex items-baseline justify-between gap-3 text-[13px]">
+                <span class="font-bold tabular-nums">{{ kg(s.weightKg) }} × {{ s.reps }}</span>
+                <span class="text-right text-muted">{{ s.plates }}</span>
+              </li>
+            }
+            <li class="mt-1 flex items-baseline justify-between gap-3 border-t border-line pt-1.5 text-[13px]">
+              <span class="font-extrabold tabular-nums text-accent-text">{{ kg(w.workKg) }} · {{ 'warmup.work' | t }}</span>
+              <span class="text-right font-semibold">{{ w.platesText }}</span>
+            </li>
+          </ul>
+        </details>
+      }
 
       <div class="flex flex-col gap-1">
         <div class="${COLS} h-6 px-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted" aria-hidden="true">
@@ -167,6 +201,19 @@ export class ExerciseLog implements OnInit {
   protected readonly canDropRow = computed(() => {
     const rows = this.rows();
     return rows.length > this.card().plan.sets && rows.at(-1)?.done === false;
+  });
+
+  /** Разминка и блины к весу первого подхода — только для штанги и только если тяжелее пустого грифа */
+  protected readonly warmup = computed(() => {
+    if (this.card().slot.equipment !== 'barbell') return null;
+    const first = this.view()[0];
+    const workKg = first ? (parseWeight(first.weight) ?? first.weightHint) : null;
+    if (workKg === null || workKg <= BAR_KG) return null;
+    return {
+      workKg,
+      platesText: platesLabel(workKg),
+      sets: warmupSets(workKg).map((s) => ({ ...s, plates: platesLabel(s.weightKg) })),
+    };
   });
 
   /** «4 × 5–6 · 85 кг» */

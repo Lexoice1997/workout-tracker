@@ -30,7 +30,7 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
   override async slotsByDay(dayId: string): Promise<PlanSlot[]> {
     const { data, error } = await this.sb
       .from('program_exercises')
-      .select('id, day_id, exercise_id, sets, rep_min, rep_max, step_kg, start_kg, is_main, rest_sec, exercises(name, default_step_kg)')
+      .select('id, day_id, exercise_id, sets, rep_min, rep_max, step_kg, start_kg, is_main, rest_sec, exercises(name, default_step_kg, equipment)')
       .eq('day_id', dayId)
       .order('sort');
     if (error) throw new Error(error.message);

@@ -167,4 +167,11 @@ export const training: Translation<typeof source> = {
     },
     deload: 'Jeńillestiriw háptesi: salmaqlar ádeyi tómen. Qálpine keliń — progressiya keyingi háptede qaytadı.',
   },
+  warmup: {
+    title: 'Jılınıw hám diskler',
+    work: 'jumısshı',
+    bar: 'bos grif',
+    plates: '{plates} / tárep',
+    platesRest: '{plates} / tárep (+{rest} jetpeydi)',
+  },
 };

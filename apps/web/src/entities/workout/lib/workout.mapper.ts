@@ -14,7 +14,7 @@ export type SlotRow = Pick<
   Tables<'program_exercises'>,
   'id' | 'day_id' | 'exercise_id' | 'sets' | 'rep_min' | 'rep_max' | 'step_kg' | 'start_kg' | 'is_main' | 'rest_sec'
 > & {
-  readonly exercises: Pick<Tables<'exercises'>, 'name' | 'default_step_kg'> | null;
+  readonly exercises: Pick<Tables<'exercises'>, 'name' | 'default_step_kg' | 'equipment'> | null;
 };
 
 /** numeric из PostgREST может прийти и числом, и строкой — приводим явно */
@@ -50,6 +50,7 @@ export const toPlanSlot = (r: SlotRow): PlanSlot => ({
   startKg: num(r.start_kg),
   isMain: r.is_main,
   restSec: r.rest_sec,
+  equipment: (r.exercises?.equipment as PlanSlot['equipment']) ?? null, // CHECK в БД: одно из пяти значений
 });
 
 export type ExerciseRow = Pick<Tables<'exercises'>, 'id' | 'name' | 'equipment' | 'default_step_kg'>;

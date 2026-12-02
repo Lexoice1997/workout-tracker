@@ -67,6 +67,7 @@ function extraSlot(id: string, dayId: string, ex: Exercise, last: SetLog | null)
     stepKg: ex.defaultStepKg,
     startKg: null,
     isMain: false,
+    equipment: ex.equipment,
   };
 }
 

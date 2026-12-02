@@ -167,4 +167,11 @@ export const training: Translation<typeof source> = {
     },
     deload: 'Deload week: lighter weights on purpose. Recover — progression resumes next week.',
   },
+  warmup: {
+    title: 'Warm-up & plates',
+    work: 'working',
+    bar: 'empty bar',
+    plates: '{plates} / side',
+    platesRest: '{plates} / side (+{rest} short)',
+  },
 };
