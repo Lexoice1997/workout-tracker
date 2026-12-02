@@ -1,7 +1,7 @@
 // apps/web/src/pages/settings/ui/settings.page.ts — «Настройки»: аккаунт, вид, тренировка, данные, выход и удаление
 import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { ProfileSettings, REST_CHOICES } from '@web/entities/profile';
+import { AppearanceSync, ProfileSettings, REST_CHOICES } from '@web/entities/profile';
 import { SessionStore } from '@web/entities/session';
 import { WorkoutOutbox } from '@web/entities/workout';
 import { ExportButtons } from '@web/features/export-data';
@@ -219,6 +219,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export class SettingsPage implements OnInit {
   protected readonly session = inject(SessionStore);
   protected readonly profile = inject(ProfileSettings);
+  private readonly appearance = inject(AppearanceSync);
   protected readonly outbox = inject(WorkoutOutbox);
   private readonly router = inject(Router);
 
@@ -305,13 +306,17 @@ export class SettingsPage implements OnInit {
 
   protected pickTheme(pref: ThemePref): void {
     setThemePref(pref);
+    void this.appearance.save({ theme: pref }).catch(() => undefined); // без сети — останется на этом устройстве
   }
 
   protected pickColors(patch: { primary?: string; secondary?: string }): void {
     setColors(patch);
+    void this.appearance.save(patch).catch(() => undefined);
   }
 
-  protected pickLang(next: Lang): void {
+  protected async pickLang(next: Lang): Promise<void> {
+    // сначала в профиль — иначе после перезагрузки синхронизация вернула бы старый язык
+    await this.appearance.save({ lang: next }).catch(() => undefined);
     setLanguage(next); // перезагрузка: все строки и даты сразу на новом языке
   }
 

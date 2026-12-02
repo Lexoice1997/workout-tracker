@@ -181,6 +181,7 @@ export type Database = {
           height_cm: number | null
           activity: string | null
           water_target_ml: number | null
+          ui_prefs: Json | null
         }
         Insert: {
           user_id?: string
@@ -202,6 +203,7 @@ export type Database = {
           height_cm?: number | null
           activity?: string | null
           water_target_ml?: number | null
+          ui_prefs?: Json | null
         }
         Update: {
           user_id?: string
@@ -223,6 +225,7 @@ export type Database = {
           height_cm?: number | null
           activity?: string | null
           water_target_ml?: number | null
+          ui_prefs?: Json | null
         }
         Relationships: []
       }

@@ -3,6 +3,7 @@ import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { AppearanceSync } from '@web/entities/profile';
 import { TPipe } from '@web/shared/i18n';
 import { telegramWebApp } from '@web/shared/lib/telegram';
 import { AppNav } from '@web/widgets/app-nav';
@@ -41,6 +42,11 @@ export class Shell {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly inTelegram = telegramWebApp() !== null;
+
+  constructor() {
+    // оболочка — только для вошедших: подтянуть цвета, тему и язык из профиля (одинаково в вебе и Telegram)
+    inject(AppearanceSync).pull().catch(() => undefined);
+  }
 
   private readonly nav = toSignal(
     this.router.events.pipe(
