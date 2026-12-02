@@ -12,7 +12,7 @@ const ROW = 'flex min-h-14 items-center gap-3 px-4 py-2';
 const POLL_MS = 3000;
 const POLL_TRIES = 60; // ~3 минуты: дольше код всё равно мало кто держит открытым
 
-type NotifyPatch = Partial<Pick<UserSettings, 'notifyWorkout' | 'notifyFood' | 'notifyWorkoutHour' | 'notifyFoodHour'>>;
+type NotifyPatch = Partial<Pick<UserSettings, 'notifyWorkout' | 'notifyFood' | 'notifyWorkoutHour' | 'notifyFoodHour' | 'notifyWeekly'>>;
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
@@ -89,6 +89,17 @@ const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
               <span class="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform" [class.translate-x-5]="s.notifyFood"></span>
             </button>
           </div>
+          <div class="${ROW}">
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span id="nt-weekly" class="text-[15px] font-semibold">{{ 'notify.weekly' | t }}</span>
+              <span class="text-[13px] text-muted">{{ 'notify.weeklyHint' | t }}</span>
+            </span>
+            <button type="button" role="switch" aria-labelledby="nt-weekly" [attr.aria-checked]="s.notifyWeekly" (click)="save({ notifyWeekly: !s.notifyWeekly })"
+                    class="relative h-8 w-[52px] shrink-0 rounded-full transition-colors" [class]="s.notifyWeekly ? 'bg-accent' : 'bg-track'">
+              <span class="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform" [class.translate-x-5]="s.notifyWeekly"></span>
+            </button>
+          </div>
+          <p class="px-4 py-3 text-[13px] text-muted">{{ 'notify.botTip' | t }}</p>
         </div>
       }
     }

@@ -25,11 +25,13 @@ interface Texts {
   failed: string;
   stale: string;
   check: string;
+  weight: (kg: string, diff: string | null) => string;
+  water: (ml: number, total: string, target: string) => string;
 }
 
 const TEXT: Readonly<Record<Lang, Texts>> = {
   ru: {
-    linked: 'Готово ✅ Буду напоминать о тренировках и еде. А ещё присылай сюда фото еды или пиши «плов 300 г, чай» — посчитаю КБЖУ и запишу в дневник.',
+    linked: 'Готово ✅ Буду напоминать о тренировках и еде. А ещё присылай сюда фото еды или пиши «плов 300 г, чай» — посчитаю КБЖУ и запишу в дневник. Ещё можно: «вес 78.4», «вода 500».',
     unlinked: 'Напоминания выключены. Включить снова — в приложении: Профиль → Настройки → Telegram.',
     howTo: 'Сначала подключи бота: в приложении Профиль → Настройки → «Подключить Telegram».',
     expired: 'Ссылка устарела. Нажми «Подключить Telegram» в настройках приложения ещё раз.',
@@ -41,9 +43,11 @@ const TEXT: Readonly<Record<Lang, Texts>> = {
     failed: 'Не получилось посчитать — попробуй ещё раз чуть позже.',
     stale: 'Эта карточка устарела — пришли фото ещё раз.',
     check: 'Граммы можно поправить в приложении после записи.',
+    weight: (kg, diff) => `⚖️ Записал вес ${kg} кг${diff ? ` (${diff} с прошлого замера)` : ''}.`,
+    water: (ml, total, target) => `💧 +${ml} мл · сегодня ${total} из ${target} л`,
   },
   en: {
-    linked: 'Done ✅ I’ll remind you about workouts and food. You can also send a food photo here or type “plov 300 g, tea” — I’ll count the macros and log it.',
+    linked: 'Done ✅ I’ll remind you about workouts and food. You can also send a food photo here or type “plov 300 g, tea” — I’ll count the macros and log it. Also: “weight 78.4”, “water 500”.',
     unlinked: 'Reminders are off. Turn them back on in the app: Profile → Settings → Telegram.',
     howTo: 'Connect the bot first: in the app, Profile → Settings → “Connect Telegram”.',
     expired: 'This link has expired. Tap “Connect Telegram” in the app settings again.',
@@ -55,9 +59,11 @@ const TEXT: Readonly<Record<Lang, Texts>> = {
     failed: 'Couldn’t count it — try again a bit later.',
     stale: 'This card has expired — send the photo again.',
     check: 'You can fix the grams in the app after logging.',
+    weight: (kg, diff) => `⚖️ Weight logged: ${kg} kg${diff ? ` (${diff} since last time)` : ''}.`,
+    water: (ml, total, target) => `💧 +${ml} ml · today ${total} of ${target} L`,
   },
   uz: {
-    linked: 'Tayyor ✅ Mashgʻulot va ovqat haqida eslatib turaman. Bu yerga ovqat rasmini yuboring yoki «osh 300 g, choy» deb yozing — KBJUni hisoblab, kundalikka yozaman.',
+    linked: 'Tayyor ✅ Mashgʻulot va ovqat haqida eslatib turaman. Bu yerga ovqat rasmini yuboring yoki «osh 300 g, choy» deb yozing — KBJUni hisoblab, kundalikka yozaman. Yana: «vazn 78.4», «suv 500».',
     unlinked: 'Eslatmalar oʻchirildi. Qayta yoqish — ilovada: Profil → Sozlamalar → Telegram.',
     howTo: 'Avval botni ulang: ilovada Profil → Sozlamalar → «Telegramni ulash».',
     expired: 'Havola eskirgan. Ilova sozlamalarida «Telegramni ulash»ni yana bosing.',
@@ -69,9 +75,11 @@ const TEXT: Readonly<Record<Lang, Texts>> = {
     failed: 'Hisoblab boʻlmadi — birozdan keyin yana urinib koʻring.',
     stale: 'Bu karta eskirgan — rasmni qayta yuboring.',
     check: 'Grammni yozgandan keyin ilovada tuzatish mumkin.',
+    weight: (kg, diff) => `⚖️ Vazn yozildi: ${kg} kg${diff ? ` (oxirgi oʻlchovdan ${diff})` : ''}.`,
+    water: (ml, total, target) => `💧 +${ml} ml · bugun ${total} / ${target} l`,
   },
   kaa: {
-    linked: 'Tayın ✅ Trenirovka hám awqat haqqında esletip turaman. Bul jerge awqat súwretin jiberiń yamasa «palaw 300 g, shay» dep jazıń — KBJU esaplap, kúndelikke jazaman.',
+    linked: 'Tayın ✅ Trenirovka hám awqat haqqında esletip turaman. Bul jerge awqat súwretin jiberiń yamasa «palaw 300 g, shay» dep jazıń — KBJU esaplap, kúndelikke jazaman. Jáne: «salmaq 78.4», «suw 500».',
     unlinked: 'Eskertpeler óshirildi. Qayta qosıw — qosımshada: Profil → Sazlawlar → Telegram.',
     howTo: 'Aldın bottı jalǵań: qosımshada Profil → Sazlawlar → «Telegramdı jalǵaw».',
     expired: 'Siltemeniń múddeti ótken. Qosımsha sazlawlarında «Telegramdı jalǵaw»dı jáne basıń.',
@@ -83,6 +91,8 @@ const TEXT: Readonly<Record<Lang, Texts>> = {
     failed: 'Esaplap bolmadı — birazdan soń jáne urınıp kóriń.',
     stale: 'Bul karta eskirgen — súwretti qayta jiberiń.',
     check: 'Grammdı jazǵannan keyin qosımshada dúzetiwge boladı.',
+    weight: (kg, diff) => `⚖️ Salmaq jazıldı: ${kg} kg${diff ? ` (sońǵı ólshewden ${diff})` : ''}.`,
+    water: (ml, total, target) => `💧 +${ml} ml · búgin ${total} / ${target} l`,
   },
 };
 
@@ -172,6 +182,58 @@ function toBase64(buf: ArrayBuffer): string {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
+}
+
+const WEIGHT_RE = /^(?:вес|weight|vazn|salmaq)\s*:?\s*(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:кг|kg)?$/i;
+const WATER_RE = /^(?:вода|water|suv|suw)(?:\s*:?\s*\+?\s*(\d{2,4})\s*(?:мл|ml)?)?$/i;
+const fmt1 = (n: number, lang: Lang) => new Intl.NumberFormat(lang === 'en' ? 'en-GB' : lang === 'ru' ? 'ru-RU' : 'uz-Latn-UZ', { maximumFractionDigits: 2 }).format(n);
+
+/** Цель по воде — как waterTarget в @tracker/domain: своя, иначе ~33 мл/кг (1,5–4 л, шаг 250), иначе 2 л */
+function waterGoal(customMl: number | null, weightKg: number | null): number {
+  if (customMl && customMl > 0) return customMl;
+  if (!weightKg || weightKg <= 0) return 2000;
+  return Math.min(4000, Math.max(1500, Math.round((weightKg * 33) / 250) * 250));
+}
+
+/** «вес 78.4» → замер за сегодня; «вода 500» → стакан. null — это не быстрая запись, дальше — оценка еды */
+async function quickLog(text: string, userId: string, lang: Lang, admin: SupabaseClient): Promise<string | null> {
+  const w = WEIGHT_RE.exec(text);
+  const water = w ? null : WATER_RE.exec(text);
+  if (!w && !water) return null;
+  const T = TEXT[lang];
+  const { data: profile } = await admin.from('profiles').select('timezone, water_target_ml').eq('user_id', userId).maybeSingle();
+  const { date } = localNow(profile?.timezone ?? 'Asia/Tashkent');
+
+  if (w) {
+    const kg = Number(w[1].replace(',', '.'));
+    if (!(kg >= 30 && kg <= 300)) return null;
+    const { data: prev } = await admin
+      .from('body_metrics').select('weight_kg').eq('user_id', userId).lt('date', date).not('weight_kg', 'is', null)
+      .order('date', { ascending: false }).limit(1).maybeSingle();
+    // upsert только веса: остальные замеры этого дня (живот, грудь) не трогаем
+    const { error } = await admin.from('body_metrics').upsert({ user_id: userId, date, weight_kg: kg }, { onConflict: 'user_id,date' });
+    if (error) {
+      console.error('body_metrics upsert', error.message);
+      return T.failed;
+    }
+    const diff = prev?.weight_kg != null ? Math.round((kg - Number(prev.weight_kg)) * 10) / 10 : null;
+    return T.weight(fmt1(kg, lang), diff === null || diff === 0 ? null : `${diff > 0 ? '+' : '−'}${fmt1(Math.abs(diff), lang)}`);
+  }
+
+  const ml = water?.[1] ? Number(water[1]) : 250;
+  if (!(ml >= 50 && ml <= 2000)) return null;
+  const { error } = await admin.from('water_logs').insert({ user_id: userId, date, ml });
+  if (error) {
+    console.error('water_logs insert', error.message);
+    return T.failed;
+  }
+  const [{ data: today }, { data: lastWeight }] = await Promise.all([
+    admin.from('water_logs').select('ml').eq('user_id', userId).eq('date', date),
+    admin.from('body_metrics').select('weight_kg').eq('user_id', userId).not('weight_kg', 'is', null).order('date', { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const total = (today ?? []).reduce((s, r) => s + Number(r.ml), 0);
+  const goal = waterGoal(profile?.water_target_ml ?? null, lastWeight?.weight_kg != null ? Number(lastWeight.weight_kg) : null);
+  return T.water(ml, fmt1(total / 1000, lang), fmt1(goal / 1000, lang));
 }
 
 Deno.serve(async (req) => {
@@ -323,6 +385,12 @@ async function handle(update: Update, admin: SupabaseClient, tg: Tg, token: stri
   if (!link) return void (await reply(TEXT[fallbackLang].howTo));
   const lang = langOf(link.lang);
   const T = TEXT[lang];
+  // ---- быстрые записи без ИИ: «вес 78.4», «вода 500» (или просто «вода» — стакан 250 мл)
+  if (!photo) {
+    const quick = await quickLog(text, link.user_id, lang, admin);
+    if (quick) return void (await reply(quick));
+  }
+
   await tg('sendChatAction', { chat_id: chatId, action: 'typing' });
 
   let body: Record<string, unknown>;

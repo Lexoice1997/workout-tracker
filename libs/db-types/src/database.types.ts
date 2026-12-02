@@ -176,6 +176,7 @@ export type Database = {
           notify_food: boolean
           notify_workout_hour: number
           notify_food_hour: number
+          notify_weekly: boolean
           sex: string | null
           birth_year: number | null
           height_cm: number | null
@@ -198,6 +199,7 @@ export type Database = {
           notify_food?: boolean
           notify_workout_hour?: number
           notify_food_hour?: number
+          notify_weekly?: boolean
           sex?: string | null
           birth_year?: number | null
           height_cm?: number | null
@@ -220,6 +222,7 @@ export type Database = {
           notify_food?: boolean
           notify_workout_hour?: number
           notify_food_hour?: number
+          notify_weekly?: boolean
           sex?: string | null
           birth_year?: number | null
           height_cm?: number | null

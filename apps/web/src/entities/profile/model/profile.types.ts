@@ -14,6 +14,8 @@ export interface UserSettings {
   /** Час напоминаний, 0–23, по поясу пользователя */
   readonly notifyWorkoutHour: number;
   readonly notifyFoodHour: number;
+  /** Итоги недели в Telegram по воскресеньям вечером */
+  readonly notifyWeekly: boolean;
 }
 
 /** Варианты отдыха в чипах: настройки и экран тренировки; 0 — выключен */
@@ -22,7 +24,7 @@ export const REST_CHOICES = [0, 30, 60, 90, 120, 180, 300] as const;
 /** Пока не загрузили или строки профиля ещё нет — как default в БД */
 export const DEFAULT_SETTINGS: UserSettings = {
   displayName: null, restDefaultSec: 120, restVibrate: true,
-  notifyWorkout: true, notifyFood: true, notifyWorkoutHour: 18, notifyFoodHour: 21,
+  notifyWorkout: true, notifyFood: true, notifyWorkoutHour: 18, notifyFoodHour: 21, notifyWeekly: true,
 };
 
 /** Часы в выпадающем списке напоминаний */

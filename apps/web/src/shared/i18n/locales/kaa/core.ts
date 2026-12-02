@@ -211,6 +211,9 @@ export const core: Translation<typeof source> = {
     red: 'Qızıl',
   },
   notify: {
+    weekly: 'Hápte juwmaǵı',
+    weeklyHint: 'ekshembi, 20:00 — trenirovka, awqat, salmaq',
+    botTip: 'Botqa jazıwǵa boladı: awqat súwreti yamasa «palaw 300 g», «salmaq 78.4», «suw 500». Trenirovkadan keyin rekord penen qutlıqlaydı 🏆',
     section: 'Eskertpeler',
     title: 'Telegramda eskertpeler',
     pitch: 'Trenirovka kúni zalǵa barmaǵan bolsańız yamasa keshte awqatlanıw kúndeligi bos bolsa, bot jazadı.',

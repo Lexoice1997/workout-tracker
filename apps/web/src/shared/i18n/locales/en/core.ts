@@ -203,6 +203,9 @@ export const core: Translation<typeof source> = {
     lime: 'Lime', orange: 'Orange', pink: 'Pink', amber: 'Amber', red: 'Red',
   },
   notify: {
+    weekly: 'Weekly summary',
+    weeklyHint: 'Sunday, 20:00 — workouts, food, weight',
+    botTip: 'You can message the bot: a food photo or “plov 300 g”, “weight 78.4”, “water 500”. After a workout it congratulates you on records 🏆',
     section: 'Reminders',
     title: 'Telegram reminders',
     pitch: 'The bot will message you if you haven’t been to the gym on a workout day or your food diary is empty in the evening.',

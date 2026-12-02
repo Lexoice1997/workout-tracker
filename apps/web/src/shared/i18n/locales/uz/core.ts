@@ -203,6 +203,9 @@ export const core: Translation<typeof source> = {
     lime: 'Laym', orange: 'Toʻq sariq', pink: 'Pushti', amber: 'Qahrabo', red: 'Qizil',
   },
   notify: {
+    weekly: 'Hafta yakuni',
+    weeklyHint: 'yakshanba, 20:00 — mashgʻulot, ovqat, vazn',
+    botTip: 'Botga yozish mumkin: ovqat rasmi yoki «osh 300 g», «vazn 78.4», «suv 500». Mashgʻulotdan keyin rekord bilan tabriklaydi 🏆',
     section: 'Eslatmalar',
     title: 'Telegramda eslatmalar',
     pitch: 'Mashgʻulot kuni zalga bormagan boʻlsangiz yoki kechqurun ovqatlanish kundaligi boʻsh boʻlsa, bot yozadi.',
