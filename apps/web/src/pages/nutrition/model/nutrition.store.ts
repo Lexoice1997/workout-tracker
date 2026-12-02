@@ -2,8 +2,9 @@
 // Добавление и правка еды — в нижней шторке: меню → (фото/текст через ИИ | вручную | повторить) → форма → сохранить.
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
-import { daySummary, slotByHour, type IsoDate } from '@tracker/domain';
+import { daySummary, slotByHour, waterDay, waterTarget, type IsoDate } from '@tracker/domain';
 import { MealRepository, type Meal, type MealDraft, type MealInput, type NutritionTargets } from '@web/entities/meal';
+import { WaterRepository, type WaterLog, type WaterSettings } from '@web/entities/water';
 import type { MealAiMode, MealAiResult } from '@web/features/log-meal';
 import { addDays } from '@web/shared/lib/iso-date';
 import { todayLocal } from '@web/shared/lib/local-date';
@@ -36,6 +37,10 @@ interface NutritionState {
   readonly recent: readonly Meal[] | null;
   /** Последняя сохранённая запись — подсветить в списке */
   readonly justSavedId: string | null;
+  /** Стаканы воды за выбранный день */
+  readonly water: readonly WaterLog[];
+  readonly waterSettings: WaterSettings;
+  readonly waterError: string | null;
 }
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -48,19 +53,29 @@ export const NutritionStore = signalStore(
     today: todayLocal(), date: todayLocal(), meals: [], targets: { kcal: null, protein: null },
     status: 'loading', error: null, ...CLOSED, aiMode: 'photo',
     editingTargets: false, confirmDeleteId: null, saving: false, recent: null, justSavedId: null,
+    water: [], waterSettings: { customMl: null, weightKg: null }, waterError: null,
   }),
-  withComputed(({ meals, date, today, targets, editingId }) => ({
+  withComputed(({ meals, date, today, targets, editingId, water, waterSettings }) => ({
+    waterSummary: computed(() => {
+      const s = waterSettings();
+      return waterDay(water().map((w) => w.ml), waterTarget(s.customMl, s.weightKg));
+    }),
     summary: computed(() => daySummary(meals(), date(), targets())),
     isToday: computed(() => date() === today()),
     hasTargets: computed(() => targets().kcal !== null || targets().protein !== null),
     editingMeal: computed(() => meals().find((m) => m.id === editingId()) ?? null),
   })),
-  withMethods((store, repo = inject(MealRepository)) => {
+  withMethods((store, repo = inject(MealRepository), waterRepo = inject(WaterRepository)) => {
     let requestId = 0; // быстрые тапы по стрелкам: применяем только последний ответ
 
     async function loadDay(date: IsoDate): Promise<void> {
       const id = ++requestId;
       patchState(store, { date, status: 'loading', error: null, ...CLOSED, confirmDeleteId: null, justSavedId: null });
+      // вода — не повод ронять экран питания: не загрузилась — покажем пусто
+      void waterRepo.byDate(date).then(
+        (water) => id === requestId && patchState(store, { water, waterError: null }),
+        () => id === requestId && patchState(store, { water: [] }),
+      );
       try {
         const meals = await repo.byDate(date);
         if (id === requestId) patchState(store, { meals, status: 'ready' });
@@ -71,8 +86,12 @@ export const NutritionStore = signalStore(
 
     return {
       async init(): Promise<void> {
-        const [targets] = await Promise.all([repo.targets().catch(() => store.targets()), loadDay(store.date())]);
-        patchState(store, { targets });
+        const [targets, waterSettings] = await Promise.all([
+          repo.targets().catch(() => store.targets()),
+          waterRepo.settings().catch(() => store.waterSettings()),
+          loadDay(store.date()),
+        ]);
+        patchState(store, { targets, waterSettings });
       },
       reload: () => loadDay(store.date()),
       shiftDay(days: number): void {
@@ -166,6 +185,34 @@ export const NutritionStore = signalStore(
         } catch (e) {
           patchState(store, { saving: false, formError: message(e) });
         }
+      },
+      /** +стакан: сразу на экране, потом в базу; не сохранилось — убираем и показываем ошибку */
+      async addWater(ml: number): Promise<void> {
+        const date = store.date();
+        const temp: WaterLog = { id: `tmp-${Date.now()}`, date, ml, createdAt: new Date().toISOString() };
+        patchState(store, { water: [...store.water(), temp], waterError: null });
+        try {
+          const saved = await waterRepo.add(date, ml);
+          patchState(store, { water: store.water().map((w) => (w.id === temp.id ? saved : w)) });
+        } catch (e) {
+          patchState(store, { water: store.water().filter((w) => w.id !== temp.id), waterError: message(e) });
+        }
+      },
+      /** Отменить последний стакан дня */
+      async undoWater(): Promise<void> {
+        const last = store.water().at(-1);
+        if (!last || last.id.startsWith('tmp-')) return; // ещё сохраняется — подождём
+        patchState(store, { water: store.water().slice(0, -1), waterError: null });
+        try {
+          await waterRepo.remove(last.id);
+        } catch (e) {
+          patchState(store, { water: [...store.water(), last], waterError: message(e) });
+        }
+      },
+      /** Своя цель по воде; null — снова от веса */
+      async saveWaterTarget(ml: number | null): Promise<void> {
+        await waterRepo.saveTarget(ml);
+        patchState(store, { waterSettings: { ...store.waterSettings(), customMl: ml } });
       },
       async saveTargets(t: NutritionTargets): Promise<void> {
         if (store.saving()) return;

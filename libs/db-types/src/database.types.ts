@@ -180,6 +180,7 @@ export type Database = {
           birth_year: number | null
           height_cm: number | null
           activity: string | null
+          water_target_ml: number | null
         }
         Insert: {
           user_id?: string
@@ -200,6 +201,7 @@ export type Database = {
           birth_year?: number | null
           height_cm?: number | null
           activity?: string | null
+          water_target_ml?: number | null
         }
         Update: {
           user_id?: string
@@ -220,6 +222,7 @@ export type Database = {
           birth_year?: number | null
           height_cm?: number | null
           activity?: string | null
+          water_target_ml?: number | null
         }
         Relationships: []
       }
@@ -425,6 +428,12 @@ export type Database = {
         Row: { user_id: string; chat_id: number; lang: string; linked_at: string }
         Insert: { user_id: string; chat_id: number; lang?: string; linked_at?: string }
         Update: { user_id?: string; chat_id?: number; lang?: string; linked_at?: string }
+        Relationships: []
+      }
+      water_logs: {
+        Row: { id: string; user_id: string; date: string; ml: number; created_at: string }
+        Insert: { id?: string; user_id?: string; date: string; ml: number; created_at?: string }
+        Update: { id?: string; user_id?: string; date?: string; ml?: number; created_at?: string }
         Relationships: []
       }
       weekly_reports: {

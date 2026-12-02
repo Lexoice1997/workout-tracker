@@ -28,6 +28,7 @@
   --good-bg: #e3f5ea;
   --good-label: #1d6b3a;
   --good-text: #123d22;
+  --water: #2f86f6; /* вода — голубой в любой палитре */
   /* шкала «stone» из прежней разметки — на те же токены, чтобы старые экраны тоже переключались темой */
   --s50: #f8f9fb; --s100: var(--bg); --s200: var(--line); --s300: #d9dae3; --s400: #a3a5b3;
   --s500: #7a7c8c; --s600: var(--muted); --s700: #3f414d; --s800: #2a2b33; --s900: var(--ink);
@@ -53,6 +54,7 @@
   --good-bg: #16301f;
   --good-label: #7fe0a2;
   --good-text: #e3f8ea;
+  --water: #5aaeff;
   --s50: #16181a; --s300: #3a3d42; --s400: #6b6f75; --s500: #8a8e94; --s700: #c9ccd0; --s800: #e0e2e5;
   color-scheme: dark;
 }
@@ -77,6 +79,7 @@
     --good-bg: #16301f;
     --good-label: #7fe0a2;
     --good-text: #e3f8ea;
+    --water: #5aaeff;
     --s50: #16181a; --s300: #3a3d42; --s400: #6b6f75; --s500: #8a8e94; --s700: #c9ccd0; --s800: #e0e2e5;
     color-scheme: dark;
   }
@@ -107,6 +110,7 @@
   --color-good-bg: var(--good-bg);
   --color-good-label: var(--good-label);
   --color-good-text: var(--good-text);
+  --color-water: var(--water);
 
   /* прежние экраны: stone-* и white → токены темы */
   --color-white: var(--surface);
