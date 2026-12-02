@@ -1,8 +1,7 @@
-// apps/web/src/features/log-meal/ui/meal-form.ts — приём пищи вручную или правка записи от Claude
-// Фото еды считает Claude в своём приложении (коннектор meal-mcp), сюда приходит готовая запись.
+// apps/web/src/features/log-meal/ui/meal-form.ts — приём пищи вручную, черновик от ИИ (фото/текст) или правка записи
 import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
 import { MEAL_SLOTS, macrosLookOff, scaleItem, slotByHour, sumMacros, type IsoDate } from '@tracker/domain';
-import type { Meal, MealInput, MealItem, MealSlot } from '@web/entities/meal';
+import type { Meal, MealDraft, MealInput, MealItem, MealSlot } from '@web/entities/meal';
 import { TPipe, t, type TKey } from '@web/shared/i18n';
 import { formatKg } from '@web/shared/lib/format';
 import { UiButton, parseDecimal } from '@web/shared/ui';
@@ -105,6 +104,7 @@ const emptyItem = (): MealItem => ({ name: '', grams: 100, kcal: 0, protein: 0, 
 export class MealForm implements OnInit {
   readonly date = input.required<IsoDate>();
   readonly initial = input<Meal | null>(null); // null — новый приём пищи
+  readonly draft = input<MealDraft | null>(null); // черновик от ИИ для нового приёма пищи
   readonly pending = input(false);
   readonly error = input<string | null>(null);
 
@@ -131,6 +131,12 @@ export class MealForm implements OnInit {
   );
 
   ngOnInit(): void {
+    const d = this.draft();
+    if (!this.initial() && d) {
+      if (d.title.trim()) this.title.set(d.title.trim());
+      if (d.items.length) this.rows.set(d.items.map(row));
+      return;
+    }
     const m = this.initial();
     if (!m) return;
     this.title.set(m.title);
@@ -173,14 +179,15 @@ export class MealForm implements OnInit {
   protected submit(): void {
     if (!this.valid()) return;
     const it = this.initial();
+    const d = this.draft();
     this.save.emit({
       id: it?.id ?? null,
       date: it?.date ?? this.date(),
       slot: this.slot(),
       title: this.title().trim(),
       items: this.rows().map((r) => ({ ...r.item, name: r.item.name.trim() })),
-      source: it?.source ?? 'manual',
-      note: it?.note ?? null,
+      source: it?.source ?? d?.source ?? 'manual',
+      note: it?.note ?? (d?.note?.trim() ? d.note.trim().slice(0, 500) : null),
     });
   }
 

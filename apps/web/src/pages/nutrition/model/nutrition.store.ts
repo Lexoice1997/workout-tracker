@@ -2,7 +2,8 @@
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { daySummary, slotByHour, type IsoDate } from '@tracker/domain';
-import { MealRepository, type Meal, type MealInput, type NutritionTargets } from '@web/entities/meal';
+import { MealRepository, type Meal, type MealDraft, type MealInput, type NutritionTargets } from '@web/entities/meal';
+import type { MealAiMode, MealAiResult } from '@web/features/log-meal';
 import { addDays } from '@web/shared/lib/iso-date';
 import { todayLocal } from '@web/shared/lib/local-date';
 
@@ -13,7 +14,11 @@ interface NutritionState {
   readonly targets: NutritionTargets;
   readonly status: 'loading' | 'ready' | 'error';
   readonly error: string | null;
-  readonly editing: string | null; // id приёма пищи или 'new'
+  readonly editing: string | null; // id приёма пищи, 'new' или 'ai' (фото/текст через ИИ)
+  readonly aiMode: MealAiMode;
+  /** Черновик от ИИ для формы нового приёма пищи и что о нём сказать */
+  readonly draft: MealDraft | null;
+  readonly aiInfo: Omit<MealAiResult, 'draft'> | null;
   readonly editingTargets: boolean;
   readonly confirmDeleteId: string | null;
   readonly saving: boolean;
@@ -27,8 +32,8 @@ const message = (e: unknown): string => (e instanceof Error ? e.message : String
 export const NutritionStore = signalStore(
   withState<NutritionState>({
     today: todayLocal(), date: todayLocal(), meals: [], targets: { kcal: null, protein: null },
-    status: 'loading', error: null, editing: null, editingTargets: false, confirmDeleteId: null,
-    saving: false, formError: null, recent: null,
+    status: 'loading', error: null, editing: null, aiMode: 'photo', draft: null, aiInfo: null,
+    editingTargets: false, confirmDeleteId: null, saving: false, formError: null, recent: null,
   }),
   withComputed(({ meals, date, today, targets }) => ({
     summary: computed(() => daySummary(meals(), date(), targets())),
@@ -60,7 +65,19 @@ export const NutritionStore = signalStore(
         if (next <= store.today()) void loadDay(next);
       },
       edit(id: string | null): void {
-        patchState(store, { editing: id, confirmDeleteId: null, formError: null, editingTargets: false, recent: null });
+        patchState(store, {
+          editing: id, confirmDeleteId: null, formError: null, editingTargets: false, recent: null, draft: null, aiInfo: null,
+        });
+      },
+      /** Фото или текст через ИИ */
+      openAi(mode: MealAiMode): void {
+        patchState(store, {
+          editing: 'ai', aiMode: mode, confirmDeleteId: null, formError: null, editingTargets: false, recent: null, draft: null, aiInfo: null,
+        });
+      },
+      /** ИИ посчитал — открываем обычную форму с черновиком */
+      onEstimated({ draft, ...info }: MealAiResult): void {
+        patchState(store, { editing: 'new', draft, aiInfo: info, aiMode: info.mode });
       },
       /** Открыть/закрыть «Повторить» */
       async toggleRecent(): Promise<void> {
@@ -98,7 +115,7 @@ export const NutritionStore = signalStore(
         try {
           const saved = await repo.save(input);
           const rest = store.meals().filter((m) => m.id !== saved.id);
-          patchState(store, { meals: [...rest, saved], saving: false, editing: null });
+          patchState(store, { meals: [...rest, saved], saving: false, editing: null, draft: null, aiInfo: null });
         } catch (e) {
           patchState(store, { saving: false, formError: message(e) });
         }

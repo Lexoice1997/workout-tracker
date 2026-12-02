@@ -35,6 +35,7 @@ export const appRoutes: Routes = [
       { path: 'body', title: 'titles.body', loadComponent: () => import('@web/pages/body').then((m) => m.BodyPage) },
       { path: 'program', title: 'titles.program', loadComponent: () => import('@web/pages/program').then((m) => m.ProgramPage) },
       { path: 'profile', title: 'titles.profile', loadComponent: () => import('@web/pages/profile').then((m) => m.ProfilePage) },
+      { path: 'report', title: 'titles.report', loadComponent: () => import('@web/pages/report').then((m) => m.ReportPage) },
       { path: 'settings', title: 'titles.settings', loadComponent: () => import('@web/pages/settings').then((m) => m.SettingsPage) },
       { path: 'more', redirectTo: 'profile' }, // старые закладки и установленные ярлыки
     ],

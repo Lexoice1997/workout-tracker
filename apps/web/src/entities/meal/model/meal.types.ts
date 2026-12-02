@@ -13,3 +13,11 @@ export interface MealInput {
 }
 
 export type { Meal, MealItem, MealSlot, NutritionTargets };
+
+/** Черновик от ИИ (фото или текст): пользователь правит в форме и сохраняет сам */
+export interface MealDraft {
+  readonly title: string;
+  readonly items: readonly MealItem[];
+  readonly source: 'photo' | 'manual'; // текстом — manual: фото не было
+  readonly note: string | null;        // что ИИ просит уточнить
+}

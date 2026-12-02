@@ -22,6 +22,7 @@ export const core: Translation<typeof source> = {
     update: 'Yangilash',
   },
   titles: {
+    report: 'Hafta yakuni',
     login: 'Kirish',
     welcome: 'Tanishuv',
     workout: 'Mashgʻulot',
@@ -90,6 +91,7 @@ export const core: Translation<typeof source> = {
     },
   },
   profile: {
+    report: 'Hafta yakuni',
     settings: 'Sozlamalar',
     totals: 'Natijalar',
     workouts: { one: 'mashgʻulot', other: 'mashgʻulot' },

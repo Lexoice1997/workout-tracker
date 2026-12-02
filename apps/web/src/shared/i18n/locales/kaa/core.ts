@@ -22,6 +22,7 @@ export const core: Translation<typeof source> = {
     update: 'Jańalaw',
   },
   titles: {
+    report: 'Hápte juwmaǵı',
     login: 'Kiriw',
     welcome: 'Tanısıw',
     workout: 'Trenirovka',
@@ -90,6 +91,7 @@ export const core: Translation<typeof source> = {
     },
   },
   profile: {
+    report: 'Hápte juwmaǵı',
     settings: 'Sazlawlar',
     totals: 'Juwmaqlar',
     workouts: { one: 'trenirovka', other: 'trenirovka' },

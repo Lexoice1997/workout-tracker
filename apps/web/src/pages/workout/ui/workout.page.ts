@@ -3,7 +3,7 @@ import {
   ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, type OnInit, signal, untracked, viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { setWeights, type Exercise, type Workout } from '@tracker/domain';
+import { setWeights, workoutReview, type Exercise, type Workout, type WorkoutReview } from '@tracker/domain';
 import { ProfileSettings, REST_CHOICES } from '@web/entities/profile';
 import { ProgramRepository, SupabaseProgramRepository, type NewExercise } from '@web/entities/program';
 import { DayPlanStore, OfflineWorkoutRepository, WorkoutRepository, type ExerciseCardVm } from '@web/entities/workout';
@@ -14,6 +14,7 @@ import { formatKg, formatRest } from '@web/shared/lib/format';
 import { telegramWebApp } from '@web/shared/lib/telegram';
 import { RestTimer } from '../model/rest-timer';
 import { ExerciseLog, type ExerciseStats } from './exercise-log';
+import { WorkoutReviewView } from './workout-review';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** «Жим лёжа» → «жим лёжа»; аббревиатуру в начале («EZ-bar…») не трогаем */
@@ -25,11 +26,11 @@ const RING = 2 * Math.PI * 90; // длина окружности кольца r
 /** Отдых после подхода: варианты в шторке; 0 — выключен */
 const QUICK_START = [60, 90, 120, 180] as const;
 
-type Sheet = 'add' | 'finish' | 'rest';
+type Sheet = 'add' | 'finish' | 'rest' | 'review';
 
 @Component({
   selector: 'app-workout-page',
-  imports: [ExerciseLog, ExercisePicker, FinishPanel, RouterLink, TPipe],
+  imports: [ExerciseLog, ExercisePicker, FinishPanel, RouterLink, TPipe, WorkoutReviewView],
   providers: [
     DayPlanStore,
     RestTimer,
@@ -138,6 +139,9 @@ type Sheet = 'add' | 'finish' | 'rest';
                   @case ('finish') {
                     <app-finish-panel [workout]="store.workout()!" [logged]="loggedTotal()" [total]="store.allCards().length" (finished)="onFinished($event)" />
                   }
+                  @case ('review') {
+                    @if (review(); as r) { <app-workout-review [review]="r" (done)="closeSheet()" /> }
+                  }
                   @case ('rest') {
                     @if (timer.run(); as r) {
                       <div class="relative mx-auto size-[200px]">
@@ -196,6 +200,7 @@ export class WorkoutPage implements OnInit {
   protected readonly store = inject(DayPlanStore);
   protected readonly timer = inject(RestTimer);
   private readonly router = inject(Router);
+  private readonly repo = inject(WorkoutRepository);
   private readonly programs = inject(ProgramRepository);
   private readonly profile = inject(ProfileSettings);
 
@@ -217,6 +222,8 @@ export class WorkoutPage implements OnInit {
   protected readonly quickStart = QUICK_START;
 
   protected readonly sheet = signal<Sheet | null>(null);
+  /** Разбор после завершения: показываем в шторке, закрыли — на «Сегодня» */
+  protected readonly review = signal<WorkoutReview | null>(null);
   protected readonly adding = signal(false);
   protected readonly addError = signal<string | null>(null);
   protected readonly restError = signal<string | null>(null);
@@ -309,11 +316,13 @@ export class WorkoutPage implements OnInit {
   }
 
   protected sheetTitle(kind: Sheet): string {
+    if (kind === 'review') return t('review.title');
     return t(kind === 'add' ? 'workout.addExercise' : kind === 'finish' ? 'workout.finishWorkout' : 'workout.rest');
   }
 
   protected sheetSubtitle(kind: Sheet): string {
     if (kind === 'add') return t('workout.addSubtitle');
+    if (kind === 'review') return this.dayTitle();
     if (kind === 'finish') {
       const sum = this.totals();
       return t('workout.finishSubtitle', { done: sum.done, total: sum.total, kg: formatKg(Math.round(sum.volume)) });
@@ -329,7 +338,9 @@ export class WorkoutPage implements OnInit {
   }
 
   protected closeSheet(): void {
+    const wasReview = this.sheet() === 'review';
     this.sheet.set(null);
+    if (wasReview) void this.router.navigateByUrl('/today', { replaceUrl: true });
   }
 
   protected openFinish(): void {
@@ -393,11 +404,23 @@ export class WorkoutPage implements OnInit {
     }
   }
 
-  protected onFinished(workout: Workout): void {
+  protected async onFinished(workout: Workout): Promise<void> {
     this.store.onFinished(workout);
     this.timer.skip();
-    this.closeSheet();
-    void this.router.navigateByUrl('/today', { replaceUrl: true });
+    this.review.set(await this.buildReview(workout.id));
+    this.sheet.set('review'); // та же шторка: вместо «Завершить» — разбор
+  }
+
+  /** Советы на следующий раз: рекорды сверяем с лучшим e1RM до этой тренировки (без сети — без рекордов) */
+  private async buildReview(workoutId: string): Promise<WorkoutReview> {
+    const cards = this.store.allCards();
+    const ids = [...new Set(cards.filter((c) => c.logged).map((c) => c.slot.exerciseId))];
+    const best = await Promise.all(ids.map((id) => this.repo.bestE1rm(id, workoutId).catch(() => null)));
+    return workoutReview({
+      cards,
+      bestBefore: Object.fromEntries(ids.map((id, i) => [id, best[i] ?? null])),
+      isDeload: this.store.isDeload(),
+    });
   }
 }
 

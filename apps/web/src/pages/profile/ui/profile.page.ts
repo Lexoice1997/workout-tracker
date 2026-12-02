@@ -123,6 +123,7 @@ export class ProfilePage implements OnInit {
   protected readonly stats = signal<Stats | null>(null);
 
   protected readonly training: readonly Row[] = [
+    { path: '/report', label: 'profile.report', icon: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2' },
     { path: '/progress', label: 'profile.progress', icon: 'M3 17l6-6 4 4 8-8M15 7h6v6' },
     { path: '/history', label: 'profile.history', icon: 'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1' },
     { path: '/program', label: 'profile.program', icon: 'M4 6h16M4 12h10M4 18h7' },

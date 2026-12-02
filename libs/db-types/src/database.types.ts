@@ -11,6 +11,12 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      ai_usage: {
+        Row: { user_id: string; day: string; kind: string; count: number }
+        Insert: { user_id: string; day: string; kind: string; count?: number }
+        Update: { user_id?: string; day?: string; kind?: string; count?: number }
+        Relationships: []
+      }
       body_metrics: {
         Row: {
           id: string
@@ -390,6 +396,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      weekly_reports: {
+        Row: {
+          id: string
+          user_id: string
+          week_start: string
+          status: string
+          facts: Json
+          body: Json | null
+          lang: string
+          model: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          week_start: string
+          status?: string
+          facts: Json
+          body?: Json | null
+          lang?: string
+          model?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          week_start?: string
+          status?: string
+          facts?: Json
+          body?: Json | null
+          lang?: string
+          model?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       workouts: {
         Row: {

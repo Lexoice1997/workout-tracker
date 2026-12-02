@@ -10,3 +10,5 @@ export * from './goals/goal-chart';
 export * from './goals/goal-revision';
 export * from './nutrition/nutrition';
 export * from './schedule/streak';
+export * from './coach/workout-review';
+export * from './coach/weekly-facts';

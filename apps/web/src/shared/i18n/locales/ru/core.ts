@@ -20,6 +20,7 @@ export const core = {
     update: 'Обновить',
   },
   titles: {
+    report: 'Итоги недели',
     login: 'Вход',
     welcome: 'Знакомство',
     workout: 'Тренировка',
@@ -90,6 +91,7 @@ export const core = {
     },
   },
   profile: {
+    report: 'Итоги недели',
     settings: 'Настройки',
     totals: 'Итоги',
     workouts: { one: 'тренировка', few: 'тренировки', many: 'тренировок', other: 'тренировки' },

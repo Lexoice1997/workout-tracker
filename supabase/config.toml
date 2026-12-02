@@ -420,6 +420,10 @@ enabled = true
 [functions.estimate-meal]
 verify_jwt = false
 
+# Недельный отчёт: JWT проверяет сама функция, пишет в weekly_reports от service_role
+[functions.weekly-report]
+verify_jwt = false
+
 # MCP-коннектор для claude.ai: доступ по секрету в пути URL, JWT Supabase тут нет
 [functions.meal-mcp]
 verify_jwt = false
