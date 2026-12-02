@@ -22,6 +22,7 @@ export const core: Translation<typeof source> = {
     update: 'Jańalaw',
   },
   titles: {
+    records: 'Rekordlar',
     report: 'Hápte juwmaǵı',
     login: 'Kiriw',
     welcome: 'Tanısıw',
@@ -91,6 +92,7 @@ export const core: Translation<typeof source> = {
     },
   },
   profile: {
+    records: 'Rekordlar',
     report: 'Hápte juwmaǵı',
     settings: 'Sazlawlar',
     totals: 'Juwmaqlar',

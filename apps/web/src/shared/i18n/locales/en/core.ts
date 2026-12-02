@@ -22,6 +22,7 @@ export const core: Translation<typeof source> = {
     update: 'Update',
   },
   titles: {
+    records: 'Records',
     report: 'Weekly report',
     login: 'Sign in',
     welcome: 'Welcome',
@@ -91,6 +92,7 @@ export const core: Translation<typeof source> = {
     },
   },
   profile: {
+    records: 'Records',
     report: 'Weekly report',
     settings: 'Settings',
     totals: 'Totals',

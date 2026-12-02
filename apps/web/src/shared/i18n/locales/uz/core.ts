@@ -22,6 +22,7 @@ export const core: Translation<typeof source> = {
     update: 'Yangilash',
   },
   titles: {
+    records: 'Rekordlar',
     report: 'Hafta yakuni',
     login: 'Kirish',
     welcome: 'Tanishuv',
@@ -91,6 +92,7 @@ export const core: Translation<typeof source> = {
     },
   },
   profile: {
+    records: 'Rekordlar',
     report: 'Hafta yakuni',
     settings: 'Sozlamalar',
     totals: 'Natijalar',

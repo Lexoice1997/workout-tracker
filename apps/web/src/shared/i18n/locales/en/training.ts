@@ -174,4 +174,19 @@ export const training: Translation<typeof source> = {
     plates: '{plates} / side',
     platesRest: '{plates} / side (+{rest} short)',
   },
+  records: {
+    title: 'Records',
+    subtitle: 'Best result for every exercise, all time, deload weeks excluded',
+    top: 'Strongest lift',
+    topLabel: 'Strongest lift',
+    e1rmFrom: 'estimated max from {kg} kg × {reps} · {date}',
+    heaviest: 'Heaviest',
+    volume: 'Volume',
+    mostReps: 'Most reps',
+    sessions: {
+      one: '{n} workout',
+      other: '{n} workouts',
+    },
+    empty: 'No records yet — log your first workout.',
+  },
 };

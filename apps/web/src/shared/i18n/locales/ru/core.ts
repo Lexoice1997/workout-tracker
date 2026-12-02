@@ -20,6 +20,7 @@ export const core = {
     update: 'Обновить',
   },
   titles: {
+    records: 'Рекорды',
     report: 'Итоги недели',
     login: 'Вход',
     welcome: 'Знакомство',
@@ -91,6 +92,7 @@ export const core = {
     },
   },
   profile: {
+    records: 'Рекорды',
     report: 'Итоги недели',
     settings: 'Настройки',
     totals: 'Итоги',

@@ -124,6 +124,7 @@ export class ProfilePage implements OnInit {
 
   protected readonly training: readonly Row[] = [
     { path: '/report', label: 'profile.report', icon: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2' },
+    { path: '/records', label: 'profile.records', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3' },
     { path: '/progress', label: 'profile.progress', icon: 'M3 17l6-6 4 4 8-8M15 7h6v6' },
     { path: '/history', label: 'profile.history', icon: 'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1' },
     { path: '/program', label: 'profile.program', icon: 'M4 6h16M4 12h10M4 18h7' },

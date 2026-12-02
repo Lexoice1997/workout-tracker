@@ -174,4 +174,19 @@ export const training: Translation<typeof source> = {
     plates: '{plates} / tomon',
     platesRest: '{plates} / tomon (+{rest} yetmaydi)',
   },
+  records: {
+    title: 'Rekordlar',
+    subtitle: 'Har bir mashq boʻyicha eng yaxshisi, yengillashtirish haftalarisiz',
+    top: 'Eng kuchli natija',
+    topLabel: 'Eng kuchli natija',
+    e1rmFrom: '{kg} kg × {reps} dan hisoblangan maksimum · {date}',
+    heaviest: 'Maks. vazn',
+    volume: 'Hajm',
+    mostReps: 'Eng koʻp takror',
+    sessions: {
+      one: '{n} mashgʻulot',
+      other: '{n} mashgʻulot',
+    },
+    empty: 'Hozircha rekord yoʻq — birinchi mashgʻulotni yozing.',
+  },
 };

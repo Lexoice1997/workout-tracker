@@ -174,4 +174,19 @@ export const training: Translation<typeof source> = {
     plates: '{plates} / tárep',
     platesRest: '{plates} / tárep (+{rest} jetpeydi)',
   },
+  records: {
+    title: 'Rekordlar',
+    subtitle: 'Hár bir shınıǵıw boyınsha eń jaqsısı, jeńillestiriw háptelerisiz',
+    top: 'Eń kúshli nátiyje',
+    topLabel: 'Eń kúshli nátiyje',
+    e1rmFrom: '{kg} kg × {reps} den esaplanǵan maksimum · {date}',
+    heaviest: 'Maks. salmaq',
+    volume: 'Kólem',
+    mostReps: 'Eń kóp qaytalaw',
+    sessions: {
+      one: '{n} trenirovka',
+      other: '{n} trenirovka',
+    },
+    empty: 'Házirshe rekord joq — birinshi trenirovkanı jazıń.',
+  },
 };
