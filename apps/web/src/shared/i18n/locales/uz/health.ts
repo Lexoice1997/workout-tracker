@@ -162,7 +162,6 @@ export const health: Translation<typeof source> = {
     summaryEmpty: '{name}: maqsad e1RM {target} kg; yozuvlar yoʻq',
   },
   mealAi: {
-    title: 'Rasm yoki matn boʻyicha hisoblash',
     how: 'Qanday qoʻshish',
     photo: 'Rasm',
     text: 'Matn',
@@ -198,10 +197,6 @@ export const health: Translation<typeof source> = {
       one: 'Bugun yana {n} ta tavsif qoldi',
       other: 'Bugun yana {n} ta tavsif qoldi',
     },
-    cta: 'Likopcha rasmi',
-    ctaHint: 'Sunʼiy intellekt kaloriya va BJUni hisoblaydi',
-    textCta: 'Matn bilan',
-    textCtaHint: '«200 g osh, choy»',
   },
   report: {
     title: 'Hafta yakuni',
@@ -228,5 +223,19 @@ export const health: Translation<typeof source> = {
     timeout: 'Hisobot odatdagidan uzoqroq yozilmoqda — sahifani birozdan keyin oching.',
     offline: 'Internet yoʻq — hisobot aloqa paydo boʻlganda tuziladi.',
     failed: 'Hisobotni tuzib boʻlmadi — keyinroq urinib koʻring.',
+  },
+  mealSheet: {
+    aiTitle: 'SI bilan hisoblash',
+    add: 'Ovqat qoʻshish',
+    title: 'Ovqat qoʻshish',
+    photo: 'Rasmga olish',
+    photoHint: 'Sunʼiy intellekt likopcha rasmi boʻyicha kaloriya va BJUni hisoblaydi',
+    text: 'Matn',
+    textHint: '«osh 300 g, choy»',
+    manual: 'Qoʻlda',
+    manualHint: 'mahsulot va gramm',
+    repeat: 'Takrorlash',
+    repeatHint: 'yaqindagilardan',
+    editTitle: 'Ovqat',
   },
 };

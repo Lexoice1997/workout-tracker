@@ -69,12 +69,12 @@ const INPUT =
 
       @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
 
-      <div class="flex gap-2">
-        <button uiButton size="md" type="submit" class="flex-1" [disabled]="!ready() || pending()">
-          {{ pending() ? ('mealAi.counting' | t) : ('mealAi.count' | t) }}
-        </button>
-        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="dismiss.emit()">{{ 'common.cancel' | t }}</button>
-      </div>
+      <button uiButton type="submit" [disabled]="!ready() || pending()">
+        @if (pending()) {
+          <span class="size-4 animate-spin rounded-full border-2 border-on-accent/40 border-t-on-accent" aria-hidden="true"></span>
+        }
+        {{ pending() ? ('mealAi.counting' | t) : ('mealAi.count' | t) }}
+      </button>
       <p class="text-xs text-muted">{{ 'mealAi.disclaimer' | t }}</p>
     </form>
   `,
@@ -83,8 +83,9 @@ export class MealAi implements OnInit {
   private readonly estimator = inject(MealEstimator);
 
   readonly initialMode = input<MealAiMode>('photo');
+  /** Фото уже выбрано (из меню шторки): сразу показываем превью */
+  readonly initialFile = input<File | null>(null);
   readonly estimated = output<MealAiResult>();
-  readonly dismiss = output<void>(); // не «cancel»: так называется DOM-событие
 
   protected readonly maxText = MAX_TEXT;
   protected readonly maxComment = MAX_COMMENT;
@@ -99,6 +100,8 @@ export class MealAi implements OnInit {
 
   ngOnInit(): void {
     this.mode.set(this.initialMode());
+    const file = this.initialFile();
+    if (file) void this.load(file);
   }
 
   protected setMode(mode: MealAiMode): void {
@@ -109,7 +112,10 @@ export class MealAi implements OnInit {
   protected async pick(el: HTMLInputElement): Promise<void> {
     const file = el.files?.[0];
     el.value = ''; // то же фото ещё раз — снова сработает change
-    if (!file) return;
+    if (file) await this.load(file);
+  }
+
+  private async load(file: File): Promise<void> {
     this.error.set(null);
     try {
       this.photo.set(await compressImage(file));

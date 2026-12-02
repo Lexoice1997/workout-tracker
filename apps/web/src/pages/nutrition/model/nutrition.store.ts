@@ -1,4 +1,5 @@
 // apps/web/src/pages/nutrition/model/nutrition.store.ts — @ngrx/signals 22
+// Добавление и правка еды — в нижней шторке: меню → (фото/текст через ИИ | вручную | повторить) → форма → сохранить.
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { daySummary, slotByHour, type IsoDate } from '@tracker/domain';
@@ -7,6 +8,9 @@ import type { MealAiMode, MealAiResult } from '@web/features/log-meal';
 import { addDays } from '@web/shared/lib/iso-date';
 import { todayLocal } from '@web/shared/lib/local-date';
 
+/** Шаг шторки: меню действий, ИИ (фото/текст), форма приёма пищи, недавние блюда */
+export type MealSheet = 'menu' | 'ai' | 'form' | 'recent';
+
 interface NutritionState {
   readonly today: IsoDate;
   readonly date: IsoDate;
@@ -14,8 +18,13 @@ interface NutritionState {
   readonly targets: NutritionTargets;
   readonly status: 'loading' | 'ready' | 'error';
   readonly error: string | null;
-  readonly editing: string | null; // id приёма пищи, 'new' или 'ai' (фото/текст через ИИ)
+  /** Открытый шаг шторки; null — шторка закрыта */
+  readonly sheet: MealSheet | null;
+  /** Форма: id записи для правки; null — новый приём пищи */
+  readonly editingId: string | null;
   readonly aiMode: MealAiMode;
+  /** Фото, выбранное прямо из меню: шаг ИИ сразу начинает с него */
+  readonly aiFile: File | null;
   /** Черновик от ИИ для формы нового приёма пищи и что о нём сказать */
   readonly draft: MealDraft | null;
   readonly aiInfo: Omit<MealAiResult, 'draft'> | null;
@@ -23,29 +32,35 @@ interface NutritionState {
   readonly confirmDeleteId: string | null;
   readonly saving: boolean;
   readonly formError: string | null;
-  /** «Повторить»: недавние блюда; null — список закрыт */
+  /** «Повторить»: недавние блюда; null — ещё не загружали */
   readonly recent: readonly Meal[] | null;
+  /** Последняя сохранённая запись — подсветить в списке */
+  readonly justSavedId: string | null;
 }
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+/** Всё, что сбрасывается при закрытии шторки */
+const CLOSED = { sheet: null, editingId: null, aiFile: null, draft: null, aiInfo: null, formError: null } as const;
+
 export const NutritionStore = signalStore(
   withState<NutritionState>({
     today: todayLocal(), date: todayLocal(), meals: [], targets: { kcal: null, protein: null },
-    status: 'loading', error: null, editing: null, aiMode: 'photo', draft: null, aiInfo: null,
-    editingTargets: false, confirmDeleteId: null, saving: false, formError: null, recent: null,
+    status: 'loading', error: null, ...CLOSED, aiMode: 'photo',
+    editingTargets: false, confirmDeleteId: null, saving: false, recent: null, justSavedId: null,
   }),
-  withComputed(({ meals, date, today, targets }) => ({
+  withComputed(({ meals, date, today, targets, editingId }) => ({
     summary: computed(() => daySummary(meals(), date(), targets())),
     isToday: computed(() => date() === today()),
     hasTargets: computed(() => targets().kcal !== null || targets().protein !== null),
+    editingMeal: computed(() => meals().find((m) => m.id === editingId()) ?? null),
   })),
   withMethods((store, repo = inject(MealRepository)) => {
     let requestId = 0; // быстрые тапы по стрелкам: применяем только последний ответ
 
     async function loadDay(date: IsoDate): Promise<void> {
       const id = ++requestId;
-      patchState(store, { date, status: 'loading', error: null, editing: null, confirmDeleteId: null });
+      patchState(store, { date, status: 'loading', error: null, ...CLOSED, confirmDeleteId: null, justSavedId: null });
       try {
         const meals = await repo.byDate(date);
         if (id === requestId) patchState(store, { meals, status: 'ready' });
@@ -64,28 +79,38 @@ export const NutritionStore = signalStore(
         const next = addDays(store.date(), days);
         if (next <= store.today()) void loadDay(next);
       },
-      edit(id: string | null): void {
-        patchState(store, {
-          editing: id, confirmDeleteId: null, formError: null, editingTargets: false, recent: null, draft: null, aiInfo: null,
-        });
+
+      /** Кнопка «Добавить еду» внизу экрана */
+      openMenu(): void {
+        patchState(store, { ...CLOSED, sheet: 'menu', confirmDeleteId: null, editingTargets: false });
       },
-      /** Фото или текст через ИИ */
-      openAi(mode: MealAiMode): void {
-        patchState(store, {
-          editing: 'ai', aiMode: mode, confirmDeleteId: null, formError: null, editingTargets: false, recent: null, draft: null, aiInfo: null,
-        });
+      closeSheet(): void {
+        patchState(store, CLOSED);
       },
-      /** ИИ посчитал — открываем обычную форму с черновиком */
+      /** «Назад» внутри шторки: к меню (правка записи — просто закрыть) */
+      backToMenu(): void {
+        if (store.editingId()) patchState(store, CLOSED);
+        else patchState(store, { ...CLOSED, sheet: 'menu' });
+      },
+      /** Новый приём пищи вручную */
+      openManual(): void {
+        patchState(store, { ...CLOSED, sheet: 'form' });
+      },
+      /** Правка записи из списка */
+      edit(id: string): void {
+        patchState(store, { ...CLOSED, sheet: 'form', editingId: id, confirmDeleteId: null, editingTargets: false });
+      },
+      /** Фото или текст через ИИ; file — фото уже выбрано в меню */
+      openAi(mode: MealAiMode, file: File | null = null): void {
+        patchState(store, { ...CLOSED, sheet: 'ai', aiMode: mode, aiFile: file });
+      },
+      /** ИИ посчитал — та же шторка, шаг формы с черновиком */
       onEstimated({ draft, ...info }: MealAiResult): void {
-        patchState(store, { editing: 'new', draft, aiInfo: info, aiMode: info.mode });
+        patchState(store, { sheet: 'form', draft, aiInfo: info, aiMode: info.mode, aiFile: null });
       },
-      /** Открыть/закрыть «Повторить» */
-      async toggleRecent(): Promise<void> {
-        if (store.recent()) {
-          patchState(store, { recent: null });
-          return;
-        }
-        patchState(store, { editing: null, editingTargets: false, formError: null });
+      /** «Повторить»: недавние блюда в шторке */
+      async openRecent(): Promise<void> {
+        patchState(store, { ...CLOSED, sheet: 'recent' });
         try {
           patchState(store, { recent: await repo.recent() });
         } catch (e) {
@@ -101,13 +126,13 @@ export const NutritionStore = signalStore(
           const saved = await repo.save({
             id: null, date: store.date(), slot, title: meal.title, items: meal.items, source: 'manual', note: null,
           });
-          patchState(store, { meals: [...store.meals(), saved], saving: false, recent: null });
+          patchState(store, { meals: [...store.meals(), saved], saving: false, justSavedId: saved.id, ...CLOSED });
         } catch (e) {
           patchState(store, { saving: false, formError: message(e) });
         }
       },
       editTargets(open: boolean): void {
-        patchState(store, { editingTargets: open, editing: null, formError: null, recent: null });
+        patchState(store, { editingTargets: open, ...CLOSED });
       },
       async save(input: MealInput): Promise<void> {
         if (store.saving()) return;
@@ -115,22 +140,21 @@ export const NutritionStore = signalStore(
         try {
           const saved = await repo.save(input);
           const rest = store.meals().filter((m) => m.id !== saved.id);
-          patchState(store, { meals: [...rest, saved], saving: false, editing: null, draft: null, aiInfo: null });
+          patchState(store, { meals: [...rest, saved], saving: false, justSavedId: saved.id, ...CLOSED });
         } catch (e) {
           patchState(store, { saving: false, formError: message(e) });
         }
       },
+      /** «Удалить» из формы: шторку закрываем, подтверждение — в списке */
       askDelete(id: string | null): void {
-        patchState(store, { confirmDeleteId: id });
+        patchState(store, { confirmDeleteId: id, ...(id ? CLOSED : {}) });
       },
       async remove(id: string): Promise<void> {
         if (store.saving()) return;
         patchState(store, { saving: true, formError: null });
         try {
           await repo.remove(id);
-          patchState(store, {
-            meals: store.meals().filter((m) => m.id !== id), saving: false, editing: null, confirmDeleteId: null,
-          });
+          patchState(store, { meals: store.meals().filter((m) => m.id !== id), saving: false, confirmDeleteId: null });
         } catch (e) {
           patchState(store, { saving: false, formError: message(e) });
         }

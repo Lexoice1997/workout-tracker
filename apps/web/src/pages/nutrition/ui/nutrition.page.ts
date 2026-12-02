@@ -6,18 +6,19 @@ import { MealRepository, SupabaseMealRepository } from '@web/entities/meal';
 import { MealAi, MealForm } from '@web/features/log-meal';
 import { LOCALE, TPipe, t } from '@web/shared/i18n';
 import { formatDateLabel, formatInt } from '@web/shared/lib/format';
-import { UiButton, parseDecimal } from '@web/shared/ui';
-import { NutritionStore } from '../model/nutrition.store';
+import { UiButton, UiSheet, parseDecimal } from '@web/shared/ui';
+import { NutritionStore, type MealSheet } from '../model/nutrition.store';
 
 const TIME = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
 const RING = 2 * Math.PI * 52; // длина окружности кольца r=52
 const LABEL = 'text-xs font-extrabold uppercase tracking-[0.06em] text-muted';
 const INPUT = 'h-12 rounded-xl border border-stone-300 bg-surface px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30';
-const ACTION = 'flex min-h-[92px] flex-col items-start justify-between rounded-[18px] p-3 text-left';
+const TILE = 'flex min-h-[112px] flex-col items-start gap-1.5 rounded-[20px] bg-surface p-3 text-left text-ink active:scale-[0.98]';
+const TILE_ICON = 'mb-1 flex size-10 items-center justify-center rounded-[12px] bg-soft text-accent-text';
 
 @Component({
   selector: 'app-nutrition-page',
-  imports: [MealAi, MealForm, TPipe, UiButton],
+  imports: [MealAi, MealForm, TPipe, UiButton, UiSheet],
   providers: [
     NutritionStore,
     { provide: MealRepository, useClass: SupabaseMealRepository },
@@ -110,66 +111,6 @@ const ACTION = 'flex min-h-[92px] flex-col items-start justify-between rounded-[
         }
       </section>
 
-      <!-- Добавить -->
-      @if (store.editing() === 'ai') {
-        <section class="rounded-3xl bg-surface p-4" aria-labelledby="nu-ai">
-          <h2 id="nu-ai" class="mb-3 text-[15px] font-extrabold">{{ 'mealAi.title' | t }}</h2>
-          <app-meal-ai [initialMode]="store.aiMode()" (estimated)="store.onEstimated($event)" (dismiss)="store.edit(null)" />
-        </section>
-      } @else if (store.editing() === 'new') {
-        <section class="rounded-3xl bg-surface p-4" aria-labelledby="nu-new">
-          <h2 id="nu-new" class="mb-3 text-[15px] font-extrabold">{{ store.draft() ? ('mealAi.checkTitle' | t) : ('nutrition.newMeal' | t) }}</h2>
-          @if (store.aiInfo(); as info) {
-            <div class="mb-3 flex flex-col gap-1 rounded-[14px] bg-surface-2 px-3.5 py-2.5 text-[13px]">
-              <span class="font-bold">{{ info.confidence === 'low' ? ('mealAi.lowConfidence' | t) : ('mealAi.checkGrams' | t) }}</span>
-              @if (store.draft()?.note; as note) { <span class="text-muted">{{ note }}</span> }
-              @if (info.remaining !== null) {
-                <span class="text-muted">{{ (info.mode === 'photo' ? 'mealAi.photosLeft' : 'mealAi.textsLeft') | t: { n: info.remaining } }}</span>
-              }
-            </div>
-          }
-          <app-meal-form [date]="store.date()" [draft]="store.draft()" [pending]="store.saving()" [error]="store.formError()"
-                         (save)="store.save($event)" (dismiss)="store.edit(null)" />
-        </section>
-      } @else {
-        <section [attr.aria-label]="'common.add' | t" class="grid grid-cols-2 gap-2.5">
-          <button type="button" class="${ACTION} col-span-2 min-h-0 flex-row items-center gap-3 bg-accent text-on-accent" (click)="store.openAi('photo')">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="shrink-0"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
-            <span class="flex flex-1 flex-col"><span class="text-[15px] font-extrabold">{{ 'mealAi.cta' | t }}</span><span class="text-xs font-bold text-on-accent-muted">{{ 'mealAi.ctaHint' | t }}</span></span>
-          </button>
-          <button type="button" class="${ACTION} bg-surface text-ink" (click)="store.openAi('text')">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="text-accent-text"><path d="M5 6h14M5 11h14M5 16h9" /></svg>
-            <span class="flex flex-col"><span class="text-[15px] font-extrabold">{{ 'mealAi.textCta' | t }}</span><span class="text-xs font-semibold text-muted">{{ 'mealAi.textCtaHint' | t }}</span></span>
-          </button>
-          <button type="button" class="${ACTION} bg-surface text-ink" (click)="store.edit('new')">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="text-accent-text"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
-            <span class="flex flex-col"><span class="text-[15px] font-extrabold">{{ 'nutrition.manual' | t }}</span><span class="text-xs font-semibold text-muted">{{ 'nutrition.manualHint' | t }}</span></span>
-          </button>
-          <button type="button" class="${ACTION} col-span-2 min-h-0 flex-row items-center gap-3 bg-surface text-ink" [attr.aria-expanded]="store.recent() !== null" (click)="store.toggleRecent()">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="text-accent-text"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></svg>
-            <span class="flex flex-col"><span class="text-[15px] font-extrabold">{{ 'nutrition.repeat' | t }}</span><span class="text-xs font-semibold text-muted">{{ 'nutrition.repeatHint' | t }}</span></span>
-          </button>
-        </section>
-        @if (store.recent(); as recent) {
-          <section [attr.aria-label]="'nutrition.recent' | t" class="flex flex-col overflow-hidden rounded-[20px] bg-surface">
-            @for (m of recent; track m.id) {
-              <button type="button" class="flex min-h-14 items-center gap-3 border-b border-line px-4 text-left last:border-b-0 disabled:opacity-50"
-                      [disabled]="store.saving()" (click)="store.repeat(m)">
-                <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="truncate text-[15px] font-bold">{{ m.title }}</span>
-                  <span class="text-xs font-semibold text-muted">{{ 'nutrition.proteinShort' | t: { grams: int(m.totals.protein) } }}</span>
-                </span>
-                <span class="font-display text-sm font-medium">{{ int(m.totals.kcal) }}</span>
-                <span class="text-xl font-bold text-accent-text" aria-hidden="true">+</span>
-              </button>
-            } @empty {
-              <p class="p-4 text-sm text-muted">{{ 'nutrition.nothingToRepeat' | t }}</p>
-            }
-          </section>
-        }
-        @if (store.formError() && !store.editing()) { <p role="alert" class="text-sm text-red-600">{{ store.formError() }}</p> }
-      }
-
       <!-- Записи -->
       <section aria-labelledby="nu-list" class="flex flex-col gap-1">
         <h2 id="nu-list" class="${LABEL} mt-1 mb-0.5 px-1">{{ 'nutrition.entries' | t }}</h2>
@@ -192,13 +133,9 @@ const ACTION = 'flex min-h-[92px] flex-col items-start justify-between rounded-[
                     <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="store.askDelete(null)">{{ 'nutrition.no' | t }}</button>
                   </div>
                 </div>
-              } @else if (store.editing() === m.id) {
-                <div class="rounded-[20px] bg-surface p-4">
-                  <app-meal-form [date]="store.date()" [initial]="m" [pending]="store.saving()" [error]="store.formError()"
-                                 (save)="store.save($event)" (dismiss)="store.edit(null)" (remove)="store.askDelete(m.id)" />
-                </div>
               } @else {
-                <button type="button" class="flex min-h-[52px] items-center gap-3.5 border-b border-line px-1 text-left" (click)="store.edit(m.id)"
+                <button type="button" class="flex min-h-[52px] items-center gap-3.5 border-b border-line px-1 text-left transition-colors duration-700"
+                        [class.bg-soft]="store.justSavedId() === m.id" (click)="store.edit(m.id)"
                         [attr.aria-label]="'nutrition.entryAria' | t: { title: m.title, kcal: int(m.totals.kcal) }">
                   <span class="w-11 font-display text-xs font-medium text-muted">{{ time(m) }}</span>
                   <span class="flex min-w-0 flex-1 flex-col gap-px">
@@ -216,7 +153,99 @@ const ACTION = 'flex min-h-[92px] flex-col items-start justify-between rounded-[
           }
         }
       </section>
+      <!-- место под закреплённую кнопку -->
+      <div class="h-20" aria-hidden="true"></div>
     </div>
+
+    <!-- «Добавить еду»: прилипает к низу над нижним меню -->
+    @if (!store.sheet()) {
+      <div class="pointer-events-none fixed inset-x-0 bottom-[calc(72px+max(env(safe-area-inset-bottom),var(--tg-safe-area-inset-bottom,0px)))] z-20 px-5 pb-3 lg:bottom-0 lg:left-60 lg:pb-6">
+        <button type="button" aria-haspopup="dialog" (click)="store.openMenu()"
+                class="add-fab pointer-events-auto mx-auto flex h-14 w-full max-w-xl items-center justify-center gap-2.5 rounded-full bg-accent text-base font-extrabold text-on-accent shadow-[0_10px_30px_-8px] shadow-accent/60 active:scale-[0.98]">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          {{ 'mealSheet.add' | t }}
+        </button>
+      </div>
+    }
+
+    @if (store.sheet(); as step) {
+      <ui-sheet [title]="sheetTitle(step)" [subtitle]="sheetSubtitle()" [backable]="step !== 'menu' && !store.editingId()"
+                (closed)="store.closeSheet()" (back)="store.backToMenu()">
+        @switch (step) {
+          @case ('menu') {
+            <!-- главное — фото: один тап → камера или галерея, дальше сразу превью -->
+            <label class="relative flex min-h-[128px] cursor-pointer items-center gap-4 overflow-hidden rounded-[24px] bg-accent p-5 text-on-accent focus-within:ring-4 focus-within:ring-accent/30">
+              <input type="file" accept="image/*" class="sr-only" (change)="pickPhoto($any($event.target))" />
+              <span class="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-on-accent/15">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+              </span>
+              <span class="flex min-w-0 flex-col gap-1 pr-6">
+                <span class="font-display text-[17px] font-bold leading-tight">{{ 'mealSheet.photo' | t }}</span>
+                <span class="text-sm font-semibold text-on-accent-muted">{{ 'mealSheet.photoHint' | t }}</span>
+              </span>
+              <span class="absolute top-3 right-3 rounded-full bg-on-accent/15 px-2 py-0.5 text-[10px] font-extrabold tracking-wide">AI</span>
+            </label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" class="${TILE}" (click)="store.openAi('text')">
+                <span class="${TILE_ICON}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 6h14M5 11h14M5 16h9" /></svg></span>
+                <span class="text-sm font-extrabold">{{ 'mealSheet.text' | t }}</span>
+                <span class="text-[11px] font-semibold leading-tight text-muted">{{ 'mealSheet.textHint' | t }}</span>
+              </button>
+              <button type="button" class="${TILE}" (click)="store.openManual()">
+                <span class="${TILE_ICON}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg></span>
+                <span class="text-sm font-extrabold">{{ 'mealSheet.manual' | t }}</span>
+                <span class="text-[11px] font-semibold leading-tight text-muted">{{ 'mealSheet.manualHint' | t }}</span>
+              </button>
+              <button type="button" class="${TILE}" (click)="store.openRecent()">
+                <span class="${TILE_ICON}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></svg></span>
+                <span class="text-sm font-extrabold">{{ 'mealSheet.repeat' | t }}</span>
+                <span class="text-[11px] font-semibold leading-tight text-muted">{{ 'mealSheet.repeatHint' | t }}</span>
+              </button>
+            </div>
+          }
+          @case ('ai') {
+            <app-meal-ai [initialMode]="store.aiMode()" [initialFile]="store.aiFile()" (estimated)="store.onEstimated($event)" />
+          }
+          @case ('form') {
+            @if (store.aiInfo(); as info) {
+              <div class="flex flex-col gap-1 rounded-[16px] px-3.5 py-3 text-[13px]" [class]="info.confidence === 'low' ? 'bg-warm-soft' : 'bg-soft'">
+                <span class="font-bold" [class]="info.confidence === 'low' ? 'text-warm' : 'text-accent-text'">
+                  {{ info.confidence === 'low' ? ('mealAi.lowConfidence' | t) : ('mealAi.checkGrams' | t) }}
+                </span>
+                @if (store.draft()?.note; as note) { <span class="text-ink">{{ note }}</span> }
+                @if (info.remaining !== null) {
+                  <span class="text-muted">{{ (info.mode === 'photo' ? 'mealAi.photosLeft' : 'mealAi.textsLeft') | t: { n: info.remaining } }}</span>
+                }
+              </div>
+            }
+            <app-meal-form [date]="store.date()" [initial]="store.editingMeal()" [draft]="store.draft()" [pending]="store.saving()" [error]="store.formError()"
+                           (save)="store.save($event)" (dismiss)="store.closeSheet()" (remove)="store.askDelete(store.editingId())" />
+          }
+          @case ('recent') {
+            @if (store.recent(); as recent) {
+              <div class="flex flex-col overflow-hidden rounded-[20px] bg-surface">
+                @for (m of recent; track m.id) {
+                  <button type="button" class="flex min-h-14 items-center gap-3 border-b border-line px-4 text-left last:border-b-0 disabled:opacity-50"
+                          [disabled]="store.saving()" (click)="store.repeat(m)">
+                    <span class="flex min-w-0 flex-1 flex-col">
+                      <span class="truncate text-[15px] font-bold">{{ m.title }}</span>
+                      <span class="text-xs font-semibold text-muted">{{ 'nutrition.proteinShort' | t: { grams: int(m.totals.protein) } }}</span>
+                    </span>
+                    <span class="font-display text-sm font-medium">{{ int(m.totals.kcal) }}</span>
+                    <span class="flex size-8 items-center justify-center rounded-full bg-soft text-lg font-bold text-accent-text" aria-hidden="true">+</span>
+                  </button>
+                } @empty {
+                  <p class="p-4 text-sm text-muted">{{ 'nutrition.nothingToRepeat' | t }}</p>
+                }
+              </div>
+            } @else if (!store.formError()) {
+              <div class="h-40 animate-pulse rounded-[20px] bg-surface" [attr.aria-label]="'common.loading' | t"></div>
+            }
+            @if (store.formError(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+          }
+        }
+      </ui-sheet>
+    }
   `,
 })
 export class NutritionPage {
@@ -253,6 +282,28 @@ export class NutritionPage {
     if (p.left === null) return '';
     return p.left > 0 ? t('nutrition.proteinLeft', { grams: formatInt(Math.ceil(p.left)) }) : t('nutrition.proteinDone');
   });
+
+  protected sheetTitle(step: MealSheet): string {
+    switch (step) {
+      case 'menu': return t('mealSheet.title');
+      case 'ai': return t('mealSheet.aiTitle');
+      case 'recent': return t('nutrition.recent');
+      case 'form':
+        if (this.store.editingId()) return t('mealSheet.editTitle');
+        return this.store.draft() ? t('mealAi.checkTitle') : t('nutrition.newMeal');
+    }
+  }
+
+  protected sheetSubtitle(): string {
+    return this.store.isToday() ? t('nutrition.today') : this.dateLabel(this.store.date());
+  }
+
+  /** Фото выбрано прямо в меню — к шагу ИИ с готовым превью */
+  protected pickPhoto(el: HTMLInputElement): void {
+    const file = el.files?.[0] ?? null;
+    el.value = '';
+    if (file) this.store.openAi('photo', file);
+  }
 
   protected dateLabel(d: string): string {
     return formatDateLabel(d);

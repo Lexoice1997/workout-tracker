@@ -162,7 +162,6 @@ export const health: Translation<typeof source> = {
     summaryEmpty: '{name}: maqset e1RM {target} kg; jazıwlar joq',
   },
   mealAi: {
-    title: 'Súwret yamasa tekst boyınsha esaplaw',
     how: 'Qalay qosıw',
     photo: 'Súwret',
     text: 'Tekst',
@@ -198,10 +197,6 @@ export const health: Translation<typeof source> = {
       one: 'Búgin jáne {n} táriyp qaldı',
       other: 'Búgin jáne {n} táriyp qaldı',
     },
-    cta: 'Tarelka súwreti',
-    ctaHint: 'Jasalma intellekt kaloriya hám BJU esaplaydı',
-    textCta: 'Tekst penen',
-    textCtaHint: '«200 g palaw, shay»',
   },
   report: {
     title: 'Hápte juwmaǵı',
@@ -228,5 +223,19 @@ export const health: Translation<typeof source> = {
     timeout: 'Esabat ádettegiden uzaǵıraq jazılmaqta — betti birazdan soń ashıń.',
     offline: 'Internet joq — esabat baylanıs payda bolǵanda dúziledi.',
     failed: 'Esabattı dúzip bolmadı — keyinirek urınıp kóriń.',
+  },
+  mealSheet: {
+    aiTitle: 'JI menen esaplaw',
+    add: 'Awqat qosıw',
+    title: 'Awqat qosıw',
+    photo: 'Súwretke alıw',
+    photoHint: 'Jasalma intellekt tarelka súwreti boyınsha kaloriya hám BJU esaplaydı',
+    text: 'Tekst',
+    textHint: '«palaw 300 g, shay»',
+    manual: 'Qolda',
+    manualHint: 'ónim hám gramm',
+    repeat: 'Qaytalaw',
+    repeatHint: 'jaqındaǵılardan',
+    editTitle: 'Awqat',
   },
 };

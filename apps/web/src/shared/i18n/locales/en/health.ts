@@ -162,7 +162,6 @@ export const health: Translation<typeof source> = {
     summaryEmpty: '{name}: goal e1RM {target} kg; no entries',
   },
   mealAi: {
-    title: 'Count from a photo or text',
     how: 'How to add',
     photo: 'Photo',
     text: 'Text',
@@ -198,10 +197,6 @@ export const health: Translation<typeof source> = {
       one: '{n} description left today',
       other: '{n} descriptions left today',
     },
-    cta: 'Plate photo',
-    ctaHint: 'AI counts calories and macros',
-    textCta: 'Text',
-    textCtaHint: '“200 g plov, tea”',
   },
   report: {
     title: 'Weekly report',
@@ -228,5 +223,19 @@ export const health: Translation<typeof source> = {
     timeout: 'The report is taking longer than usual — check back in a bit.',
     offline: 'No connection — the report will be made once you’re online.',
     failed: 'Couldn’t make the report — try again later.',
+  },
+  mealSheet: {
+    aiTitle: 'Count with AI',
+    add: 'Add food',
+    title: 'Add food',
+    photo: 'Take a photo',
+    photoHint: 'AI counts calories and macros from your plate',
+    text: 'Text',
+    textHint: '“plov 300 g, tea”',
+    manual: 'Manual',
+    manualHint: 'items and grams',
+    repeat: 'Repeat',
+    repeatHint: 'from recent',
+    editTitle: 'Meal',
   },
 };
