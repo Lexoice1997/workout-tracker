@@ -1,6 +1,6 @@
 // apps/web/src/pages/workout/ui/workout.page.ts — тренировка одной страницей: все упражнения с таблицами подходов, таймер отдыха
 import {
-  ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, type OnInit, signal, untracked, viewChild,
+  ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, type OnInit, signal, untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { setWeights, workoutReview, type Exercise, type Workout, type WorkoutReview } from '@tracker/domain';
@@ -12,6 +12,7 @@ import { FinishPanel } from '@web/features/finish-workout';
 import { LOCALE, t, TPipe } from '@web/shared/i18n';
 import { formatKg, formatRest } from '@web/shared/lib/format';
 import { telegramWebApp } from '@web/shared/lib/telegram';
+import { UiSheet } from '@web/shared/ui';
 import { RestTimer } from '../model/rest-timer';
 import { ExerciseLog, type ExerciseStats } from './exercise-log';
 import { WorkoutReviewView } from './workout-review';
@@ -30,7 +31,7 @@ type Sheet = 'add' | 'finish' | 'rest' | 'review';
 
 @Component({
   selector: 'app-workout-page',
-  imports: [ExerciseLog, ExercisePicker, FinishPanel, RouterLink, TPipe, WorkoutReviewView],
+  imports: [ExerciseLog, ExercisePicker, FinishPanel, RouterLink, TPipe, UiSheet, WorkoutReviewView],
   providers: [
     DayPlanStore,
     RestTimer,
@@ -38,7 +39,6 @@ type Sheet = 'add' | 'finish' | 'rest' | 'review';
     { provide: ProgramRepository, useClass: SupabaseProgramRepository }, // своё упражнение — в каталог
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.escape)': 'closeSheet()' },
   template: `
     <main class="mx-auto flex min-h-dvh max-w-md flex-col gap-3 px-4 pb-[max(24px,env(safe-area-inset-bottom))]">
       @switch (store.dayStatus()) {
@@ -116,21 +116,8 @@ type Sheet = 'add' | 'finish' | 'rest' | 'review';
           }
 
           @if (sheet(); as kind) {
-            <!-- шторка: закрывается по фону, крестику и Esc -->
-            <div class="fixed inset-0 z-50 flex flex-col justify-end">
-              <button type="button" class="absolute inset-0 bg-scrim" [attr.aria-label]="'common.close' | t" tabindex="-1" (click)="closeSheet()"></button>
-              <section role="dialog" aria-modal="true" aria-labelledby="sheet-title"
-                       class="relative mx-auto flex max-h-[88dvh] w-full max-w-md flex-col gap-3.5 overflow-y-auto rounded-t-[28px] bg-bg px-5 pt-2.5 pb-[max(24px,env(safe-area-inset-bottom))]">
-                <span class="h-[5px] w-10 self-center rounded-full bg-track" aria-hidden="true"></span>
-                <div class="flex items-center justify-between gap-3">
-                  <div class="flex min-w-0 flex-col">
-                    <h2 id="sheet-title" class="truncate font-display text-xl font-bold">{{ sheetTitle(kind) }}</h2>
-                    <span class="truncate text-sm font-semibold text-muted">{{ sheetSubtitle(kind) }}</span>
-                  </div>
-                  <button #sheetClose type="button" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink" [attr.aria-label]="'common.close' | t" (click)="closeSheet()">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-                  </button>
-                </div>
+            <!-- общая шторка: фон, крестик, Esc, фокус и блокировка прокрутки — внутри ui-sheet -->
+            <ui-sheet [title]="sheetTitle(kind)" [subtitle]="sheetSubtitle(kind)" (closed)="closeSheet()">
                 @switch (kind) {
                   @case ('add') {
                     <app-exercise-picker [catalog]="store.catalog()" [taken]="taken()" [pending]="adding()" [error]="addError()"
@@ -188,8 +175,7 @@ type Sheet = 'add' | 'finish' | 'rest' | 'review';
                     }
                   }
                 }
-              </section>
-            </div>
+            </ui-sheet>
           }
         }
       }
@@ -208,9 +194,6 @@ export class WorkoutPage implements OnInit {
   readonly day = input<string>();
   readonly date = input<string>();
 
-  private readonly sheetClose = viewChild<ElementRef<HTMLButtonElement>>('sheetClose');
-  /** Кнопка, которая открыла шторку: после закрытия фокус возвращается на неё */
-  private sheetOpener: HTMLElement | null = null;
 
   protected readonly inTelegram = telegramWebApp() !== null; // там системная «Назад»
   protected readonly kg = formatKg;
@@ -280,15 +263,6 @@ export class WorkoutPage implements OnInit {
         if (next) setTimeout(() => document.getElementById(`ex-${next.slot.id}`)?.scrollIntoView({ block: 'start' }));
       });
     });
-
-    // шторка открылась — фокус на «Закрыть»; закрылась — обратно на кнопку, которая её открыла
-    let wasOpen = false;
-    effect(() => {
-      const open = this.sheet() !== null;
-      if (open) this.sheetClose()?.nativeElement.focus();
-      else if (wasOpen) this.sheetOpener?.focus();
-      wasOpen = open;
-    });
   }
 
   ngOnInit(): void {
@@ -333,7 +307,6 @@ export class WorkoutPage implements OnInit {
   }
 
   private openSheet(kind: Sheet): void {
-    if (this.sheet() === null) this.sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.sheet.set(kind);
   }
 
@@ -394,7 +367,6 @@ export class WorkoutPage implements OnInit {
     this.addError.set(null);
     try {
       const id = await this.store.addExtra(await resolve());
-      this.sheetOpener = null; // фокус не возвращаем: прокрутим к новому упражнению
       this.closeSheet();
       setTimeout(() => document.getElementById(`ex-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     } catch (e) {
