@@ -1,1 +1,1 @@
-export { SessionStore, type SignUpResult, type TelegramAuthResult } from './model/session.store';
+export { SessionStore, type SignUpResult } from './model/session.store';

@@ -77,7 +77,14 @@ export function hapticSelection(): void {
   telegramWebApp()?.HapticFeedback.selectionChanged();
 }
 
-/** Подход записан / отдых кончился — заметная вибрация; в браузере — navigator.vibrate, где есть */
+/** Отдых кончился — длинная вибрация, чтобы почувствовать телефон в кармане */
+export function hapticNotification(): void {
+  const app = telegramWebApp();
+  if (app) app.HapticFeedback.notificationOccurred('warning');
+  else navigator.vibrate?.([200, 100, 200]);
+}
+
+/** Подход записан — заметная вибрация; в браузере — navigator.vibrate, где есть */
 export function hapticSuccess(): void {
   const app = telegramWebApp();
   if (app) app.HapticFeedback.notificationOccurred('success');

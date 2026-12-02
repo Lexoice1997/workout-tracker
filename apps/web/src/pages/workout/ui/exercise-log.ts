@@ -1,8 +1,9 @@
 // apps/web/src/pages/workout/ui/exercise-log.ts — карточка упражнения: таблица подходов, у каждого свой вес и повторы
-import { ChangeDetectionStrategy, Component, computed, inject, input, type OnInit, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, type OnInit, output, signal } from '@angular/core';
 import { bestE1rm, decide, nextPlan, setWeights, type SetLog, type Workout } from '@tracker/domain';
 import { WorkoutRepository, type ExerciseCardVm } from '@web/entities/workout';
-import { formatKg } from '@web/shared/lib/format';
+import { t, TPipe } from '@web/shared/i18n';
+import { formatKg, formatRest } from '@web/shared/lib/format';
 import { hapticSelection, hapticSuccess } from '@web/shared/lib/telegram';
 import { uuid } from '@web/shared/lib/uuid';
 import { parseDecimal } from '@web/shared/ui';
@@ -27,6 +28,13 @@ interface RowState {
   readonly done: boolean;
 }
 
+/** Для плашек в шапке: подходы и поднятый вес по отмеченным */
+export interface ExerciseStats {
+  readonly done: number;
+  readonly total: number;
+  readonly volume: number;
+}
+
 interface RowView extends RowState {
   readonly prev: string;
   readonly weightHint: number | null;
@@ -35,6 +43,7 @@ interface RowView extends RowState {
 
 @Component({
   selector: 'app-exercise-log',
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block scroll-mt-24' },
   template: `
@@ -45,20 +54,25 @@ interface RowView extends RowState {
           <h2 [id]="'ex-title-' + c.slot.id" class="font-display text-[17px] font-bold leading-tight">{{ c.slot.name }}</h2>
           <div class="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-muted">
             <span>{{ planText() }}</span>
-            @if (c.slot.isMain) { <span class="${CHIP} bg-soft text-accent-text">главное</span> }
-            @if (c.plan.isDeload && !bodyweight()) { <span class="${CHIP} bg-warm-soft text-warm">вес −10%</span> }
-            @if (c.extra) { <span class="${CHIP} bg-surface-2 text-muted">вне программы</span> }
+            @if (c.slot.isMain) { <span class="${CHIP} bg-soft text-accent-text">{{ 'log.main' | t }}</span> }
+            @if (c.plan.isDeload && !bodyweight()) { <span class="${CHIP} bg-warm-soft text-warm">{{ 'log.deloadChip' | t }}</span> }
+            @if (c.extra) { <span class="${CHIP} bg-surface-2 text-muted">{{ 'log.extra' | t }}</span> }
           </div>
+          <button type="button" class="flex h-8 items-center gap-1.5 self-start rounded-full bg-surface-2 px-2.5 text-xs font-extrabold"
+                  [class]="restSec() > 0 ? 'text-ink' : 'text-muted'" aria-haspopup="dialog" (click)="restClick.emit()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6" /></svg>
+            {{ restSec() > 0 ? ('log.rest' | t: { time: rest(restSec()) }) : ('log.restOff' | t) }}
+          </button>
         </div>
         @if (complete()) {
-          <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent" role="img" aria-label="Упражнение записано">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent" role="img" [attr.aria-label]="'log.done' | t">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
           </span>
         } @else {
           <span class="shrink-0 pt-0.5 text-sm font-extrabold" [class]="doneCount() > 0 ? 'text-accent-text' : 'text-muted'">{{ doneCount() }} / {{ rows().length }}</span>
         }
         @if (canDiscard()) {
-          <button type="button" class="-mr-1 -mt-1 flex size-10 shrink-0 items-center justify-center rounded-full text-muted" aria-label="Убрать упражнение" (click)="discard.emit()">
+          <button type="button" class="-mr-1 -mt-1 flex size-10 shrink-0 items-center justify-center rounded-full text-muted" [attr.aria-label]="'log.remove' | t" (click)="discard.emit()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         }
@@ -66,7 +80,7 @@ interface RowView extends RowState {
 
       <div class="flex flex-col gap-1">
         <div class="${COLS} h-6 px-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted" aria-hidden="true">
-          <span class="text-center">№</span><span class="text-center">Прошлый</span><span class="text-center">Кг</span><span class="text-center">Повт</span><span></span>
+          <span class="text-center">{{ 'log.colNo' | t }}</span><span class="text-center">{{ 'log.colPrev' | t }}</span><span class="text-center">{{ 'log.colKg' | t }}</span><span class="text-center">{{ 'log.colReps' | t }}</span><span></span>
         </div>
         @for (r of view(); track $index; let i = $index) {
           <div class="${COLS} rounded-[14px] px-1 py-1" [class]="r.done ? 'bg-soft' : ''">
@@ -74,18 +88,18 @@ interface RowView extends RowState {
                   [class]="r.done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted'">{{ i + 1 }}</span>
             <span class="truncate text-center text-[13px] font-semibold text-muted">{{ r.prev }}</span>
             @if (bodyweight()) {
-              <span class="text-center text-[13px] font-bold text-muted">свой</span>
+              <span class="text-center text-[13px] font-bold text-muted">{{ 'log.bodyweightShort' | t }}</span>
             } @else {
               <input type="text" inputmode="decimal" autocomplete="off" class="${INPUT}" [class]="r.done ? 'bg-transparent' : 'bg-surface-2'"
-                     [attr.aria-label]="'Вес, подход ' + (i + 1)" [value]="r.weight" [placeholder]="r.weightHint === null ? 'кг' : kg(r.weightHint)"
+                     [attr.aria-label]="'log.weightAria' | t: { n: i + 1 }" [value]="r.weight" [placeholder]="r.weightHint === null ? ('common.kg' | t) : kg(r.weightHint)"
                      (input)="setField(i, 'weight', $any($event.target).value)" (change)="commit(i)" />
             }
             <input type="text" inputmode="numeric" autocomplete="off" class="${INPUT}" [class]="r.done ? 'bg-transparent' : 'bg-surface-2'"
-                   [attr.aria-label]="'Повторы, подход ' + (i + 1)" [value]="r.reps" [placeholder]="'' + r.repsHint"
+                   [attr.aria-label]="'log.repsAria' | t: { n: i + 1 }" [value]="r.reps" [placeholder]="'' + r.repsHint"
                    (input)="setField(i, 'reps', $any($event.target).value)" (change)="commit(i)" />
             <button type="button" class="flex size-11 items-center justify-center justify-self-center rounded-[12px] disabled:opacity-50"
                     [class]="r.done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted'" [attr.aria-pressed]="r.done"
-                    [attr.aria-label]="(r.done ? 'Снять отметку, подход ' : 'Записать подход ') + (i + 1)" (click)="toggle(i)">
+                    [attr.aria-label]="(r.done ? 'log.uncheckAria' : 'log.checkAria') | t: { n: i + 1 }" (click)="toggle(i)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
             </button>
           </div>
@@ -94,16 +108,16 @@ interface RowView extends RowState {
 
       <div class="flex gap-2">
         @if (canDropRow()) {
-          <button type="button" class="h-10 flex-1 rounded-[12px] bg-surface-2 text-sm font-extrabold text-muted" (click)="dropRow()">− Подход</button>
+          <button type="button" class="h-10 flex-1 rounded-[12px] bg-surface-2 text-sm font-extrabold text-muted" (click)="dropRow()">{{ 'log.dropSet' | t }}</button>
         }
         <button type="button" class="h-10 flex-[2] rounded-[12px] bg-surface-2 text-sm font-extrabold text-ink disabled:opacity-40"
-                [disabled]="rows().length >= maxSets" (click)="addRow()">+ Подход</button>
+                [disabled]="rows().length >= maxSets" (click)="addRow()">{{ 'log.addSet' | t }}</button>
       </div>
 
       @if (error(); as e) { <p role="alert" class="px-1 text-sm font-semibold text-red-600">{{ e }}</p> }
       @if (record(); as rec) {
         <p role="status" class="rounded-[14px] bg-good-bg px-3 py-2 text-sm font-bold text-good-text">
-          Рекорд: {{ kg(round1(rec.e1rm)) }} кг расчётного максимума, на {{ kg(roundHalf(rec.delta)) }} кг больше прежнего
+          {{ 'log.record' | t: { e1rm: kg(round1(rec.e1rm)), delta: kg(roundHalf(rec.delta)) } }}
         </p>
       } @else if (advice(); as a) {
         <p class="px-1 text-[13px] font-semibold text-muted">{{ a }}</p>
@@ -116,6 +130,8 @@ export class ExerciseLog implements OnInit {
 
   readonly card = input.required<ExerciseCardVm>();
   readonly workout = input.required<Workout>();
+  /** Отдых после подхода у этого упражнения, секунды (уже с учётом настроек); 0 — выключен */
+  readonly restSec = input(0);
 
   /** Лог сохранён (создан или перезаписан) */
   readonly saved = output<SetLog>();
@@ -123,8 +139,15 @@ export class ExerciseLog implements OnInit {
   readonly removed = output<string>();
   /** Убрать добавленное упражнение, по которому ничего не записано */
   readonly discard = output<void>();
+  /** Подход отмечен — пора запускать отдых */
+  readonly setDone = output<void>();
+  /** Нажали чип «Отдых» — шторка таймера для этого упражнения */
+  readonly restClick = output<void>();
+  /** Подходы и поднятый вес — для шапки, вживую, ещё до сохранения */
+  readonly statsChange = output<ExerciseStats>();
 
   protected readonly kg = formatKg;
+  protected readonly rest = formatRest;
   protected readonly maxSets = MAX_SETS;
   protected readonly round1 = (n: number) => Math.round(n * 10) / 10;
   protected readonly roundHalf = (n: number) => Math.max(0.5, Math.round(n * 2) / 2);
@@ -149,7 +172,9 @@ export class ExerciseLog implements OnInit {
   /** «4 × 5–6 · 85 кг» */
   protected readonly planText = computed(() => {
     const { slot, plan } = this.card();
-    const w = this.bodyweight() ? ' · свой вес' : plan.weightKg === null ? '' : ` · ${formatKg(plan.weightKg)} кг`;
+    const w = this.bodyweight()
+      ? ` · ${t('log.bodyweight')}`
+      : plan.weightKg === null ? '' : ` · ${formatKg(plan.weightKg)} ${t('common.kg')}`;
     return `${plan.sets} × ${range(slot.repMin, slot.repMax)}${w}`;
   });
 
@@ -176,19 +201,33 @@ export class ExerciseLog implements OnInit {
   /** Что делать в следующий раз — та же прогрессия, что считает план */
   protected readonly advice = computed(() => {
     if (!this.complete()) return null;
-    if (this.workout().isDeload) return 'Разгрузка — прогрессию не двигаем.';
+    if (this.workout().isDeload) return t('log.adviceDeload');
     const log = this.draftLog();
     if (!log) return null;
     const { slot } = this.card();
     switch (decide(slot, log)) {
       case 'add': {
         const next = nextPlan(slot, log, false).weightKg;
-        return next === null ? null : `В следующий раз: ${formatKg(next)} кг.`;
+        return next === null ? null : t('log.adviceAdd', { kg: formatKg(next) });
       }
-      case 'add-reps': return 'В следующий раз — добавь по повтору.';
-      default: return `В следующий раз тот же вес — добей ${slot.repMax} во всех подходах.`;
+      case 'add-reps': return t('log.adviceAddReps');
+      default: return t('log.adviceHold', { reps: slot.repMax });
     }
   });
+
+  constructor() {
+    effect(() => {
+      const rows = this.rows();
+      let volume = 0;
+      let done = 0;
+      for (const r of rows) {
+        if (!r.done) continue;
+        done++;
+        volume += (this.bodyweight() ? 0 : (parseWeight(r.weight) ?? 0)) * (parseReps(r.reps) ?? 0);
+      }
+      this.statsChange.emit({ done, total: rows.length, volume });
+    });
+  }
 
   ngOnInit(): void {
     const c = this.card();
@@ -224,12 +263,13 @@ export class ExerciseLog implements OnInit {
     } else {
       const weight = this.bodyweight() ? 0 : (parseWeight(v.weight) ?? v.weightHint);
       if (weight === null) {
-        this.error.set(`Укажи вес в подходе ${i + 1}`);
+        this.error.set(t('log.weightRequired', { n: i + 1 }));
         return;
       }
       hapticSuccess();
       // пустые поля фиксируем подсказкой: что видел человек, то и записали
       this.patchRow(i, { weight: this.bodyweight() ? '' : formatKg(weight), reps: String(parseReps(v.reps) ?? v.repsHint), done: true });
+      this.setDone.emit();
     }
     this.persist();
   }
@@ -288,7 +328,7 @@ export class ExerciseLog implements OnInit {
       this.saved.emit(saved);
       if (this.complete() && this.card().slot.isMain) void this.evaluate(saved);
     } catch (e) {
-      this.error.set(`Не сохранилось: ${message(e)}`);
+      this.error.set(t('common.notSaved', { error: message(e) }));
     }
   }
 

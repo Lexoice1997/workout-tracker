@@ -69,6 +69,17 @@ export class WorkoutOutbox {
   }
 
   /** Повторить после ошибки сервера (кнопка в индикаторе) */
+  /** Выход и удаление аккаунта: чужие подходы не должны досылаться под следующим входом */
+  async clear(): Promise<void> {
+    try {
+      await outboxDb.outbox.clear();
+    } catch {
+      /* IndexedDB недоступна — и очереди не было */
+    }
+    this.pending.set(0);
+    this.lastError.set(null);
+  }
+
   retry(): void {
     this.lastError.set(null);
     void this.flush();

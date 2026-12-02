@@ -3,6 +3,8 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector,
   input, model, signal, viewChild,
 } from '@angular/core';
+import { LOCALE, t, TPipe } from '../../i18n';
+import { weekdayShort } from '../../lib/format';
 import { todayLocal } from '../../lib/local-date';
 import {
   addDays, addMonths, clampIso, firstOfMonth, isIso, lastOfMonth, monthWeeks, shiftMonth, ymOf,
@@ -14,13 +16,13 @@ export interface DatePreset {
   readonly value: Iso;
 }
 
-const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] as const;
-const MONTH_TITLE = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const LABEL = new Intl.DateTimeFormat('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
-const LABEL_YEAR = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const FULL = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7].map(weekdayShort);
+const MONTH_TITLE = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const LABEL = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const LABEL_YEAR = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const FULL = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const utc = (iso: Iso) => new Date(`${iso}T00:00:00Z`);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const cap = (s: string) => s.charAt(0).toLocaleUpperCase(LOCALE) + s.slice(1);
 
 const NAV_BTN =
   'flex size-10 items-center justify-center rounded-xl text-stone-700 hover:bg-stone-100 ' +
@@ -33,6 +35,7 @@ const NAV_BTN =
  */
 @Component({
   selector: 'ui-date-picker',
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative inline-block',
@@ -40,7 +43,7 @@ const NAV_BTN =
   },
   template: `
     <button #trigger type="button" [id]="inputId()" [disabled]="disabled()"
-            aria-haspopup="dialog" [attr.aria-expanded]="open()" [attr.aria-label]="label() + ': ' + (value() ? full(value()) : 'не выбрана')"
+            aria-haspopup="dialog" [attr.aria-expanded]="open()" [attr.aria-label]="label() + ': ' + (value() ? full(value()) : ('ui.notSelected' | t))"
             class="flex h-11 items-center gap-2 rounded-xl border border-stone-300 bg-white pr-3 pl-3.5 text-base font-medium
                    text-stone-900 outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30
                    disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-500 aria-expanded:border-accent"
@@ -53,7 +56,7 @@ const NAV_BTN =
     </button>
 
     @if (open()) {
-      <div role="dialog" [attr.aria-label]="'Выбор даты: ' + label()" (keydown.escape)="close(true)"
+      <div role="dialog" [attr.aria-label]="'ui.pickDate' | t: { label: label() }" (keydown.escape)="close(true)"
            class="absolute top-full right-0 z-30 mt-2 flex w-[19.5rem] max-w-[calc(100vw-2rem)] flex-col gap-2
                   rounded-2xl border border-stone-200 bg-white p-3 shadow-xl shadow-stone-900/10">
         @if (chips().length) {
@@ -67,11 +70,11 @@ const NAV_BTN =
         }
 
         <div class="flex items-center justify-between">
-          <button type="button" class="${NAV_BTN}" aria-label="Предыдущий месяц" [disabled]="!canPrev()" (click)="move(-1)">
+          <button type="button" class="${NAV_BTN}" [attr.aria-label]="'ui.prevMonth' | t" [disabled]="!canPrev()" (click)="move(-1)">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
           </button>
           <span class="text-[15px] font-semibold" aria-live="polite">{{ title() }}</span>
-          <button type="button" class="${NAV_BTN}" aria-label="Следующий месяц" [disabled]="!canNext()" (click)="move(1)">
+          <button type="button" class="${NAV_BTN}" [attr.aria-label]="'ui.nextMonth' | t" [disabled]="!canNext()" (click)="move(1)">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
         </div>
@@ -111,7 +114,7 @@ export class UiDatePicker {
   readonly label = input.required<string>();                // для скринридера
   readonly inputId = input<string | null>(null);            // для <label for="…">
   readonly disabled = input(false);
-  readonly placeholder = input('Выбрать дату');
+  readonly placeholder = input(t('ui.datePlaceholder')); // компонент создаётся после загрузки словаря
   /** null — «Сегодня» и «Вчера»; [] — без чипов. Чипы вне min/max скрываются. */
   readonly presets = input<readonly DatePreset[] | null>(null);
 
@@ -133,8 +136,8 @@ export class UiDatePicker {
 
   protected readonly chips = computed<readonly DatePreset[]>(() => {
     const list = this.presets() ?? [
-      { label: 'Сегодня', value: this.today },
-      { label: 'Вчера', value: addDays(this.today, -1) },
+      { label: t('ui.today'), value: this.today },
+      { label: t('ui.yesterday'), value: addDays(this.today, -1) },
     ];
     return list.filter((p) => !this.isOff(p.value));
   });

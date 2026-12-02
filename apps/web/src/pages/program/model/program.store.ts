@@ -6,6 +6,7 @@ import {
   type CatalogExercise, type CyclePatch, type DayPatch, type ProgramDayWithSlots, type ProgramSlot, type ProgramTemplate, type ProgramTree,
   type SlotPatch,
 } from '@web/entities/program';
+import { LOCALE, t } from '@web/shared/i18n';
 
 interface ProgramState {
   readonly program: ProgramTree | null;
@@ -56,7 +57,7 @@ export const ProgramStore = signalStore(
     async function resolveExercise(patch: SlotPatch): Promise<SlotPatch> {
       if (!patch.newExercise) return patch;
       const created = await repo.createExercise(patch.newExercise);
-      patchState(store, { catalog: [...store.catalog(), created].sort((a, b) => a.name.localeCompare(b.name, 'ru')) });
+      patchState(store, { catalog: [...store.catalog(), created].sort((a, b) => a.name.localeCompare(b.name, LOCALE)) });
       return { ...patch, exerciseId: created.id, newExercise: null };
     }
 
@@ -79,7 +80,7 @@ export const ProgramStore = signalStore(
         if (store.saving()) return;
         patchState(store, { saving: true, formError: null });
         try {
-          await repo.create('Моя программа', cycleStart);
+          await repo.create(t('program.defaultTitle'), cycleStart);
           patchState(store, { saving: false });
           await load();
           patchState(store, { editing: 'day:new' });

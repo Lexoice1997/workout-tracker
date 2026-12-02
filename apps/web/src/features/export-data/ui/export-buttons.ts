@@ -1,5 +1,6 @@
 // apps/web/src/features/export-data/ui/export-buttons.ts — скачать всё в JSON (бэкап) или CSV (таблица)
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { t, TPipe } from '@web/shared/i18n';
 import { todayLocal } from '@web/shared/lib/local-date';
 import { UiButton } from '@web/shared/ui';
 import { ExportSource } from '../api/export-source';
@@ -7,16 +8,16 @@ import { exportFileName, toCsv } from '../model/export';
 
 @Component({
   selector: 'app-export-buttons',
-  imports: [UiButton],
+  imports: [UiButton, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-3">
       <div class="flex flex-wrap gap-2">
         <button uiButton="secondary" size="md" type="button" class="flex-1" [disabled]="busy() !== null" (click)="run('json')">
-          {{ busy() === 'json' ? 'Собираю…' : 'Бэкап JSON' }}
+          {{ (busy() === 'json' ? 'exportData.collecting' : 'exportData.json') | t }}
         </button>
         <button uiButton="secondary" size="md" type="button" class="flex-1" [disabled]="busy() !== null" (click)="run('csv')">
-          {{ busy() === 'csv' ? 'Собираю…' : 'Таблица CSV' }}
+          {{ (busy() === 'csv' ? 'exportData.collecting' : 'exportData.csv') | t }}
         </button>
       </div>
       @if (done()) { <p class="text-[13px] text-green-700" role="status">{{ done() }}</p> }
@@ -41,7 +42,7 @@ export class ExportButtons {
       const type = kind === 'json' ? 'application/json' : 'text/csv;charset=utf-8';
       const name = exportFileName(kind, todayLocal());
       const how = await deliver(new File([body], name, { type }));
-      this.done.set(`${how === 'shared' ? 'Отправлено' : 'Скачано'}: ${name} · тренировок ${bundle.workouts.length}`);
+      this.done.set(t(how === 'shared' ? 'exportData.shared' : 'exportData.downloaded', { name, n: bundle.workouts.length }));
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return; // закрыл меню «Поделиться»
       this.error.set(e instanceof Error ? e.message : String(e));

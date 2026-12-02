@@ -18,6 +18,8 @@ export abstract class WorkoutRepository {
   abstract dayWorkout(dayId: string, date: IsoDate): Promise<DayWorkout | null>;
   /** Создаёт тренировку при первом подходе (если её нет) и сохраняет/перезаписывает лог упражнения */
   abstract saveSetLog(workout: Workout, log: SetLog): Promise<SetLog>;
+  /** Отдых после подхода для упражнения программы; null — по умолчанию из настроек */
+  abstract setSlotRest(slotId: string, restSec: number | null): Promise<void>;
   /** Удаляет лог упражнения: сняли отметку с последнего подхода */
   abstract deleteSetLog(logId: string, workoutId: string): Promise<void>;
   /** Итог тренировки: кардио, заметка, отметка «завершена» */

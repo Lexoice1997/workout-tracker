@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import type { Json, Tables, TablesInsert } from '@tracker/db-types';
 import { MEAL_SLOTS, sumMacros, type IsoDate } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
+import { LOCALE, t } from '@web/shared/i18n';
 import type { Meal, MealInput, MealItem, MealSlot, NutritionTargets } from '../model/meal.types';
 import { MealRepository } from './meal.repository';
 
@@ -21,7 +22,7 @@ export function parseItems(raw: unknown): MealItem[] {
   return raw
     .filter((i): i is Record<string, unknown> => typeof i === 'object' && i !== null)
     .map((i) => ({
-      name: typeof i['name'] === 'string' ? i['name'] : 'Без названия',
+      name: typeof i['name'] === 'string' ? i['name'] : t('meal.untitled'),
       grams: n(i['grams']),
       kcal: n(i['kcal']),
       protein: n(i['protein']),
@@ -83,7 +84,7 @@ export class SupabaseMealRepository extends MealRepository {
     return (data ?? [])
       .map(toModel)
       .filter((m) => {
-        const key = m.title.trim().toLocaleLowerCase('ru');
+        const key = m.title.trim().toLocaleLowerCase(LOCALE);
         if (seen.has(key)) return false;
         seen.add(key);
         return true;

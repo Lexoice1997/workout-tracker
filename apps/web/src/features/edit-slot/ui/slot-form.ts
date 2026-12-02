@@ -1,6 +1,7 @@
 // apps/web/src/features/edit-slot/ui/slot-form.ts — слот программы: новый или правка; упражнение (в т.ч. своё), схема, старт, шаг
 import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
 import { EQUIPMENT_OPTIONS, type CatalogExercise, type Equipment, type ProgramSlot, type SlotPatch } from '@web/entities/program';
+import { t, TPipe } from '@web/shared/i18n';
 import { formatKg } from '@web/shared/lib/format';
 import { UiButton, UiNumberInput, UiStepper } from '@web/shared/ui';
 
@@ -10,73 +11,73 @@ const EQUIPMENT = EQUIPMENT_OPTIONS;
 
 @Component({
   selector: 'app-slot-form',
-  imports: [UiButton, UiNumberInput, UiStepper],
+  imports: [TPipe, UiButton, UiNumberInput, UiStepper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); submit()">
       <div class="flex flex-col gap-2">
-        <label [for]="id('ex')" class="text-sm font-medium">Упражнение</label>
+        <label [for]="id('ex')" class="text-sm font-medium">{{ 'slotForm.exercise' | t }}</label>
         <select [id]="id('ex')" class="h-12 rounded-xl border border-stone-300 bg-white px-3 text-base"
                 (change)="changeExercise($any($event.target).value)">
-          @if (!slot()) { <option value="" disabled [selected]="exerciseId() === ''">Выбери упражнение</option> }
+          @if (!slot()) { <option value="" disabled [selected]="exerciseId() === ''">{{ 'slotForm.chooseExercise' | t }}</option> }
           @for (e of catalog(); track e.id) { <option [value]="e.id" [selected]="e.id === exerciseId()">{{ e.name }}</option> }
-          <option [value]="NEW" [selected]="exerciseId() === NEW">＋ Своё упражнение…</option>
+          <option [value]="NEW" [selected]="exerciseId() === NEW">{{ 'slotForm.customExercise' | t }}</option>
         </select>
         @if (exerciseId() === NEW) {
           <div class="flex flex-col gap-2 rounded-xl bg-stone-50 p-3">
-            <label [for]="id('new-name')" class="text-[13px] text-stone-600">Название</label>
-            <input [id]="id('new-name')" type="text" autocomplete="off" maxlength="80" placeholder="Например, Гакк-присед"
+            <label [for]="id('new-name')" class="text-[13px] text-stone-600">{{ 'slotForm.name' | t }}</label>
+            <input [id]="id('new-name')" type="text" autocomplete="off" maxlength="80" [placeholder]="'slotForm.namePlaceholder' | t"
                    class="h-11 rounded-xl border border-stone-300 bg-white px-3 text-base" [value]="newName()" (input)="newName.set($any($event.target).value)" />
-            <label [for]="id('new-eq')" class="text-[13px] text-stone-600">Снаряд</label>
+            <label [for]="id('new-eq')" class="text-[13px] text-stone-600">{{ 'slotForm.equipment' | t }}</label>
             <select [id]="id('new-eq')" class="h-11 rounded-xl border border-stone-300 bg-white px-3 text-base" (change)="setEquipment($any($event.target).value)">
-              @for (e of equipmentList; track e.value) { <option [value]="e.value" [selected]="e.value === newEquipment()">{{ e.label }}</option> }
+              @for (e of equipmentList; track e.value) { <option [value]="e.value" [selected]="e.value === newEquipment()">{{ e.label | t }}</option> }
             </select>
           </div>
         }
         @if (replaced()) {
           <p class="rounded-xl bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
-            Замена: прогрессия начнётся заново со стартового веса. Записи «{{ slot()?.name }}» останутся в истории.
+            {{ 'slotForm.replaceWarning' | t: { name: slot()?.name ?? '' } }}
           </p>
         }
       </div>
 
       <div class="flex items-center justify-between gap-3">
-        <span class="text-sm text-stone-600">Подходы</span>
-        <ui-stepper label="подходы" [min]="1" [max]="10" [value]="sets()" (valueChange)="sets.set($event)" />
+        <span class="text-sm text-stone-600">{{ 'slotForm.sets' | t }}</span>
+        <ui-stepper [label]="'slotForm.setsAria' | t" [min]="1" [max]="10" [value]="sets()" (valueChange)="sets.set($event)" />
       </div>
       <div class="flex items-center justify-between gap-3">
-        <span class="text-sm text-stone-600">Повторы от</span>
-        <ui-stepper label="нижняя граница повторов" [min]="1" [max]="30" [value]="repMin()" (valueChange)="setMin($event)" />
+        <span class="text-sm text-stone-600">{{ 'slotForm.repsFrom' | t }}</span>
+        <ui-stepper [label]="'slotForm.repsFromAria' | t" [min]="1" [max]="30" [value]="repMin()" (valueChange)="setMin($event)" />
       </div>
       <div class="flex items-center justify-between gap-3">
-        <span class="text-sm text-stone-600">Повторы до</span>
-        <ui-stepper label="верхняя граница повторов" [min]="repMin()" [max]="30" [value]="repMax()" (valueChange)="repMax.set($event)" />
+        <span class="text-sm text-stone-600">{{ 'slotForm.repsTo' | t }}</span>
+        <ui-stepper [label]="'slotForm.repsToAria' | t" [min]="repMin()" [max]="30" [value]="repMax()" (valueChange)="repMax.set($event)" />
       </div>
 
       <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between gap-3">
-          <label [for]="id('start')" class="text-sm text-stone-600">{{ isBodyweight() ? 'Доп. вес, кг' : 'Стартовый вес, кг' }}</label>
-          <ui-number-input [inputId]="id('start')" label="стартовый вес" [step]="effectiveStep() ?? 1"
+          <label [for]="id('start')" class="text-sm text-stone-600">{{ (isBodyweight() ? 'slotForm.extraWeight' : 'slotForm.startWeight') | t }}</label>
+          <ui-number-input [inputId]="id('start')" [label]="'slotForm.startWeightAria' | t" [step]="effectiveStep() ?? 1"
                            [value]="startKg()" (valueChange)="startKg.set($event)" />
         </div>
-        <p class="text-[13px] text-stone-500">Работает, пока по слоту нет записей. Дальше вес ведёт прогрессия — меняй его прямо при записи подхода.</p>
+        <p class="text-[13px] text-stone-500">{{ 'slotForm.startHint' | t }}</p>
       </div>
 
       <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between gap-3">
-          <label [for]="id('step')" class="text-sm text-stone-600">Шаг прибавки, кг</label>
-          <ui-number-input [inputId]="id('step')" label="шаг прибавки" [step]="0.5" [placeholder]="catalogStepLabel()"
+          <label [for]="id('step')" class="text-sm text-stone-600">{{ 'slotForm.step' | t }}</label>
+          <ui-number-input [inputId]="id('step')" [label]="'slotForm.stepAria' | t" [step]="0.5" [placeholder]="catalogStepLabel()"
                            [value]="stepKg()" (valueChange)="stepKg.set($event)" />
         </div>
         <p class="text-[13px] text-stone-500">
-          Пусто — по каталогу{{ catalogStep() ? ': ' + kg(catalogStep()!) + ' кг' : ' (свой вес — прибавляем повторы)' }}.
+          {{ catalogStep() ? ('slotForm.stepHintKg' | t: { kg: kg(catalogStep()!) }) : ('slotForm.stepHintReps' | t) }}
         </p>
       </div>
 
       <label class="flex min-h-11 cursor-pointer items-center justify-between gap-3">
         <span class="flex flex-col">
-          <span class="text-sm font-medium">Главное упражнение</span>
-          <span class="text-[13px] text-stone-500">Бейдж «главное» в карточке дня</span>
+          <span class="text-sm font-medium">{{ 'slotForm.main' | t }}</span>
+          <span class="text-[13px] text-stone-500">{{ 'slotForm.mainHint' | t }}</span>
         </span>
         <input type="checkbox" class="size-6 accent-[var(--color-accent)]" [checked]="isMain()" (change)="isMain.set($any($event.target).checked)" />
       </label>
@@ -86,12 +87,12 @@ const EQUIPMENT = EQUIPMENT_OPTIONS;
 
       <div class="flex gap-2">
         <button uiButton size="md" type="submit" class="flex-1" [disabled]="!valid() || !dirty() || pending()">
-          {{ pending() ? 'Сохраняю…' : slot() ? 'Сохранить' : 'Добавить' }}
+          {{ (pending() ? 'common.saving' : slot() ? 'common.save' : 'common.add') | t }}
         </button>
-        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="cancel.emit()">Отмена</button>
+        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
       </div>
       @if (slot() && removable()) {
-        <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">Убрать из дня</button>
+        <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">{{ 'slotForm.removeFromDay' | t }}</button>
       }
     </form>
   `,
@@ -140,12 +141,12 @@ export class SlotForm implements OnInit {
   protected readonly problem = computed<string | null>(() => {
     if (this.isNew()) {
       const name = this.newName().trim();
-      if (!name) return 'Назови упражнение.';
-      if (this.catalog().some((e) => e.name.toLowerCase() === name.toLowerCase())) return 'Такое упражнение уже есть — выбери его в списке.';
+      if (!name) return t('slotForm.errors.noName');
+      if (this.catalog().some((e) => e.name.toLowerCase() === name.toLowerCase())) return t('slotForm.errors.duplicate');
     }
-    if (this.repMax() < this.repMin()) return 'Верх диапазона меньше низа.';
+    if (this.repMax() < this.repMin()) return t('slotForm.errors.range');
     const step = this.stepKg();
-    if (step !== null && step <= 0) return 'Шаг должен быть больше нуля — или оставь пустым.';
+    if (step !== null && step <= 0) return t('slotForm.errors.step');
     return null;
   });
 

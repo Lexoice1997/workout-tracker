@@ -7,7 +7,7 @@ import { applyTheme, onSchemeChange, setSystemScheme, THEME_BG, type Scheme } fr
 import { filter } from 'rxjs';
 
 /** Разделы нижней навигации, вход и знакомство: на них «Назад» закрывала бы приложение — кнопку прячем */
-const ROOTS = new Set(['/today', '/nutrition', '/progress', '/history', '/login', '/welcome']);
+const ROOTS = new Set(['/today', '/nutrition', '/profile', '/login', '/welcome']);
 
 /** Шапка и низ Telegram — цветом фона темы, чтобы сливались с приложением */
 function paintChrome(app: TelegramWebApp, scheme: Scheme): void {

@@ -3,18 +3,20 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, signal,
 } from '@angular/core';
 import type { GoalChartModel } from '@tracker/domain';
+import { LOCALE, TPipe, t } from '@web/shared/i18n';
 import { formatKg } from '@web/shared/lib/format';
 
 const H = 148;
 const PAD = { l: 34, r: 10, t: 14, b: 22 } as const;
 const WEEK_MS = 7 * 86_400_000;
-const MONTH = new Intl.DateTimeFormat('ru-RU', { month: 'short', timeZone: 'UTC' });
-const DAY = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' });
+const DAY = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const kg = (v: number) => formatKg(Math.round(v));
 
 @Component({
   selector: 'app-goal-chart',
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative block' },
   template: `
@@ -36,7 +38,7 @@ const kg = (v: number) => formatKg(Math.round(v));
       <line [attr.x1]="pad.l" [attr.x2]="width() - pad.r" [attr.y1]="y(m.target)" [attr.y2]="y(m.target)"
             class="stroke-stone-500" stroke-width="1" stroke-dasharray="2 3" />
       <!-- подпись слева: справа в цель упирается линия нужного темпа -->
-      <text [attr.x]="pad.l + 4" [attr.y]="y(m.target) - 5" class="fill-stone-600 text-[11px] font-medium tabular-nums">цель {{ kgLabel(m.target) }}</text>
+      <text [attr.x]="pad.l + 4" [attr.y]="y(m.target) - 5" class="fill-stone-600 text-[11px] font-medium tabular-nums">{{ 'goalChart.target' | t: { kg: kgLabel(m.target) } }}</text>
       <!-- нужная траектория -->
       @if (m.path; as p) {
         <line [attr.x1]="x(p.from.week)" [attr.y1]="y(p.from.e1rm)" [attr.x2]="x(p.to.week)" [attr.y2]="y(p.to.e1rm)"
@@ -60,24 +62,24 @@ const kg = (v: number) => formatKg(Math.round(v));
     @if (hover(); as hv) {
       <div class="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-stone-900 px-2.5 py-1.5 text-xs text-white shadow"
            [style.left.px]="hv.left" role="status">
-        <span class="text-stone-300">неделя с {{ hv.date }}</span> · <strong class="tabular-nums">e1RM {{ hv.value }} кг</strong>
+        <span class="text-stone-300">{{ 'goalChart.weekOf' | t: { date: hv.date } }}</span> · <strong class="tabular-nums">{{ 'goalChart.e1rmKg' | t: { value: hv.value } }}</strong>
       </div>
     }
 
     <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone-500">
-      <span class="flex items-center gap-1.5"><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" class="stroke-accent" stroke-width="2" /></svg>e1RM, лучший за неделю</span>
+      <span class="flex items-center gap-1.5"><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" class="stroke-accent" stroke-width="2" /></svg>{{ 'goalChart.legendBest' | t }}</span>
       @if (m.path) {
-        <span class="flex items-center gap-1.5"><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" class="stroke-stone-400" stroke-width="1.5" stroke-dasharray="5 4" /></svg>нужный темп</span>
+        <span class="flex items-center gap-1.5"><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" class="stroke-stone-400" stroke-width="1.5" stroke-dasharray="5 4" /></svg>{{ 'goalChart.legendPace' | t }}</span>
       }
       @if (m.deloads.length) {
-        <span class="flex items-center gap-1.5"><span class="inline-block h-2.5 w-3 bg-stone-100 ring-1 ring-stone-200"></span>разгрузка</span>
+        <span class="flex items-center gap-1.5"><span class="inline-block h-2.5 w-3 bg-stone-100 ring-1 ring-stone-200"></span>{{ 'goalChart.legendDeload' | t }}</span>
       }
     </div>
 
     <!-- таблица для скринридера: те же цифры -->
     <table class="sr-only">
-      <caption>{{ label() }}: e1RM по неделям</caption>
-      <tr><th scope="col">Неделя</th><th scope="col">e1RM, кг</th></tr>
+      <caption>{{ 'goalChart.caption' | t: { name: label() } }}</caption>
+      <tr><th scope="col">{{ 'goalChart.week' | t }}</th><th scope="col">{{ 'goalChart.e1rmColumn' | t }}</th></tr>
       @for (p of m.points; track p.week) { <tr><td>{{ day(p.week) }}</td><td>{{ p.e1rm }}</td></tr> }
     </table>
   `,
@@ -143,8 +145,11 @@ export class GoalChart {
     const m = this.model();
     const first = m.points[0];
     const last = m.points.at(-1);
-    const base = `${this.label()}: цель e1RM ${kg(m.target)} кг`;
-    return first && last ? `${base}; сейчас ${kg(last.e1rm)} кг, было ${kg(first.e1rm)} кг, недель с записями: ${m.points.length}` : `${base}; записей нет`;
+    const name = this.label();
+    const target = kg(m.target);
+    return first && last
+      ? t('goalChart.summary', { name, target, now: kg(last.e1rm), was: kg(first.e1rm), weeks: m.points.length })
+      : t('goalChart.summaryEmpty', { name, target });
   });
 
   protected kgLabel = kg;

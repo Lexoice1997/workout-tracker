@@ -39,6 +39,8 @@ export interface PlanSlot {
   readonly stepKg: number | null; // уже с подставленным default_step_kg; null → прогрессия повторами
   readonly startKg: number | null;
   readonly isMain: boolean;
+  /** Отдых после подхода, секунды: null/нет — по умолчанию из настроек, 0 — выключен */
+  readonly restSec?: number | null;
 }
 
 export interface SetLog {

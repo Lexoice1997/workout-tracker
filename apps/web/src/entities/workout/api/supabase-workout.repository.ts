@@ -2,6 +2,7 @@
 import { inject, Injectable } from '@angular/core';
 import { bestE1rm, type ActiveProgram, type Exercise, type IsoDate, type PlanSlot, type SetLog, type Workout } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
+import { LOCALE } from '@web/shared/i18n';
 import {
   logRowToSetLog, toActiveProgram, toExercise, toHistoryEntry, toPlanSlot, toSetLog, toSetLogInsert, toWorkout, toWorkoutInsert,
   type HistoryEntry,
@@ -29,7 +30,7 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
   override async slotsByDay(dayId: string): Promise<PlanSlot[]> {
     const { data, error } = await this.sb
       .from('program_exercises')
-      .select('id, day_id, exercise_id, sets, rep_min, rep_max, step_kg, start_kg, is_main, exercises(name, default_step_kg)')
+      .select('id, day_id, exercise_id, sets, rep_min, rep_max, step_kg, start_kg, is_main, rest_sec, exercises(name, default_step_kg)')
       .eq('day_id', dayId)
       .order('sort');
     if (error) throw new Error(error.message);
@@ -70,6 +71,11 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
       .single();
     if (error) throw new Error(error.message);
     return logRowToSetLog(data);
+  }
+
+  override async setSlotRest(slotId: string, restSec: number | null): Promise<void> {
+    const { error } = await this.sb.from('program_exercises').update({ rest_sec: restSec }).eq('id', slotId);
+    if (error) throw new Error(error.message);
   }
 
   override async deleteSetLog(logId: string): Promise<void> {
@@ -126,7 +132,8 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
   override async catalog(): Promise<Exercise[]> {
     const { data, error } = await this.sb.from('exercises').select('id, name, equipment, default_step_kg').order('name');
     if (error) throw new Error(error.message);
-    return (data ?? []).map(toExercise);
+    // названия уже переведены (tc) — порядок по ним, а не по русским из базы
+    return (data ?? []).map(toExercise).sort((a, b) => a.name.localeCompare(b.name, LOCALE));
   }
 
   override async lastExerciseLog(exerciseId: string, excludeWorkoutId: string): Promise<SetLog | null> {

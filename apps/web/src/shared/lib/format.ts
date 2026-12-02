@@ -1,5 +1,12 @@
-// apps/web/src/shared/lib/format.ts — форматирование для UI (ru-RU: десятичная запятая)
-const KG = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+// apps/web/src/shared/lib/format.ts — форматирование для UI на языке интерфейса (ru: десятичная запятая, en: точка)
+import { LOCALE } from '@web/shared/i18n';
+
+// LOCALE известен сразу при загрузке модуля — Intl-форматтеры можно держать в константах
+const KG = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
+const INT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+
+/** 1710 → «1 710» (en: «1,710») */
+export const formatInt = (n: number): string => INT.format(n);
 
 /** 72.5 → «72,5» */
 export const formatKg = (kg: number): string => KG.format(kg);
@@ -22,19 +29,27 @@ export function formatSets(log: { readonly weightKg: number; readonly reps: read
   return log.reps.map((r, i) => `${formatKg(weights[i] ?? 0)}×${r}`).join(' · ');
 }
 
-const WEEKDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] as const;
+// 2024-01-01 — понедельник: от него берём короткие названия дней на языке интерфейса
+const WEEKDAY_SHORT = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone: 'UTC' });
+const WEEKDAYS_SHORT = Array.from({ length: 7 }, (_, i) => {
+  const s = WEEKDAY_SHORT.format(new Date(Date.UTC(2024, 0, 1 + i))).replace('.', '');
+  return s.charAt(0).toLocaleUpperCase(LOCALE) + s.slice(1);
+});
 
-/** ISO 1–7 → «Пн»…«Вс» */
+/** ISO 1–7 → «Пн»…«Вс» (en: Mon…Sun) */
 export const weekdayShort = (iso: number | null): string => (iso === null ? '—' : (WEEKDAYS_SHORT.at(iso - 1) ?? '—'));
 
-const DATE_LABEL = new Intl.DateTimeFormat('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const DATE_LABEL = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 /** '2026-11-07' → «сб, 7 ноября». UTC — потому что строка без времени и парсится как UTC-полночь */
 export const formatDateLabel = (date: string): string => DATE_LABEL.format(new Date(`${date}T00:00:00Z`));
 
-const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const DAY_MONTH = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const parts = (date: string) => DAY_MONTH.formatToParts(new Date(`${date}T00:00:00Z`));
 const dayOf = (date: string) => parts(date).find((p) => p.type === 'day')?.value ?? '';
+
+/** Отдых: 90 → «1:30» */
+export const formatRest = (sec: number): string => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 /** «2–8 ноября»; через месяц — «26 октября – 1 ноября» */
 export function formatWeekRange(start: string, end: string): string {

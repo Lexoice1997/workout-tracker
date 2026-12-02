@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import type { Tables } from '@tracker/db-types';
 import type { IsoDate } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
+import { lang, LOCALE, t, tc } from '@web/shared/i18n';
 import { uuid } from '@web/shared/lib/uuid';
 import type { ExerciseLog, ExerciseOption, GoalInput, GoalItem, TrainingCycle } from '../model/goal.types';
 import { GoalRepository } from './goal.repository';
@@ -15,7 +16,7 @@ type GoalRow = Pick<Tables<'goals'>, 'id' | 'exercise_id' | 'target_kg' | 'targe
 
 const toGoalItem = (r: GoalRow): GoalItem => ({
   id: r.id,
-  name: r.exercises?.name ?? 'Упражнение удалено',
+  name: r.exercises ? tc(r.exercises.name) : t('goal.exerciseDeleted'), // название каталога — на языке интерфейса
   goal: { exerciseId: r.exercise_id, targetKg: Number(r.target_kg), targetReps: r.target_reps, deadline: r.deadline },
 });
 
@@ -32,7 +33,9 @@ export class SupabaseGoalRepository extends GoalRepository {
   override async exercises(): Promise<ExerciseOption[]> {
     const { data, error } = await this.sb.from('exercises').select('id, name').order('name');
     if (error) throw new Error(error.message);
-    return data ?? [];
+    const options = (data ?? []).map((e) => ({ id: e.id, name: tc(e.name) }));
+    // база сортирует по-русски; переведённые названия — заново, по алфавиту языка интерфейса
+    return lang === 'ru' ? options : options.sort((a, b) => a.name.localeCompare(b.name, LOCALE));
   }
 
   override async logs(exerciseIds: readonly string[], since: IsoDate): Promise<ExerciseLog[]> {

@@ -2,23 +2,24 @@
 import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
 import type { BodyField } from '@tracker/domain';
 import type { BodyMetric, BodyMetricInput } from '@web/entities/body-metric';
+import { TPipe, type TKey } from '@web/shared/i18n';
 import { formatKg } from '@web/shared/lib/format';
 import { todayLocal } from '@web/shared/lib/local-date';
 import { UiButton, UiDatePicker, parseDecimal } from '@web/shared/ui';
 
 interface FieldDef {
   readonly key: BodyField;
-  readonly label: string;
+  readonly label: TKey;
   readonly min: number;
   readonly max: number; // под numeric(4,1)/(5,1) в БД и здравый смысл
 }
 
 const FIELDS: readonly FieldDef[] = [
-  { key: 'weightKg', label: 'Вес, кг', min: 30, max: 300 },
-  { key: 'waistCm', label: 'Живот, см', min: 40, max: 250 },
-  { key: 'chestCm', label: 'Грудь, см', min: 40, max: 250 },
-  { key: 'bicepsRCm', label: 'Бицепс П, см', min: 15, max: 80 },
-  { key: 'bicepsLCm', label: 'Бицепс Л, см', min: 15, max: 80 },
+  { key: 'weightKg', label: 'bodyForm.fields.weightKg', min: 30, max: 300 },
+  { key: 'waistCm', label: 'bodyForm.fields.waistCm', min: 40, max: 250 },
+  { key: 'chestCm', label: 'bodyForm.fields.chestCm', min: 40, max: 250 },
+  { key: 'bicepsRCm', label: 'bodyForm.fields.bicepsRCm', min: 15, max: 80 },
+  { key: 'bicepsLCm', label: 'bodyForm.fields.bicepsLCm', min: 15, max: 80 },
 ];
 
 type Texts = Record<BodyField, string>;
@@ -28,22 +29,22 @@ const toText = (v: number | null): string => (v === null ? '' : formatKg(v));
 
 @Component({
   selector: 'app-body-metric-form',
-  imports: [UiButton, UiDatePicker],
+  imports: [TPipe, UiButton, UiDatePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); submit()">
       <div class="flex items-center justify-between gap-3">
-        <label for="bm-date" class="text-sm text-stone-600">Дата</label>
-        <ui-date-picker inputId="bm-date" label="Дата замера" [max]="today" [disabled]="!!initial()" [(value)]="date" />
+        <label for="bm-date" class="text-sm text-stone-600">{{ 'bodyForm.date' | t }}</label>
+        <ui-date-picker inputId="bm-date" [label]="'bodyForm.dateLabel' | t" [max]="today" [disabled]="!!initial()" [(value)]="date" />
       </div>
       @if (overwrites()) {
-        <p class="-mt-2 text-[13px] text-amber-700">На эту дату замер уже есть — сохранение его перезапишет.</p>
+        <p class="-mt-2 text-[13px] text-amber-700">{{ 'bodyForm.overwrites' | t }}</p>
       }
 
       <div class="grid grid-cols-2 gap-3">
         @for (f of fields; track f.key) {
           <div class="flex flex-col gap-1.5" [class.col-span-2]="f.key === 'weightKg'">
-            <label [for]="'bm-' + f.key" class="text-[13px] text-stone-600">{{ f.label }}</label>
+            <label [for]="'bm-' + f.key" class="text-[13px] text-stone-600">{{ f.label | t }}</label>
             <input [id]="'bm-' + f.key" type="text" inputmode="decimal" autocomplete="off"
                    [placeholder]="placeholder(f.key)" [value]="texts()[f.key]" (input)="setText(f.key, $any($event.target).value)"
                    [attr.aria-invalid]="invalid().includes(f.key)"
@@ -53,23 +54,23 @@ const toText = (v: number | null): string => (v === null ? '' : formatKg(v));
           </div>
         }
       </div>
-      <p class="-mt-1 text-[13px] text-stone-500">Можно заполнить не всё. Серым — прошлый замер.</p>
+      <p class="-mt-1 text-[13px] text-stone-500">{{ 'bodyForm.hint' | t }}</p>
 
       @if (invalid().length) {
-        <p role="alert" class="text-sm text-red-700">Проверь подсвеченные поля: число вне разумного диапазона.</p>
+        <p role="alert" class="text-sm text-red-700">{{ 'bodyForm.invalid' | t }}</p>
       }
       @if (error()) { <p role="alert" class="text-sm text-red-700">{{ error() }}</p> }
 
       <div class="flex gap-2">
         <button uiButton size="md" type="submit" class="flex-1" [disabled]="!valid() || pending()">
-          {{ pending() ? 'Сохраняю…' : 'Сохранить замер' }}
+          {{ pending() ? ('common.saving' | t) : ('bodyForm.save' | t) }}
         </button>
         @if (cancelable()) {
-          <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="cancel.emit()">Отмена</button>
+          <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
         }
       </div>
       @if (initial()) {
-        <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">Удалить замер</button>
+        <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">{{ 'bodyForm.delete' | t }}</button>
       }
     </form>
   `,

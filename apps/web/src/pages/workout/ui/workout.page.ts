@@ -1,24 +1,38 @@
-// apps/web/src/pages/workout/ui/workout.page.ts — тренировка одной страницей: все упражнения с таблицами подходов
+// apps/web/src/pages/workout/ui/workout.page.ts — тренировка одной страницей: все упражнения с таблицами подходов, таймер отдыха
 import {
   ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, type OnInit, signal, untracked, viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { setWeights, type Exercise, type Workout } from '@tracker/domain';
+import { ProfileSettings, REST_CHOICES } from '@web/entities/profile';
 import { ProgramRepository, SupabaseProgramRepository, type NewExercise } from '@web/entities/program';
-import { DayPlanStore, OfflineWorkoutRepository, WorkoutRepository } from '@web/entities/workout';
+import { DayPlanStore, OfflineWorkoutRepository, WorkoutRepository, type ExerciseCardVm } from '@web/entities/workout';
 import { ExercisePicker } from '@web/features/add-exercise';
 import { FinishPanel } from '@web/features/finish-workout';
-import { formatKg } from '@web/shared/lib/format';
+import { LOCALE, t, TPipe } from '@web/shared/i18n';
+import { formatKg, formatRest } from '@web/shared/lib/format';
 import { telegramWebApp } from '@web/shared/lib/telegram';
-import { ExerciseLog } from './exercise-log';
+import { RestTimer } from '../model/rest-timer';
+import { ExerciseLog, type ExerciseStats } from './exercise-log';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** «Жим лёжа» → «жим лёжа»; аббревиатуру в начале («EZ-bar…») не трогаем */
+const lowerFirst = (s: string) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase(LOCALE) + s.slice(1));
+/** Пометка в скобках в конце названия дня: «Низ A (тяжёлый)», «Lower A (heavy)» */
+const DAY_TAG = /\s*\(([^)]+)\)\s*$/;
+const LABEL = 'text-xs font-extrabold uppercase tracking-[0.06em] text-muted';
+const RING = 2 * Math.PI * 90; // длина окружности кольца r=90
+/** Отдых после подхода: варианты в шторке; 0 — выключен */
+const QUICK_START = [60, 90, 120, 180] as const;
+
+type Sheet = 'add' | 'finish' | 'rest';
 
 @Component({
   selector: 'app-workout-page',
-  imports: [ExerciseLog, ExercisePicker, FinishPanel, RouterLink],
+  imports: [ExerciseLog, ExercisePicker, FinishPanel, RouterLink, TPipe],
   providers: [
     DayPlanStore,
+    RestTimer,
     { provide: WorkoutRepository, useClass: OfflineWorkoutRepository },
     { provide: ProgramRepository, useClass: SupabaseProgramRepository }, // своё упражнение — в каталог
   ],
@@ -29,78 +43,146 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
       @switch (store.dayStatus()) {
         @case ('loading') {
           <div class="mt-4 h-12 animate-pulse rounded-full bg-surface"></div>
-          <div class="h-64 animate-pulse rounded-3xl bg-surface" aria-label="Загрузка"></div>
+          <div class="h-64 animate-pulse rounded-3xl bg-surface" [attr.aria-label]="'common.loading' | t"></div>
           <div class="h-64 animate-pulse rounded-3xl bg-surface"></div>
         }
         @case ('error') {
           <p class="mt-4 text-sm text-red-600">{{ store.error() }}</p>
-          <button type="button" class="h-11 self-start rounded-[14px] bg-surface px-4 font-bold" (click)="store.retry()">Повторить</button>
+          <button type="button" class="h-11 self-start rounded-[14px] bg-surface px-4 font-bold" (click)="store.retry()">{{ 'common.retry' | t }}</button>
         }
         @case ('ready') {
-          <!-- шапка прилипает: «Завершить» всегда под рукой -->
-          <header class="sticky top-0 z-20 -mx-4 flex items-center gap-3 bg-bg/95 px-4 pt-3 pb-2.5 backdrop-blur">
+          <!-- шапка прилипает: таймер и «Завершить» всегда под рукой -->
+          <header class="sticky top-0 z-20 -mx-4 flex items-center gap-2 bg-bg/95 px-4 pt-3 pb-2.5 backdrop-blur">
             @if (!inTelegram) {
-              <a routerLink="/today" aria-label="К экрану «Сегодня»" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
+              <a routerLink="/today" [attr.aria-label]="'workout.back' | t" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
               </a>
             }
-            <div class="flex min-w-0 flex-1 flex-col">
-              <h1 class="truncate font-display text-base font-bold">{{ dayTitle() }}</h1>
-              <span class="text-[13px] font-semibold text-muted">{{ summary() }}</span>
-            </div>
+            <h1 class="min-w-0 flex-1 truncate font-display text-base font-bold">{{ dayTitle() }}</h1>
+            <button type="button" aria-haspopup="dialog" [attr.aria-label]="timerLabel()" (click)="openRest(null)"
+                    class="relative flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-full px-3.5 text-sm font-extrabold"
+                    [class]="timer.finished() ? 'bg-accent text-on-accent' : timer.running() ? 'bg-soft text-accent-text' : 'bg-surface text-ink'">
+              @if (timer.running()) {
+                <!-- полоса оставшегося времени: тает слева направо -->
+                <span class="absolute inset-y-0 right-0 bg-accent/25" [style.width.%]="timer.left() * 100" aria-hidden="true"></span>
+                <span class="relative font-display text-base tabular-nums">{{ rest(timer.remainingSec()) }}</span>
+              } @else if (timer.finished()) {
+                <span>{{ 'workout.timeUp' | t }}</span>
+              } @else {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6" /></svg>
+                {{ 'workout.rest' | t }}
+              }
+            </button>
             @if (store.workout()?.finishedAt) {
-              <span class="shrink-0 rounded-full bg-good-bg px-3 py-1.5 text-xs font-extrabold text-good-label">завершена</span>
+              <span class="shrink-0 rounded-full bg-good-bg px-3 py-1.5 text-xs font-extrabold text-good-label">{{ 'workout.finishedBadge' | t }}</span>
             } @else {
-              <button type="button" class="h-11 shrink-0 rounded-full bg-accent px-4 text-sm font-extrabold text-on-accent" aria-haspopup="dialog" (click)="openFinish()">Завершить</button>
+              <button type="button" class="h-11 shrink-0 rounded-full bg-accent px-4 text-sm font-extrabold text-on-accent" aria-haspopup="dialog" (click)="openFinish()">{{ 'workout.finish' | t }}</button>
             }
           </header>
 
+          <!-- итоги по отмеченным подходам -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-0.5 rounded-[18px] bg-surface px-4 py-3">
+              <span class="${LABEL}">{{ 'workout.sets' | t }}</span>
+              <span class="font-display text-lg font-bold">{{ totals().done }} <span class="text-sm font-semibold text-muted">{{ 'workout.of' | t: { total: totals().total } }}</span></span>
+            </div>
+            <div class="flex flex-col gap-0.5 rounded-[18px] bg-surface px-4 py-3">
+              <span class="${LABEL}">{{ 'workout.volume' | t }}</span>
+              <span class="font-display text-lg font-bold">{{ kg(round(totals().volume)) }} <span class="text-sm font-semibold text-muted">{{ 'common.kg' | t }}</span></span>
+            </div>
+          </div>
+
           @if (store.isDeload()) {
             <p class="rounded-[18px] bg-warm-soft px-4 py-3 text-sm font-semibold text-warm">
-              Неделя разгрузки: веса на 10% ниже, подходов как обычно. Прогрессию не двигаем.
+              {{ 'workout.deloadNote' | t }}
             </p>
           }
 
           @for (c of store.allCards(); track c.slot.id) {
-            <app-exercise-log [id]="'ex-' + c.slot.id" [card]="c" [workout]="store.workout()!"
-                              (saved)="store.onSaved($event)" (removed)="store.onRemoved($event)" (discard)="store.removeExtra(c.slot.id)" />
+            <app-exercise-log [id]="'ex-' + c.slot.id" [card]="c" [workout]="store.workout()!" [restSec]="restOf(c)"
+                              (saved)="store.onSaved($event)" (removed)="store.onRemoved($event)" (discard)="discard(c.slot.id)"
+                              (setDone)="startRest(c)" (restClick)="openRest(c.slot.id)" (statsChange)="setStats(c.slot.id, $event)" />
           } @empty {
-            <p class="text-sm text-muted">В этом дне нет упражнений — добавь своё.</p>
+            <p class="text-sm text-muted">{{ 'workout.noExercises' | t }}</p>
           }
 
           <button type="button" class="flex h-14 items-center justify-center rounded-[18px] border-2 border-dashed border-track text-base font-extrabold text-accent-text"
-                  aria-haspopup="dialog" (click)="openAdd()">+ Добавить упражнение</button>
+                  aria-haspopup="dialog" (click)="openAdd()">{{ 'workout.addExerciseButton' | t }}</button>
           @if (!store.workout()?.finishedAt) {
-            <button type="button" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent" aria-haspopup="dialog" (click)="openFinish()">Завершить тренировку</button>
+            <button type="button" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent" aria-haspopup="dialog" (click)="openFinish()">{{ 'workout.finishWorkout' | t }}</button>
           } @else {
-            <a routerLink="/today" class="flex h-14 items-center justify-center rounded-[18px] bg-surface text-base font-extrabold text-ink">К экрану «Сегодня»</a>
+            <a routerLink="/today" class="flex h-14 items-center justify-center rounded-[18px] bg-surface text-base font-extrabold text-ink">{{ 'workout.back' | t }}</a>
           }
 
           @if (sheet(); as kind) {
             <!-- шторка: закрывается по фону, крестику и Esc -->
             <div class="fixed inset-0 z-50 flex flex-col justify-end">
-              <button type="button" class="absolute inset-0 bg-scrim" aria-label="Закрыть" tabindex="-1" (click)="closeSheet()"></button>
+              <button type="button" class="absolute inset-0 bg-scrim" [attr.aria-label]="'common.close' | t" tabindex="-1" (click)="closeSheet()"></button>
               <section role="dialog" aria-modal="true" aria-labelledby="sheet-title"
                        class="relative mx-auto flex max-h-[88dvh] w-full max-w-md flex-col gap-3.5 overflow-y-auto rounded-t-[28px] bg-bg px-5 pt-2.5 pb-[max(24px,env(safe-area-inset-bottom))]">
                 <span class="h-[5px] w-10 self-center rounded-full bg-track" aria-hidden="true"></span>
                 <div class="flex items-center justify-between gap-3">
                   <div class="flex min-w-0 flex-col">
-                    <h2 id="sheet-title" class="truncate font-display text-xl font-bold">{{ kind === 'add' ? 'Добавить упражнение' : 'Завершить тренировку' }}</h2>
-                    @if (kind === 'add') {
-                      <span class="text-sm font-semibold text-muted">Только в эту тренировку — программа не изменится</span>
-                    } @else {
-                      <span class="text-sm font-semibold text-muted">{{ summary() }}</span>
-                    }
+                    <h2 id="sheet-title" class="truncate font-display text-xl font-bold">{{ sheetTitle(kind) }}</h2>
+                    <span class="truncate text-sm font-semibold text-muted">{{ sheetSubtitle(kind) }}</span>
                   </div>
-                  <button #sheetClose type="button" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink" aria-label="Закрыть" (click)="closeSheet()">
+                  <button #sheetClose type="button" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink" [attr.aria-label]="'common.close' | t" (click)="closeSheet()">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                   </button>
                 </div>
-                @if (kind === 'add') {
-                  <app-exercise-picker [catalog]="store.catalog()" [taken]="taken()" [pending]="adding()" [error]="addError()"
-                                       (pick)="addExercise($event)" (create)="createExercise($event)" />
-                } @else {
-                  <app-finish-panel [workout]="store.workout()!" [logged]="loggedTotal()" [total]="store.allCards().length" (finished)="onFinished($event)" />
+                @switch (kind) {
+                  @case ('add') {
+                    <app-exercise-picker [catalog]="store.catalog()" [taken]="taken()" [pending]="adding()" [error]="addError()"
+                                         (pick)="addExercise($event)" (create)="createExercise($event)" />
+                  }
+                  @case ('finish') {
+                    <app-finish-panel [workout]="store.workout()!" [logged]="loggedTotal()" [total]="store.allCards().length" (finished)="onFinished($event)" />
+                  }
+                  @case ('rest') {
+                    @if (timer.run(); as r) {
+                      <div class="relative mx-auto size-[200px]">
+                        <svg width="200" height="200" viewBox="0 0 200 200" class="-rotate-90" aria-hidden="true">
+                          <circle cx="100" cy="100" r="90" fill="none" stroke="var(--track)" stroke-width="12" />
+                          <circle cx="100" cy="100" r="90" fill="none" stroke="var(--accent-text)" stroke-width="12" stroke-linecap="round"
+                                  [attr.stroke-dasharray]="ring" [attr.stroke-dashoffset]="ring * (1 - timer.left())" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center gap-1">
+                          <span class="font-display text-5xl font-bold tabular-nums" role="timer" aria-live="off">{{ rest(timer.remainingSec()) }}</span>
+                          <span class="text-sm font-semibold text-muted">{{ 'workout.of' | t: { total: rest(r.durationSec) } }}</span>
+                        </div>
+                      </div>
+                      <div class="grid grid-cols-3 gap-2">
+                        <button type="button" class="h-14 rounded-[18px] bg-surface text-base font-extrabold text-ink" (click)="timer.add(-15)">{{ 'workout.minus15' | t }}</button>
+                        <button type="button" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent" (click)="skipRest()">{{ 'workout.skip' | t }}</button>
+                        <button type="button" class="h-14 rounded-[18px] bg-surface text-base font-extrabold text-ink" (click)="timer.add(15)">{{ 'workout.plus15' | t }}</button>
+                      </div>
+                    } @else {
+                      <div class="flex flex-col gap-2">
+                        <span class="${LABEL}">{{ 'workout.startNow' | t }}</span>
+                        <div class="grid grid-cols-4 gap-2">
+                          @for (sec of quickStart; track sec) {
+                            <button type="button" class="h-14 rounded-[18px] bg-surface font-display text-base font-bold text-ink" (click)="startQuick(sec)">{{ rest(sec) }}</button>
+                          }
+                        </div>
+                      </div>
+                    }
+                    @if (restCard(); as c) {
+                      <div class="flex flex-col gap-2 rounded-[20px] bg-surface p-4">
+                        <span id="rest-for" class="text-sm font-extrabold">{{ 'workout.restAfterSet' | t: { name: lower(c.slot.name) } }}</span>
+                        <div role="radiogroup" aria-labelledby="rest-for" class="flex flex-wrap gap-2">
+                          @for (sec of restOptions; track sec) {
+                            <button type="button" role="radio" [attr.aria-checked]="restOf(c) === sec" (click)="setRestFor(c, sec)"
+                                    class="h-10 min-w-14 rounded-full px-3 text-sm font-extrabold"
+                                    [class]="restOf(c) === sec ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink'">{{ sec === 0 ? ('common.off' | t) : rest(sec) }}</button>
+                          }
+                        </div>
+                        <p class="text-[13px] font-semibold text-muted">
+                          {{ (c.extra ? 'workout.restAutoToday' : 'workout.restAuto') | t }}
+                        </p>
+                        @if (restError(); as e) { <p role="alert" class="text-sm font-semibold text-red-600">{{ e }}</p> }
+                      </div>
+                    }
+                  }
                 }
               </section>
             </div>
@@ -112,8 +194,10 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 })
 export class WorkoutPage implements OnInit {
   protected readonly store = inject(DayPlanStore);
+  protected readonly timer = inject(RestTimer);
   private readonly router = inject(Router);
   private readonly programs = inject(ProgramRepository);
+  private readonly profile = inject(ProfileSettings);
 
   /** ?day=<id>&date=YYYY-MM-DD — какой день программы (date — правка прошлой записи) */
   readonly day = input<string>();
@@ -124,29 +208,46 @@ export class WorkoutPage implements OnInit {
   private sheetOpener: HTMLElement | null = null;
 
   protected readonly inTelegram = telegramWebApp() !== null; // там системная «Назад»
-  protected readonly sheet = signal<'add' | 'finish' | null>(null);
+  protected readonly kg = formatKg;
+  protected readonly rest = formatRest;
+  protected readonly lower = lowerFirst;
+  protected readonly round = Math.round;
+  protected readonly ring = RING;
+  protected readonly restOptions = REST_CHOICES;
+  protected readonly quickStart = QUICK_START;
+
+  protected readonly sheet = signal<Sheet | null>(null);
   protected readonly adding = signal(false);
   protected readonly addError = signal<string | null>(null);
+  protected readonly restError = signal<string | null>(null);
+  /** Упражнение, для которого открыта шторка отдыха */
+  private readonly restSlotId = signal<string | null>(null);
+  /** Подходы и поднятый вес по карточкам — вживую, от самих карточек */
+  private readonly stats = signal<Readonly<Record<string, ExerciseStats>>>({});
 
-  protected readonly dayTitle = computed(() => (this.store.day()?.title ?? '').replace(/\s*\((тяжёлый|объём)\)\s*$/i, ''));
+  protected readonly dayTitle = computed(() => (this.store.day()?.title ?? '').replace(DAY_TAG, ''));
   /** Упражнения, которые уже в тренировке: в каталоге их не предлагаем */
   protected readonly taken = computed(() => new Set(this.store.allCards().map((c) => c.slot.exerciseId)));
   protected readonly loggedTotal = computed(() => this.store.allCards().filter((c) => c.logged).length);
 
-  /** «6 подходов · объём 4 250 кг» — по сохранённому */
-  protected readonly summary = computed(() => {
+  /** «Подходы 3 из 20», «Поднято всего 1 710 кг»; карточка ещё не отчиталась — по сохранённому */
+  protected readonly totals = computed<ExerciseStats>(() => {
+    const live = this.stats();
+    return this.store.allCards().reduce<ExerciseStats>((sum, c) => {
+      const s = live[c.slot.id] ?? savedStats(c);
+      return { done: sum.done + s.done, total: sum.total + s.total, volume: sum.volume + s.volume };
+    }, { done: 0, total: 0, volume: 0 });
+  });
+
+  protected readonly restCard = computed(() => {
     const cards = this.store.allCards();
-    let sets = 0;
-    let volume = 0;
-    for (const c of cards) {
-      const log = c.logged;
-      if (!log) continue;
-      const weights = setWeights(log);
-      sets += log.reps.length;
-      log.reps.forEach((r, i) => (volume += r * (weights[i] ?? 0)));
-    }
-    if (sets === 0) return `${cards.length} ${plural(cards.length, 'упражнение', 'упражнения', 'упражнений')} · ещё не начали`;
-    return `${sets} ${plural(sets, 'подход', 'подхода', 'подходов')}${volume > 0 ? ` · объём ${formatKg(Math.round(volume))} кг` : ''}`;
+    const id = this.restSlotId() ?? this.timer.run()?.slotId;
+    return cards.find((c) => c.slot.id === id) ?? null;
+  });
+
+  protected readonly timerLabel = computed(() => {
+    if (this.timer.running()) return t('workout.timerRunning', { time: formatRest(this.timer.remainingSec()) });
+    return t(this.timer.finished() ? 'workout.timerDone' : 'workout.timerIdle');
   });
 
   constructor() {
@@ -156,6 +257,9 @@ export class WorkoutPage implements OnInit {
     const wakeLock = (navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock;
     wakeLock?.request('screen').then((l) => (lock = l), () => undefined);
     destroyRef.onDestroy(() => void lock?.release());
+
+    // вибрация в конце отдыха — по настройке
+    effect(() => (this.timer.vibrate = this.profile.settings().restVibrate));
 
     // вернулся к начатой тренировке — прокрутить к первому недоделанному упражнению
     let started = false;
@@ -183,9 +287,43 @@ export class WorkoutPage implements OnInit {
   ngOnInit(): void {
     const date = this.date();
     this.store.load({ dayId: this.day(), date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined });
+    void this.profile.load();
   }
 
-  private openSheet(kind: 'add' | 'finish'): void {
+  /** Отдых упражнения: своё значение или по умолчанию из настроек */
+  protected restOf(c: ExerciseCardVm): number {
+    return c.slot.restSec ?? this.profile.settings().restDefaultSec;
+  }
+
+  protected setStats(slotId: string, s: ExerciseStats): void {
+    this.stats.update((all) => ({ ...all, [slotId]: s }));
+  }
+
+  protected discard(slotId: string): void {
+    this.stats.update((all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== slotId)));
+    this.store.removeExtra(slotId);
+  }
+
+  protected startRest(c: ExerciseCardVm): void {
+    this.timer.start(this.restOf(c), c.slot.id, c.slot.name);
+  }
+
+  protected sheetTitle(kind: Sheet): string {
+    return t(kind === 'add' ? 'workout.addExercise' : kind === 'finish' ? 'workout.finishWorkout' : 'workout.rest');
+  }
+
+  protected sheetSubtitle(kind: Sheet): string {
+    if (kind === 'add') return t('workout.addSubtitle');
+    if (kind === 'finish') {
+      const sum = this.totals();
+      return t('workout.finishSubtitle', { done: sum.done, total: sum.total, kg: formatKg(Math.round(sum.volume)) });
+    }
+    const run = this.timer.run();
+    if (run) return t('workout.restSubtitle', { name: lowerFirst(run.name) });
+    return t('workout.timerStopped');
+  }
+
+  private openSheet(kind: Sheet): void {
     if (this.sheet() === null) this.sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.sheet.set(kind);
   }
@@ -198,11 +336,36 @@ export class WorkoutPage implements OnInit {
     this.openSheet('finish');
   }
 
+  /** Шторка отдыха: для упражнения из чипа, иначе для того, после которого идёт отдых, иначе для первого недоделанного */
+  protected openRest(slotId: string | null): void {
+    const cards = this.store.allCards();
+    const fallback = cards.find((c) => (this.stats()[c.slot.id]?.done ?? 0) < (this.stats()[c.slot.id]?.total ?? c.plan.sets)) ?? cards[0];
+    this.restSlotId.set(slotId ?? this.timer.run()?.slotId ?? fallback?.slot.id ?? null);
+    this.restError.set(null);
+    this.timer.dismiss();
+    this.openSheet('rest');
+  }
+
+  protected startQuick(sec: number): void {
+    const c = this.restCard();
+    this.timer.start(sec, c?.slot.id ?? '', c?.slot.name ?? t('workout.restFallback'));
+  }
+
+  protected skipRest(): void {
+    this.timer.skip();
+    this.closeSheet();
+  }
+
+  protected setRestFor(c: ExerciseCardVm, sec: number): void {
+    this.restError.set(null);
+    this.store.setRest(c.slot.id, sec).catch((e: unknown) => this.restError.set(t('common.notSaved', { error: message(e) })));
+  }
+
   /** «+ упражнение»: каталог грузится при первом открытии */
   protected openAdd(): void {
     this.addError.set(null);
     this.openSheet('add');
-    this.store.loadCatalog().catch((e: unknown) => this.addError.set(`Каталог не загрузился: ${message(e)}`));
+    this.store.loadCatalog().catch((e: unknown) => this.addError.set(t('workout.catalogFailed', { error: message(e) })));
   }
 
   protected addExercise(ex: Exercise): void {
@@ -232,14 +395,17 @@ export class WorkoutPage implements OnInit {
 
   protected onFinished(workout: Workout): void {
     this.store.onFinished(workout);
+    this.timer.skip();
     this.closeSheet();
     void this.router.navigateByUrl('/today', { replaceUrl: true });
   }
 }
 
-function plural(n: number, one: string, few: string, many: string): string {
-  const m10 = n % 10, m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
+/** Пока карточка не отчиталась: по сохранённому логу и плану */
+function savedStats(c: ExerciseCardVm): ExerciseStats {
+  const log = c.logged;
+  if (!log) return { done: 0, total: c.plan.sets, volume: 0 };
+  const weights = setWeights(log);
+  const volume = log.reps.reduce((sum, r, i) => sum + r * (weights[i] ?? 0), 0);
+  return { done: log.reps.length, total: Math.max(c.plan.sets, log.reps.length), volume };
 }

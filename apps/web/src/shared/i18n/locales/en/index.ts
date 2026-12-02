@@ -1,0 +1,7 @@
+import type { Dictionary } from '../../i18n';
+import { core } from './core';
+import { health } from './health';
+import { programs } from './programs';
+import { training } from './training';
+
+export const en: Dictionary = { ...core, ...training, ...programs, ...health };

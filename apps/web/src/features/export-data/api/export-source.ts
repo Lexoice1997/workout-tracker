@@ -1,6 +1,7 @@
 // apps/web/src/features/export-data/api/export-source.ts — всё своё одним бандлом (RLS отдаёт только свои строки)
 import { inject, Injectable } from '@angular/core';
 import { SUPABASE } from '@web/shared/api';
+import { t } from '@web/shared/i18n';
 import type { ExportBundle, ExportWorkout } from '../model/export';
 
 const PAGE = 500; // PostgREST режет ответ по max-rows (в Supabase по умолчанию 1000) — читаем страницами
@@ -57,7 +58,7 @@ export class ExportSource {
           sets: [...w.set_logs]
             .sort((a, b) => (a.program_exercises?.sort ?? 99) - (b.program_exercises?.sort ?? 99))
             .map((s) => ({
-              exercise: s.exercises?.name ?? 'Упражнение удалено',
+              exercise: s.exercises?.name ?? t('exportData.exerciseDeleted'),
               weightKg: num(s.weight_kg) ?? 0,
               reps: s.reps,
               repMin: s.rep_min,

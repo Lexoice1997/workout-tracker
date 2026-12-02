@@ -1,38 +1,44 @@
 // apps/web/src/features/edit-day/ui/day-form.ts — название и день недели тренировки
 import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
 import type { DayPatch, ProgramDay } from '@web/entities/program';
+import { LOCALE, TPipe } from '@web/shared/i18n';
 import { UiButton } from '@web/shared/ui';
 
-const WEEKDAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'] as const;
+// Полные названия дней на языке интерфейса: 2024-01-01 — понедельник; с заглавной, как в списке
+const WEEKDAY_LONG = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone: 'UTC' });
+const WEEKDAYS: readonly string[] = Array.from({ length: 7 }, (_, i) => {
+  const s = WEEKDAY_LONG.format(new Date(Date.UTC(2024, 0, 1 + i)));
+  return s.charAt(0).toLocaleUpperCase(LOCALE) + s.slice(1);
+});
 
 @Component({
   selector: 'app-day-form',
-  imports: [UiButton],
+  imports: [TPipe, UiButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); submit()">
       <div class="flex flex-col gap-1.5">
-        <label [for]="fid('title')" class="text-sm font-medium">Название</label>
-        <input [id]="fid('title')" type="text" maxlength="60" autocomplete="off" placeholder="Например, Верх A (тяжёлый)"
+        <label [for]="fid('title')" class="text-sm font-medium">{{ 'dayForm.name' | t }}</label>
+        <input [id]="fid('title')" type="text" maxlength="60" autocomplete="off" [placeholder]="'dayForm.namePlaceholder' | t"
                class="h-11 rounded-xl border border-stone-300 bg-white px-3 text-base" [value]="title()" (input)="title.set($any($event.target).value)" />
       </div>
       <div class="flex flex-col gap-1.5">
-        <label [for]="fid('wd')" class="text-sm font-medium">День недели</label>
+        <label [for]="fid('wd')" class="text-sm font-medium">{{ 'dayForm.weekday' | t }}</label>
         <select [id]="fid('wd')" class="h-11 rounded-xl border border-stone-300 bg-white px-3 text-base" (change)="setWeekday($any($event.target).value)">
           @for (w of weekdays; track w; let i = $index) { <option [value]="i + 1" [selected]="weekday() === i + 1">{{ w }}</option> }
-          <option value="" [selected]="weekday() === null">Без дня — выбираю сам</option>
+          <option value="" [selected]="weekday() === null">{{ 'dayForm.noWeekday' | t }}</option>
         </select>
-        @if (clash()) { <p class="text-[13px] text-amber-700">В этот день уже есть «{{ clash() }}» — на «Сегодня» покажу первый по порядку.</p> }
+        @if (clash()) { <p class="text-[13px] text-amber-700">{{ 'dayForm.clash' | t: { title: clash() ?? '' } }}</p> }
       </div>
       @if (error()) { <p role="alert" class="text-sm text-red-700">{{ error() }}</p> }
       <div class="flex gap-2">
         <button uiButton size="md" type="submit" class="flex-1" [disabled]="!title().trim() || pending()">
-          {{ pending() ? 'Сохраняю…' : day() ? 'Сохранить' : 'Добавить день' }}
+          {{ (pending() ? 'common.saving' : day() ? 'common.save' : 'dayForm.addDay') | t }}
         </button>
-        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="cancel.emit()">Отмена</button>
+        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="cancel.emit()">{{ 'common.cancel' | t }}</button>
       </div>
       @if (day()) {
-        <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">Удалить день</button>
+        <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">{{ 'dayForm.removeDay' | t }}</button>
       }
     </form>
   `,

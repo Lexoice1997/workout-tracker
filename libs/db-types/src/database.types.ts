@@ -163,6 +163,9 @@ export type Database = {
           goal: string | null
           experience: string | null
           days_per_week: number | null
+          display_name: string | null
+          rest_default_sec: number
+          rest_vibrate: boolean
         }
         Insert: {
           user_id?: string
@@ -172,6 +175,9 @@ export type Database = {
           goal?: string | null
           experience?: string | null
           days_per_week?: number | null
+          display_name?: string | null
+          rest_default_sec?: number
+          rest_vibrate?: boolean
         }
         Update: {
           user_id?: string
@@ -181,6 +187,9 @@ export type Database = {
           goal?: string | null
           experience?: string | null
           days_per_week?: number | null
+          display_name?: string | null
+          rest_default_sec?: number
+          rest_vibrate?: boolean
         }
         Relationships: []
       }
@@ -235,6 +244,7 @@ export type Database = {
           start_kg: number | null
           is_main: boolean
           sort: number
+          rest_sec: number | null
         }
         Insert: {
           id?: string
@@ -248,6 +258,7 @@ export type Database = {
           start_kg?: number | null
           is_main?: boolean
           sort?: number
+          rest_sec?: number | null
         }
         Update: {
           id?: string
@@ -261,6 +272,7 @@ export type Database = {
           start_kg?: number | null
           is_main?: boolean
           sort?: number
+          rest_sec?: number | null
         }
         Relationships: [
           {

@@ -1,17 +1,14 @@
-// apps/web/src/pages/login/ui/login.page.ts — вход и регистрация; в Telegram — вход через Telegram
+// apps/web/src/pages/login/ui/login.page.ts — вход и регистрация по почте и паролю (и в браузере, и в Telegram), выбор языка
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { SessionStore } from '@web/entities/session';
 import { LoginForm, type AuthMode } from '@web/features/auth-by-email';
-import { TelegramAuth } from '@web/features/auth-by-telegram';
-import { telegramWebApp } from '@web/shared/lib/telegram';
-import { UiButton } from '@web/shared/ui';
+import { lang, LANG_NAMES, LANGS, setLanguage, t, TPipe, type Lang } from '@web/shared/i18n';
 
 const LINK = 'font-medium text-stone-900 underline underline-offset-4';
 
 @Component({
   selector: 'app-login-page',
-  imports: [LoginForm, TelegramAuth, UiButton],
+  imports: [LoginForm, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-6 py-8">
@@ -20,77 +17,61 @@ const LINK = 'font-medium text-stone-900 underline underline-offset-4';
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                stroke-linecap="round" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12" /></svg>
         </div>
-        <h1 class="mt-2 font-display text-[28px] font-bold">Дневник тренировок</h1>
+        <h1 class="mt-2 font-display text-[28px] font-bold">{{ 'app.name' | t }}</h1>
         <p class="text-[15px] text-stone-600">{{ subtitle() }}</p>
       </header>
 
-      @if (linkError(); as e) {
-        <!-- вошли по email, но Telegram привязать не вышло: не блокируем вход -->
-        <section role="alert" class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4">
-          <h2 class="text-[15px] font-semibold">Вход выполнен, но Telegram не привязан</h2>
-          <p class="text-sm text-stone-600">{{ e }}</p>
-          <button uiButton size="md" type="button" class="self-start" (click)="goHome()">Продолжить</button>
-        </section>
-      } @else if (telegram && !emailInTelegram()) {
-        <app-telegram-auth (signedIn)="goHome()" (useEmail)="emailInTelegram.set(true)" />
-      } @else if (sentTo(); as email) {
+      @if (sentTo(); as email) {
         <section role="status" class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4">
-          <h2 class="text-[15px] font-semibold">Проверь почту</h2>
-          <p class="text-sm text-stone-600">Отправили ссылку на <b class="text-stone-900">{{ email }}</b>. Открой её — и попадёшь в приложение. Письма нет — загляни в «Спам».</p>
-          <button type="button" class="${LINK} self-start text-sm" (click)="switchTo('sign-in')">Уже подтвердил — войти</button>
+          <h2 class="text-[15px] font-semibold">{{ 'auth.checkMail' | t }}</h2>
+          <p class="text-sm text-stone-600">{{ 'auth.sentLinkBefore' | t }} <b class="text-stone-900">{{ email }}</b>. {{ 'auth.sentLinkAfter' | t }}</p>
+          <button type="button" class="${LINK} self-start text-sm" (click)="switchTo('sign-in')">{{ 'auth.alreadyConfirmed' | t }}</button>
         </section>
-      } @else if (telegram) {
-        <app-login-form mode="sign-in" (signedIn)="linkTelegram()" />
-        @if (linking()) { <p role="status" class="text-sm text-stone-600">Привязываю Telegram…</p> }
-        <button type="button" class="${LINK} self-start text-[13px]" (click)="emailInTelegram.set(false)">← Назад</button>
       } @else {
         @switch (mode()) {
           @case ('sign-in') {
             <app-login-form mode="sign-in" (signedIn)="goHome()" />
-            <p class="text-[13px] text-stone-600">Нет аккаунта?
-              <button type="button" class="${LINK}" (click)="switchTo('sign-up')">Зарегистрироваться</button></p>
+            <p class="text-[13px] text-stone-600">{{ 'auth.noAccount' | t }}
+              <button type="button" class="${LINK}" (click)="switchTo('sign-up')">{{ 'auth.signUp' | t }}</button></p>
           }
           @case ('sign-up') {
             <app-login-form mode="sign-up" (signedIn)="goHome()" (confirmEmail)="sentTo.set($event)" />
-            <p class="text-[13px] text-stone-600">Уже есть аккаунт?
-              <button type="button" class="${LINK}" (click)="switchTo('sign-in')">Войти</button></p>
+            <p class="text-[13px] text-stone-600">{{ 'auth.haveAccount' | t }}
+              <button type="button" class="${LINK}" (click)="switchTo('sign-in')">{{ 'auth.signIn' | t }}</button></p>
           }
         }
       }
+
+      <!-- язык — до входа: новый человек сразу выбирает свой -->
+      <div role="radiogroup" aria-label="Язык · Language · Til" class="flex justify-center gap-1">
+        @for (l of langs; track l) {
+          <button type="button" role="radio" [attr.aria-checked]="l === current" [attr.lang]="l" (click)="pickLang(l)"
+                  class="h-11 rounded-full px-3.5 text-[13px] font-bold"
+                  [class]="l === current ? 'bg-surface text-ink shadow-sm' : 'text-muted'">{{ langNames[l] }}</button>
+        }
+      </div>
     </main>
   `,
 })
 export class LoginPage {
   private readonly router = inject(Router);
-  private readonly session = inject(SessionStore);
-
-  /** Внутри Telegram Mini App — вход через Telegram, email только для привязки старого аккаунта */
-  protected readonly telegram = telegramWebApp();
 
   protected readonly mode = signal<AuthMode>('sign-in');
   protected readonly sentTo = signal<string | null>(null);
-  protected readonly emailInTelegram = signal(false);
-  protected readonly linking = signal(false);
-  protected readonly linkError = signal<string | null>(null);
 
-  protected readonly subtitle = computed(() => {
-    if (this.telegram) return this.emailInTelegram() ? 'Войди — и Telegram привяжется к аккаунту' : 'Вход через Telegram';
-    return this.mode() === 'sign-up' ? 'Новый аккаунт' : 'Вход по email и паролю';
-  });
+  protected readonly subtitle = computed(() => t(this.mode() === 'sign-up' ? 'auth.subtitleSignUp' : 'auth.subtitleSignIn'));
+
+  protected readonly langs = LANGS;
+  protected readonly langNames = LANG_NAMES;
+  protected readonly current = lang;
+
+  protected pickLang(next: Lang): void {
+    setLanguage(next);
+  }
 
   protected switchTo(mode: AuthMode): void {
     this.sentTo.set(null);
     this.mode.set(mode);
-  }
-
-  /** Вошли по email внутри Telegram → привязываем этот Telegram к аккаунту */
-  protected async linkTelegram(): Promise<void> {
-    if (!this.telegram) return this.goHome();
-    this.linking.set(true);
-    const result = await this.session.telegram('link', this.telegram.initData);
-    this.linking.set(false);
-    if (result.status === 'error') this.linkError.set(result.message);
-    else this.goHome();
   }
 
   protected goHome(): void {

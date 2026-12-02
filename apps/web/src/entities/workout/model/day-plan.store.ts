@@ -7,10 +7,13 @@ import {
   cycleWeek, decide, isDeloadWeek, isoWeekday, nextPlan, pickDay, relevantLast, trainingStreak,
   type ActiveProgram, type Exercise, type IsoDate, type Plan, type PlanSlot, type SetLog, type Workout,
 } from '@tracker/domain';
+import { LOCALE, t } from '@web/shared/i18n';
+import { formatKg } from '@web/shared/lib/format';
 import { todayLocal } from '@web/shared/lib/local-date';
 import { uuid } from '@web/shared/lib/uuid';
 import { catchError, EMPTY, from, pipe, switchMap, tap } from 'rxjs';
 import { WorkoutRepository } from '../api/workout.repository';
+import { dbDayTitle } from '../lib/workout.mapper';
 
 type Status = 'loading' | 'ready' | 'error';
 
@@ -74,31 +77,32 @@ const firstOpen = (slots: readonly PlanSlot[], logs: Readonly<Record<string, Set
 };
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-const kg = (n: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(n);
-const lowerFirst = (s: string) => s.charAt(0).toLocaleLowerCase('ru') + s.slice(1);
+const kg = formatKg;
+/** «Жим лёжа» → «жим лёжа»; аббревиатуру в начале («EZ-bar…») не трогаем */
+const lowerFirst = (s: string) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase(LOCALE) + s.slice(1));
 const repsText = (reps: readonly number[]) =>
-  reps.length > 1 && reps.every((r) => r === reps[0]) ? `${reps[0]} во всех подходах` : reps.join(' · ');
+  reps.length > 1 && reps.every((r) => r === reps[0]) ? t('plan.repsAllSets', { reps: reps[0] ?? 0 }) : reps.join(' · ');
 
 /** «Совет на сегодня» по главному упражнению — та же логика прогрессии, что считает план */
 function tipFor(card: ExerciseCardVm | null, deload: boolean): string | null {
   if (!card) return null;
   const { slot, plan, last } = card;
   const name = lowerFirst(slot.name);
-  if (deload) return 'Неделя разгрузки: веса на 10% ниже, подходов столько же. Восстанавливаемся — сила вернётся с запасом.';
+  if (deload) return t('plan.tipDeload');
   if (!last) {
     return plan.weightKg !== null
-      ? `Первый раз ${name}: начни с ${kg(plan.weightKg)} кг и следи за техникой.`
-      : 'Первая тренировка: подбери рабочий вес — последний повтор тяжёлый, но чистый. Дальше приложение подскажет, когда прибавить.';
+      ? t('plan.tipFirstWeight', { name, kg: kg(plan.weightKg) })
+      : t('plan.tipFirst');
   }
   if (slot.stepKg === null) {
     return decide(slot, last) === 'add-reps'
-      ? `В прошлый раз ${name}: ${repsText(last.reps)}. Сегодня добавь по повтору.`
-      : `В прошлый раз ${name}: ${repsText(last.reps)}. Добей ${slot.repMax} во всех подходах.`;
+      ? t('plan.tipAddReps', { name, reps: repsText(last.reps) })
+      : t('plan.tipHoldReps', { name, reps: repsText(last.reps), max: slot.repMax });
   }
-  const before = `В прошлый раз ${name} ${kg(last.weightKg)} кг × ${repsText(last.reps)}.`;
+  const before = t('plan.tipLast', { name, kg: kg(last.weightKg), reps: repsText(last.reps) });
   return decide(slot, last) === 'add' && plan.weightKg !== null
-    ? `${before} Сегодня пробуем ${kg(plan.weightKg)} кг.`
-    : `${before} Сегодня тот же вес — добей ${slot.repMax} во всех подходах.`;
+    ? `${before} ${t('plan.tipAdd', { kg: kg(plan.weightKg) })}`
+    : `${before} ${t('plan.tipHold', { max: slot.repMax })}`;
 }
 
 export const DayPlanStore = signalStore( // без providedIn: живёт, пока открыт экран
@@ -181,10 +185,11 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
       const [slots, existing] = await Promise.all([repo.slotsByDay(dayId), repo.dayWorkout(dayId, date)]);
       const lastNormal = byId(await repo.lastNormalLogs(slots.map((s) => s.id)));
       const todayLogs = byId(existing?.logs ?? []);
+      const day = store.program()?.days.find((d) => d.id === dayId);
       const workout: Workout = existing?.workout ?? {
         id: uuid(), // в базу попадёт при первом подходе
         dayId,
-        dayTitle: store.program()?.days.find((d) => d.id === dayId)?.title ?? '',
+        dayTitle: day ? dbDayTitle(day) : '', // в базу — как в программе, не перевод
         date,
         isDeload: store.isDeload(),
         cardioMin: null,
@@ -208,7 +213,7 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
       ]);
       const extras = own.map((l, i) => {
         const ex: Exercise = catalog.find((e) => e.id === l.exerciseId)
-          ?? { id: l.exerciseId, name: 'Упражнение', equipment: 'machine', defaultStepKg: l.weightKg > 0 ? 2.5 : null };
+          ?? { id: l.exerciseId, name: t('plan.exerciseFallback'), equipment: 'machine', defaultStepKg: l.weightKg > 0 ? 2.5 : null };
         return extraSlot(l.id, dayId, ex, lasts[i] ?? null);
       });
       const extraLast: Record<string, SetLog> = {};
@@ -235,7 +240,7 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
     async function addExtra(ex: Exercise): Promise<string> {
       const workout = store.workout();
       const dayId = store.dayId();
-      if (!workout || !dayId) throw new Error('Тренировка ещё не загрузилась');
+      if (!workout || !dayId) throw new Error(t('plan.notLoaded'));
       const last = await repo.lastExerciseLog(ex.id, workout.id).catch(() => null); // без сети — просто без «прошлого раза»
       const id = uuid();
       const catalog = store.catalog();
@@ -245,6 +250,24 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
         catalog: catalog && !catalog.some((e) => e.id === ex.id) ? [...catalog, ex] : catalog, // своё новое — сразу в список
       });
       return id;
+    }
+
+    /**
+     * Отдых после подхода для упражнения: сразу на экране, у упражнения программы — ещё и в базе.
+     * У добавленного по ходу — только на эту тренировку.
+     */
+    async function setRest(slotId: string, restSec: number | null): Promise<void> {
+      const patch = (list: readonly PlanSlot[]) => list.map((s) => (s.id === slotId ? { ...s, restSec } : s));
+      const before = { slots: store.slots(), extras: store.extras() };
+      const inProgram = before.slots.some((s) => s.id === slotId);
+      patchState(store, { slots: patch(before.slots), extras: patch(before.extras) });
+      if (!inProgram) return;
+      try {
+        await repo.setSlotRest(slotId, restSec);
+      } catch (e) {
+        patchState(store, before); // не сохранилось — вернуть как было
+        throw e;
+      }
     }
 
     /** Убрать добавленное упражнение, пока по нему ничего не записано (записанное — уже в базе) */
@@ -328,6 +351,6 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
       patchState(store, { workout });
     }
 
-    return { load, selectDay, retry, activate, onSaved, onRemoved, onFinished, loadCatalog, addExtra, removeExtra };
+    return { load, selectDay, retry, activate, onSaved, onRemoved, onFinished, loadCatalog, addExtra, removeExtra, setRest };
   }),
 );

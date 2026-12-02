@@ -2,6 +2,7 @@
 // Декоратор над Supabase: запись без сети уходит в очередь, чтение подмешивает очередь.
 import { inject, Injectable } from '@angular/core';
 import type { ActiveProgram, Exercise, IsoDate, PlanSlot, SetLog, Workout } from '@tracker/domain';
+import { t } from '@web/shared/i18n';
 import type { HistoryEntry } from '../../lib/workout.mapper';
 import { SupabaseWorkoutRepository } from '../supabase-workout.repository';
 import { WorkoutRepository, type DayWorkout } from '../workout.repository';
@@ -56,13 +57,17 @@ export class OfflineWorkoutRepository extends WorkoutRepository {
     }
   }
 
+  override setSlotRest(slotId: string, restSec: number | null): Promise<void> {
+    return this.remote.setSlotRest(slotId, restSec); // настройка программы — только с сетью
+  }
+
   /** Без сети можно убрать только то, что ещё ждёт в очереди: серверную запись удалим, когда будет связь */
   override async deleteSetLog(logId: string, workoutId: string): Promise<void> {
     const queued = (await this.outbox.queuedLogs(workoutId)).some((q) => q.log.id === logId);
     if (queued) await this.outbox.drop('set-log', logId);
     if (!navigator.onLine) {
       if (queued) return;
-      throw new Error('Нет сети — отметку снимешь, когда появится связь');
+      throw new Error(t('plan.offlineUncheck'));
     }
     await this.remote.deleteSetLog(logId);
   }
@@ -70,7 +75,7 @@ export class OfflineWorkoutRepository extends WorkoutRepository {
   override async finishWorkout(workoutId: string, finish: { cardioMin: number | null; note: string | null }): Promise<Workout> {
     const workout = this.known.get(workoutId);
     const optimistic = async (): Promise<Workout> => {
-      if (!workout) throw new Error('Нет сети. Заверши тренировку, когда появится связь.');
+      if (!workout) throw new Error(t('plan.offlineFinish'));
       const done: Workout = { ...workout, ...finish, finishedAt: new Date().toISOString() };
       await this.outbox.enqueueFinish(done, finish);
       this.known.set(workoutId, done);

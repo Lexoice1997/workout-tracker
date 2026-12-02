@@ -2,18 +2,19 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SupabaseWorkoutRepository, WorkoutRepository, type HistoryEntry } from '@web/entities/workout';
+import { t, TPipe } from '@web/shared/i18n';
 import { formatDateLabel, formatSets, formatWeekRange } from '@web/shared/lib/format';
 import { UiButton } from '@web/shared/ui';
 import { HistoryStore } from '../model/history.store';
 
 @Component({
   selector: 'app-history-page',
-  imports: [RouterLink, UiButton],
+  imports: [RouterLink, UiButton, TPipe],
   providers: [HistoryStore, { provide: WorkoutRepository, useClass: SupabaseWorkoutRepository }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 class="text-2xl font-bold">История</h1>
+      <h1 class="text-2xl font-bold">{{ 'history.title' | t }}</h1>
 
       @switch (store.status()) {
         @case ('loading') {
@@ -21,13 +22,13 @@ import { HistoryStore } from '../model/history.store';
         }
         @case ('error') {
           <p class="text-sm text-red-700">{{ store.error() }}</p>
-          <button uiButton="secondary" size="md" type="button" class="self-start" (click)="store.load()">Повторить</button>
+          <button uiButton="secondary" size="md" type="button" class="self-start" (click)="store.load()">{{ 'common.retry' | t }}</button>
         }
         @case ('ready') {
-          @if (store.error(); as e) { <p role="alert" class="text-sm text-red-700">Не удалось удалить: {{ e }}</p> }
+          @if (store.error(); as e) { <p role="alert" class="text-sm text-red-700">{{ 'history.deleteFailed' | t: { error: e } }}</p> }
 
           @for (week of store.weeks(); track week.start) {
-            <section class="flex flex-col gap-2" [attr.aria-label]="'Неделя ' + range(week.start, week.end)">
+            <section class="flex flex-col gap-2" [attr.aria-label]="'history.week' | t: { range: range(week.start, week.end) }">
               <h2 class="px-1 pt-2 text-xs font-semibold tracking-wide text-stone-500 uppercase">{{ range(week.start, week.end) }}</h2>
 
               @for (entry of week.items; track entry.workout.id) {
@@ -39,9 +40,9 @@ import { HistoryStore } from '../model/history.store';
                       <span class="text-[13px] text-stone-600">{{ meta(entry) }}</span>
                     </span>
                     @if (entry.workout.isDeload) {
-                      <span class="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-700">разгрузка</span>
+                      <span class="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-700">{{ 'history.deload' | t }}</span>
                     } @else if (!entry.workout.finishedAt) {
-                      <span class="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">в процессе</span>
+                      <span class="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{{ 'history.inProgress' | t }}</span>
                     }
                   </button>
 
@@ -56,29 +57,29 @@ import { HistoryStore } from '../model/history.store';
                             </span>
                           </li>
                         } @empty {
-                          <li class="text-stone-600">Подходов нет</li>
+                          <li class="text-stone-600">{{ 'history.noSets' | t }}</li>
                         }
                       </ul>
                       @if (entry.workout.note) { <p class="text-sm text-stone-600">«{{ entry.workout.note }}»</p> }
 
                       @if (store.confirmDeleteId() === entry.workout.id) {
                         <div class="flex flex-col gap-2 rounded-xl bg-red-50 p-3">
-                          <p class="text-sm text-red-900">Удалить тренировку и все её подходы? Это не отменить.</p>
+                          <p class="text-sm text-red-900">{{ 'history.deleteConfirm' | t }}</p>
                           <div class="flex gap-2">
                             <button uiButton="danger" size="md" type="button" class="flex-1"
                                     [disabled]="store.deletingId() === entry.workout.id" (click)="store.remove(entry.workout.id)">
-                              {{ store.deletingId() === entry.workout.id ? 'Удаляю…' : 'Да, удалить' }}
+                              {{ (store.deletingId() === entry.workout.id ? 'history.deleting' : 'history.yesDelete') | t }}
                             </button>
-                            <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="store.cancelDelete()">Отмена</button>
+                            <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="store.cancelDelete()">{{ 'common.cancel' | t }}</button>
                           </div>
                         </div>
                       } @else {
                         <div class="flex gap-2">
                           @if (entry.workout.dayId) {
                             <a uiButton="secondary" size="md" class="flex-1" routerLink="/today"
-                               [queryParams]="{ date: entry.workout.date, day: entry.workout.dayId }">Изменить</a>
+                               [queryParams]="{ date: entry.workout.date, day: entry.workout.dayId }">{{ 'history.edit' | t }}</a>
                           }
-                          <button uiButton="danger" size="md" type="button" class="flex-1" (click)="store.askDelete(entry.workout.id)">Удалить</button>
+                          <button uiButton="danger" size="md" type="button" class="flex-1" (click)="store.askDelete(entry.workout.id)">{{ 'common.delete' | t }}</button>
                         </div>
                       }
                     </div>
@@ -87,7 +88,7 @@ import { HistoryStore } from '../model/history.store';
               }
             </section>
           } @empty {
-            <p class="text-sm text-stone-600">Пока пусто. Первая записанная тренировка появится здесь.</p>
+            <p class="text-sm text-stone-600">{{ 'history.empty' | t }}</p>
           }
         }
       }
@@ -100,17 +101,9 @@ export class HistoryPage {
   protected readonly range = formatWeekRange;
   protected readonly sets = formatSets;
 
+  /** «4 упражнения · дорожка 15 мин» */
   protected meta(e: HistoryEntry): string {
-    const n = e.logs.length;
-    const cardio = e.workout.cardioMin ? ` · дорожка ${e.workout.cardioMin} мин` : '';
-    return `${n} ${plural(n, 'упражнение', 'упражнения', 'упражнений')}${cardio}`;
+    const cardio = e.workout.cardioMin ? t('history.cardio', { n: e.workout.cardioMin }) : '';
+    return t('history.exercises', { n: e.logs.length }) + cardio;
   }
-}
-
-/** 1 упражнение, 2 упражнения, 5 упражнений */
-function plural(n: number, one: string, few: string, many: string): string {
-  const m10 = n % 10, m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
 }

@@ -1,5 +1,6 @@
 // apps/web/src/shared/ui/number-input/number-input.ts — UI-кит: число с запятой + кнопки ± шаг
 import { ChangeDetectionStrategy, Component, effect, input, model, signal } from '@angular/core';
+import { TPipe } from '@web/shared/i18n';
 import { hapticSelection } from '@web/shared/lib/telegram';
 
 const BTN =
@@ -18,16 +19,17 @@ const format = (v: number | null): string => (v === null ? '' : String(v).replac
 
 @Component({
   selector: 'ui-number-input',
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex items-center gap-2">
-      <button type="button" class="${BTN}" [attr.aria-label]="'Меньше: ' + label()"
+      <button type="button" class="${BTN}" [attr.aria-label]="'ui.less' | t: { label: label() }"
               [disabled]="value() === null || value()! <= min()" (click)="change(-step())">−</button>
       <input [id]="inputId()" type="text" inputmode="decimal" autocomplete="off" [placeholder]="placeholder()"
              [value]="text()" (input)="onInput($event)" (blur)="text.set(format(value()))"
              class="h-11 w-20 rounded-xl border border-stone-300 bg-white text-center text-lg font-semibold tabular-nums
                     outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
-      <button type="button" class="${BTN}" [attr.aria-label]="'Больше: ' + label()"
+      <button type="button" class="${BTN}" [attr.aria-label]="'ui.more' | t: { label: label() }"
               (click)="change(step())">+</button>
     </div>
   `,

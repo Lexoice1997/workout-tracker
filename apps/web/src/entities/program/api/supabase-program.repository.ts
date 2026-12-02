@@ -2,6 +2,7 @@
 import { inject, Injectable } from '@angular/core';
 import type { Tables, TablesUpdate } from '@tracker/db-types';
 import { SUPABASE } from '@web/shared/api';
+import { LOCALE, t, tc } from '@web/shared/i18n';
 import type {
   CatalogExercise, CyclePatch, DayPatch, Equipment, NewExercise, ProgramDay, ProgramSlot, ProgramTemplate, ProgramTree, SlotPatch,
   TemplateLevel, TrainingPreferences,
@@ -24,7 +25,7 @@ const bySort = <T extends { readonly sort: number }>(a: T, b: T) => a.sort - b.s
 
 const DAY_COLUMNS = 'id, code, title, weekday, sort';
 const toDay = (d: Pick<Tables<'program_days'>, 'id' | 'code' | 'title' | 'weekday' | 'sort'>): ProgramDay => ({
-  id: d.id, code: d.code, title: d.title, weekday: d.weekday, sort: d.sort,
+  id: d.id, code: d.code, title: tc(d.title), weekday: d.weekday, sort: d.sort,
 });
 
 const slotRow = (patch: SlotPatch) => ({
@@ -41,7 +42,7 @@ const toSlot = (r: SlotRow): ProgramSlot => ({
   id: r.id,
   dayId: r.day_id,
   exerciseId: r.exercise_id,
-  name: r.exercises?.name ?? 'Упражнение удалено из каталога',
+  name: r.exercises ? tc(r.exercises.name) : t('program.exerciseRemoved'),
   sets: r.sets,
   repMin: r.rep_min,
   repMax: r.rep_max,
@@ -68,7 +69,7 @@ export class SupabaseProgramRepository extends ProgramRepository {
     const days = [...(data.program_days as readonly DayRow[])].sort(bySort); // сортируем на клиенте: вложенный order — лишняя магия
     return {
       id: data.id,
-      title: data.title,
+      title: tc(data.title),
       cycleStart: data.cycle_start,
       deloadEvery: data.deload_every,
       days: days.map((d) => ({
@@ -91,15 +92,15 @@ export class SupabaseProgramRepository extends ProgramRepository {
     if (error) throw new Error(error.message);
     return (data ?? []).map((p) => ({
       id: p.id,
-      title: p.title,
-      description: p.description,
+      title: tc(p.title),
+      description: tc(p.description),
       level: p.level as TemplateLevel | null, // CHECK в БД
       key: p.template_key,
       days: [...p.program_days].sort(bySort).map((d) => ({
-        title: d.title,
+        title: tc(d.title),
         weekday: d.weekday,
         exercises: [...d.program_exercises].sort(bySort).map((e) => ({
-          name: e.exercises?.name ?? '—',
+          name: tc(e.exercises?.name ?? '—'),
           sets: e.sets,
           repMin: e.rep_min,
           repMax: e.rep_max,
@@ -124,12 +125,14 @@ export class SupabaseProgramRepository extends ProgramRepository {
   override async catalog(): Promise<CatalogExercise[]> {
     const { data, error } = await this.sb.from('exercises').select('id, name, equipment, default_step_kg').order('name');
     if (error) throw new Error(error.message);
-    return (data ?? []).map((r) => ({
-      id: r.id,
-      name: r.name,
-      equipment: r.equipment as Equipment, // CHECK в БД гарантирует одно из пяти значений
-      defaultStepKg: num(r.default_step_kg),
-    }));
+    return (data ?? [])
+      .map((r) => ({
+        id: r.id,
+        name: tc(r.name),
+        equipment: r.equipment as Equipment, // CHECK в БД гарантирует одно из пяти значений
+        defaultStepKg: num(r.default_step_kg),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, LOCALE)); // порядок — по переведённым названиям
   }
 
   override async updateSlot(id: string, patch: SlotPatch): Promise<ProgramSlot> {
@@ -168,7 +171,7 @@ export class SupabaseProgramRepository extends ProgramRepository {
       .insert({ name: input.name, equipment: input.equipment, default_step_kg: input.defaultStepKg })
       .select('id, name, equipment, default_step_kg')
       .single();
-    if (error) throw new Error(error.code === '23505' ? 'Такое упражнение уже есть в каталоге' : error.message);
+    if (error) throw new Error(error.code === '23505' ? t('program.exerciseExists') : error.message);
     return { id: data.id, name: data.name, equipment: data.equipment as Equipment, defaultStepKg: num(data.default_step_kg) };
   }
 

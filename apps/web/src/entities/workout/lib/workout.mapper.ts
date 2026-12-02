@@ -1,6 +1,8 @@
 // apps/web/src/entities/workout/lib/workout.mapper.ts — строки Supabase (snake_case, numeric) → доменные типы
 import type { Tables, TablesInsert } from '@tracker/db-types';
 import type { ActiveProgram, Exercise, PlanSlot, ProgramDay, SetLog, Workout } from '@tracker/domain';
+// Тексты из базы (упражнения каталога, программа, дни) в модели — уже в переводе (tc); в базу пишем только исходные
+import { t, tc } from '@web/shared/i18n';
 
 type DayRow = Pick<Tables<'program_days'>, 'id' | 'code' | 'title' | 'weekday' | 'sort'>;
 
@@ -10,7 +12,7 @@ export type ProgramRow = Pick<Tables<'programs'>, 'id' | 'title' | 'cycle_start'
 
 export type SlotRow = Pick<
   Tables<'program_exercises'>,
-  'id' | 'day_id' | 'exercise_id' | 'sets' | 'rep_min' | 'rep_max' | 'step_kg' | 'start_kg' | 'is_main'
+  'id' | 'day_id' | 'exercise_id' | 'sets' | 'rep_min' | 'rep_max' | 'step_kg' | 'start_kg' | 'is_main' | 'rest_sec'
 > & {
   readonly exercises: Pick<Tables<'exercises'>, 'name' | 'default_step_kg'> | null;
 };
@@ -18,11 +20,19 @@ export type SlotRow = Pick<
 /** numeric из PostgREST может прийти и числом, и строкой — приводим явно */
 const num = (v: number | string | null): number | null => (v === null ? null : Number(v));
 
-const toDay = (r: DayRow): ProgramDay => ({ id: r.id, code: r.code, title: r.title, weekday: r.weekday, sort: r.sort });
+/** Название дня как в базе — для снимка в workouts.day_title: перевод туда не пишем */
+const DB_DAY_TITLES = new WeakMap<ProgramDay, string>();
+export const dbDayTitle = (d: ProgramDay): string => DB_DAY_TITLES.get(d) ?? d.title;
+
+const toDay = (r: DayRow): ProgramDay => {
+  const day: ProgramDay = { id: r.id, code: r.code, title: tc(r.title), weekday: r.weekday, sort: r.sort };
+  DB_DAY_TITLES.set(day, r.title);
+  return day;
+};
 
 export const toActiveProgram = (r: ProgramRow): ActiveProgram => ({
   id: r.id,
-  title: r.title,
+  title: tc(r.title),
   cycleStart: r.cycle_start,
   deloadEvery: r.deload_every,
   days: [...r.program_days].sort((a, b) => a.sort - b.sort).map(toDay),
@@ -32,20 +42,21 @@ export const toPlanSlot = (r: SlotRow): PlanSlot => ({
   id: r.id,
   dayId: r.day_id,
   exerciseId: r.exercise_id,
-  name: r.exercises?.name ?? 'Упражнение удалено из каталога',
+  name: r.exercises ? tc(r.exercises.name) : t('plan.exerciseRemovedFromCatalog'),
   sets: r.sets,
   repMin: r.rep_min,
   repMax: r.rep_max,
   stepKg: num(r.step_kg) ?? num(r.exercises?.default_step_kg ?? null), // шаг слота важнее шага каталога
   startKg: num(r.start_kg),
   isMain: r.is_main,
+  restSec: r.rest_sec,
 });
 
 export type ExerciseRow = Pick<Tables<'exercises'>, 'id' | 'name' | 'equipment' | 'default_step_kg'>;
 
 export const toExercise = (r: ExerciseRow): Exercise => ({
   id: r.id,
-  name: r.name,
+  name: tc(r.name),
   equipment: r.equipment as Exercise['equipment'], // CHECK в БД: одно из пяти значений
   defaultStepKg: num(r.default_step_kg),
 });
@@ -141,8 +152,8 @@ export interface HistoryEntry {
 }
 
 export const toHistoryEntry = (r: HistoryRow): HistoryEntry => ({
-  workout: toWorkout(r),
+  workout: { ...toWorkout(r), dayTitle: tc(r.day_title) }, // только для показа: Workout из истории в базу не пишется
   logs: [...r.set_logs]
     .sort((a, b) => (a.program_exercises?.sort ?? 99) - (b.program_exercises?.sort ?? 99)) // слот удалён — в конец
-    .map((l) => ({ log: logRowToSetLog(l), name: l.exercises?.name ?? 'Упражнение удалено' })),
+    .map((l) => ({ log: logRowToSetLog(l), name: l.exercises ? tc(l.exercises.name) : t('plan.exerciseRemoved') })),
 });
