@@ -134,6 +134,9 @@ export const core: Translation<typeof source> = {
     themeHintManual: 'Your choice is remembered on this device.',
     language: 'Language',
     languageHint: 'The app will restart in the chosen language.',
+    primaryColor: 'Primary color',
+    secondaryColor: 'Secondary color',
+    colorsHint: 'Primary — buttons and highlights. Secondary — streak, deload, protein and warnings. Remembered on this device.',
     training: 'Workout',
     restDefault: 'Default rest',
     restHint: 'The timer starts by itself when you tick off a set. You can change it per exercise right during the workout.',
@@ -192,5 +195,9 @@ export const core: Translation<typeof source> = {
     yesterday: 'Yesterday',
     less: 'Less: {label}',
     more: 'More: {label}',
+  },
+  colors: {
+    standard: 'Standard', violet: 'Violet', blue: 'Blue', teal: 'Teal', green: 'Green',
+    lime: 'Lime', orange: 'Orange', pink: 'Pink', amber: 'Amber', red: 'Red',
   },
 };

@@ -1,11 +1,11 @@
 // apps/web/src/features/edit-day/ui/day-form.ts — название и день недели тренировки
 import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
 import type { DayPatch, ProgramDay } from '@web/entities/program';
-import { LOCALE, TPipe } from '@web/shared/i18n';
+import { dateFormat, LOCALE, TPipe } from '@web/shared/i18n';
 import { UiButton } from '@web/shared/ui';
 
 // Полные названия дней на языке интерфейса: 2024-01-01 — понедельник; с заглавной, как в списке
-const WEEKDAY_LONG = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone: 'UTC' });
+const WEEKDAY_LONG = dateFormat({ weekday: 'long', timeZone: 'UTC' });
 const WEEKDAYS: readonly string[] = Array.from({ length: 7 }, (_, i) => {
   const s = WEEKDAY_LONG.format(new Date(Date.UTC(2024, 0, 1 + i)));
   return s.charAt(0).toLocaleUpperCase(LOCALE) + s.slice(1);

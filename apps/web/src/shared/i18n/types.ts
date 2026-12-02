@@ -1,5 +1,5 @@
 // apps/web/src/shared/i18n/types.ts — форма словарей. Русский — эталон: en и uz обязаны повторить все его ключи
-export type Lang = 'ru' | 'en' | 'uz';
+export type Lang = 'ru' | 'en' | 'uz' | 'kaa';
 
 /** Строка, зависящая от числа: «1 неделя», «2 недели», «5 недель». {n} в тексте подставится */
 export interface Plural {

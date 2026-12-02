@@ -8,8 +8,8 @@
     <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e0f10" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f5f6fa" />
-    <!-- тема, выбранная вручную (shared/lib/theme.ts): ставим до отрисовки, иначе мигнёт системная -->
-    <script>try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+    <!-- тема и свои цвета, выбранные вручную (shared/lib/theme.ts, palette.ts): ставим до отрисовки, иначе мигнут стандартные -->
+    <script>try{var r=document.documentElement,t=localStorage.getItem('theme');if(t==='light'||t==='dark')r.dataset.theme=t;var c=JSON.parse(localStorage.getItem('color-vars')||'{}');for(var k in c)if(/^--p[ld]-[a-z-]+$/.test(k))r.style.setProperty(k,c[k])}catch(e){}</script>
     <link rel="icon" type="image/png" href="favicon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <!-- iOS: иконку на главный экран берёт отсюда, а не из манифеста -->

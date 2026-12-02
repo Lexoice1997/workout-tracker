@@ -3,7 +3,7 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector,
   input, model, signal, viewChild,
 } from '@angular/core';
-import { LOCALE, t, TPipe } from '../../i18n';
+import { dateFormat, LOCALE, t, TPipe } from '../../i18n';
 import { weekdayShort } from '../../lib/format';
 import { todayLocal } from '../../lib/local-date';
 import {
@@ -18,9 +18,9 @@ export interface DatePreset {
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7].map(weekdayShort);
 const MONTH_TITLE = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const LABEL = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const LABEL = dateFormat({ weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const LABEL_YEAR = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const FULL = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const FULL = dateFormat({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const utc = (iso: Iso) => new Date(`${iso}T00:00:00Z`);
 const cap = (s: string) => s.charAt(0).toLocaleUpperCase(LOCALE) + s.slice(1);
 

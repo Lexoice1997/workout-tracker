@@ -43,7 +43,7 @@ const LINK = 'font-medium text-stone-900 underline underline-offset-4';
       }
 
       <!-- язык — до входа: новый человек сразу выбирает свой -->
-      <div role="radiogroup" aria-label="Язык · Language · Til" class="flex justify-center gap-1">
+      <div role="radiogroup" aria-label="Язык · Language · Til" class="flex flex-wrap justify-center gap-1">
         @for (l of langs; track l) {
           <button type="button" role="radio" [attr.aria-checked]="l === current" [attr.lang]="l" (click)="pickLang(l)"
                   class="h-11 rounded-full px-3.5 text-[13px] font-bold"

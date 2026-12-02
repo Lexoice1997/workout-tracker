@@ -8,6 +8,7 @@ import { ExportButtons } from '@web/features/export-data';
 import { lang, LANG_NAMES, LANGS, LOCALE, setLanguage, t, TPipe, type Lang, type TKey } from '@web/shared/i18n';
 import { clearDataCaches } from '@web/shared/lib/clear-data-caches';
 import { formatRest } from '@web/shared/lib/format';
+import { colorPrefs, PRIMARY, SECONDARY, setColors } from '@web/shared/lib/palette';
 import { telegramWebApp } from '@web/shared/lib/telegram';
 import { setThemePref, themePref, type ThemePref } from '@web/shared/lib/theme';
 import { UiButton } from '@web/shared/ui';
@@ -15,6 +16,11 @@ import { UiButton } from '@web/shared/ui';
 const LABEL = 'px-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted';
 const CARD = 'flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-surface';
 const ROW = 'flex min-h-14 items-center gap-3 px-4 py-2';
+// кружок цвета: левая-верхняя половина — светлая тема, правая-нижняя — тёмная
+const SWATCH = 'size-11 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)]';
+const SWATCH_ON = 'ring-2 ring-ink ring-offset-2 ring-offset-surface';
+const split = (light: string, dark: string) => `linear-gradient(135deg, ${light} 50%, ${dark} 50%)`;
+
 const INPUT = 'h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-base outline-none focus:border-accent';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -87,7 +93,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
           </div>
           <div class="flex flex-col gap-2.5 px-4 py-3.5">
             <span id="set-lang" class="text-[15px] font-semibold">{{ 'settings.language' | t }}</span>
-            <div role="radiogroup" aria-labelledby="set-lang" class="grid grid-cols-3 gap-1 rounded-[14px] bg-surface-2 p-1">
+            <div role="radiogroup" aria-labelledby="set-lang" class="grid grid-cols-2 gap-1 rounded-[14px] bg-surface-2 p-1">
               @for (l of langs; track l) {
                 <button type="button" role="radio" [attr.aria-checked]="l === currentLang" [attr.lang]="l" (click)="pickLang(l)"
                         class="min-h-11 rounded-[11px] px-2 text-sm font-bold"
@@ -95,6 +101,32 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
               }
             </div>
             <p class="text-[13px] text-muted">{{ 'settings.languageHint' | t }}</p>
+          </div>
+          @let c = colors();
+          <div class="flex flex-col gap-3 px-4 py-3.5">
+            <div class="flex items-baseline justify-between gap-3">
+              <span id="set-primary" class="text-[15px] font-semibold">{{ 'settings.primaryColor' | t }}</span>
+              <span class="text-[15px] font-bold text-accent-text">{{ primaryLabel() | t }}</span>
+            </div>
+            <div role="radiogroup" aria-labelledby="set-primary" class="flex flex-wrap gap-3">
+              @for (p of primaries; track p.id) {
+                <button type="button" role="radio" [attr.aria-checked]="c.primary === p.id" [attr.aria-label]="p.label | t" [title]="p.label | t"
+                        (click)="pickColors({ primary: p.id })" class="${SWATCH}" [class]="c.primary === p.id ? '${SWATCH_ON}' : ''"
+                        [style.background]="p.bg"></button>
+              }
+            </div>
+            <div class="mt-1 flex items-baseline justify-between gap-3">
+              <span id="set-secondary" class="text-[15px] font-semibold">{{ 'settings.secondaryColor' | t }}</span>
+              <span class="text-[15px] font-bold text-warm">{{ secondaryLabel() | t }}</span>
+            </div>
+            <div role="radiogroup" aria-labelledby="set-secondary" class="flex flex-wrap gap-3">
+              @for (p of secondaries; track p.id) {
+                <button type="button" role="radio" [attr.aria-checked]="c.secondary === p.id" [attr.aria-label]="p.label | t" [title]="p.label | t"
+                        (click)="pickColors({ secondary: p.id })" class="${SWATCH}" [class]="c.secondary === p.id ? '${SWATCH_ON}' : ''"
+                        [style.background]="p.bg"></button>
+              }
+            </div>
+            <p class="text-[13px] text-muted">{{ 'settings.colorsHint' | t }}</p>
           </div>
         </div>
       </section>
@@ -221,6 +253,13 @@ export class SettingsPage implements OnInit {
     { value: 'light', label: 'settings.themeLight' },
     { value: 'dark', label: 'settings.themeDark' },
   ];
+  // цвета
+  protected readonly colors = colorPrefs.asReadonly();
+  protected readonly primaries = PRIMARY.map((p) => ({ id: p.id, label: p.label, bg: split(p.light.accent, p.dark.accent) }));
+  protected readonly secondaries = SECONDARY.map((p) => ({ id: p.id, label: p.label, bg: split(p.light.warm, p.dark.warm) }));
+  protected readonly primaryLabel = computed(() => PRIMARY.find((p) => p.id === this.colors().primary)?.label ?? PRIMARY[0].label);
+  protected readonly secondaryLabel = computed(() => SECONDARY.find((p) => p.id === this.colors().secondary)?.label ?? SECONDARY[0].label);
+
   protected readonly systemHint: TKey = this.inTelegram ? 'settings.themeHintTelegram' : 'settings.themeHintSystem';
 
   ngOnInit(): void {
@@ -259,6 +298,10 @@ export class SettingsPage implements OnInit {
 
   protected pickTheme(pref: ThemePref): void {
     setThemePref(pref);
+  }
+
+  protected pickColors(patch: { primary?: string; secondary?: string }): void {
+    setColors(patch);
   }
 
   protected pickLang(next: Lang): void {

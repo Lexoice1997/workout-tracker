@@ -1,5 +1,5 @@
 // apps/web/src/shared/lib/format.ts — форматирование для UI на языке интерфейса (ru: десятичная запятая, en: точка)
-import { LOCALE } from '@web/shared/i18n';
+import { dateFormat, LOCALE } from '@web/shared/i18n';
 
 // LOCALE известен сразу при загрузке модуля — Intl-форматтеры можно держать в константах
 const KG = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
@@ -30,7 +30,7 @@ export function formatSets(log: { readonly weightKg: number; readonly reps: read
 }
 
 // 2024-01-01 — понедельник: от него берём короткие названия дней на языке интерфейса
-const WEEKDAY_SHORT = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone: 'UTC' });
+const WEEKDAY_SHORT = dateFormat({ weekday: 'short', timeZone: 'UTC' });
 const WEEKDAYS_SHORT = Array.from({ length: 7 }, (_, i) => {
   const s = WEEKDAY_SHORT.format(new Date(Date.UTC(2024, 0, 1 + i))).replace('.', '');
   return s.charAt(0).toLocaleUpperCase(LOCALE) + s.slice(1);
@@ -39,7 +39,7 @@ const WEEKDAYS_SHORT = Array.from({ length: 7 }, (_, i) => {
 /** ISO 1–7 → «Пн»…«Вс» (en: Mon…Sun) */
 export const weekdayShort = (iso: number | null): string => (iso === null ? '—' : (WEEKDAYS_SHORT.at(iso - 1) ?? '—'));
 
-const DATE_LABEL = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const DATE_LABEL = dateFormat({ weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 /** '2026-11-07' → «сб, 7 ноября». UTC — потому что строка без времени и парсится как UTC-полночь */
 export const formatDateLabel = (date: string): string => DATE_LABEL.format(new Date(`${date}T00:00:00Z`));

@@ -4,11 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { ProfileSettings } from '@web/entities/profile';
 import { SessionStore } from '@web/entities/session';
 import { DayPlanStore, OfflineWorkoutRepository, WorkoutRepository } from '@web/entities/workout';
-import { LOCALE, t, TPipe } from '@web/shared/i18n';
+import { dateFormat, LOCALE, t, TPipe } from '@web/shared/i18n';
 import { formatKg, formatScheme, weekdayShort } from '@web/shared/lib/format';
 import { UiButton } from '@web/shared/ui';
 
-const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone: 'UTC' });
+const WEEKDAY = dateFormat({ weekday: 'long', timeZone: 'UTC' });
 const LABEL = 'text-xs font-extrabold uppercase tracking-[0.06em]';
 /** «Жим лёжа» → «жим лёжа»; аббревиатуру в начале («EZ-bar…») не трогаем */
 const lowerFirst = (s: string) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase(LOCALE) + s.slice(1));

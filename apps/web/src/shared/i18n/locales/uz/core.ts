@@ -134,6 +134,9 @@ export const core: Translation<typeof source> = {
     themeHintManual: 'Tanlov shu qurilmada eslab qolinadi.',
     language: 'Til',
     languageHint: 'Ilova tanlangan tilda qayta ishga tushadi.',
+    primaryColor: 'Asosiy rang',
+    secondaryColor: 'Qoʻshimcha rang',
+    colorsHint: 'Asosiy — tugmalar va belgilash. Qoʻshimcha — ketma-ketlik, yengil hafta, oqsil va ogohlantirishlar. Tanlov shu qurilmada eslab qolinadi.',
     training: 'Mashgʻulot',
     restDefault: 'Standart dam olish',
     restHint: 'Yondashuvni belgilaganingizda taymer oʻzi ishga tushadi. Alohida mashq uchun uni mashgʻulot paytida oʻzgartirish mumkin.',
@@ -192,5 +195,9 @@ export const core: Translation<typeof source> = {
     yesterday: 'Kecha',
     less: 'Kamroq: {label}',
     more: 'Koʻproq: {label}',
+  },
+  colors: {
+    standard: 'Standart', violet: 'Binafsha', blue: 'Koʻk', teal: 'Feruza', green: 'Yashil',
+    lime: 'Laym', orange: 'Toʻq sariq', pink: 'Pushti', amber: 'Qahrabo', red: 'Qizil',
   },
 };

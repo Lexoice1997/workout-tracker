@@ -1,4 +1,4 @@
-// apps/web/src/shared/i18n/i18n.ts — язык интерфейса: русский, английский, узбекский.
+// apps/web/src/shared/i18n/i18n.ts — язык интерфейса: русский, английский, узбекский, каракалпакский.
 // Язык выбирается один раз при загрузке и не меняется без перезагрузки: поэтому t() — простая функция, без сигналов.
 // ВАЖНО: не звать t() на верхнем уровне модуля — словарь en/uz подгружается в main.ts уже после импорта модулей.
 // В константах держать ключи (TKey), переводить при показе.
@@ -10,16 +10,17 @@ export type Dictionary = Translation<typeof ru>;
 export type TKey = Paths<typeof ru>;
 
 const KEY = 'lang';
-export const LANGS: readonly Lang[] = ['ru', 'en', 'uz'];
+export const LANGS: readonly Lang[] = ['ru', 'en', 'uz', 'kaa'];
 /** Название языка на нём самом — для переключателя */
-export const LANG_NAMES: Readonly<Record<Lang, string>> = { ru: 'Русский', en: 'English', uz: 'Oʻzbekcha' };
-const LOCALES: Readonly<Record<Lang, string>> = { ru: 'ru-RU', en: 'en-GB', uz: 'uz-Latn-UZ' };
+export const LANG_NAMES: Readonly<Record<Lang, string>> = { ru: 'Русский', en: 'English', uz: 'Oʻzbekcha', kaa: 'Qaraqalpaqsha' };
+// Каракалпакского в Intl нет: числа и месяцы — как в узбекском (названия месяцев те же), дни недели подменяет dateFormat()
+const LOCALES: Readonly<Record<Lang, string>> = { ru: 'ru-RU', en: 'en-GB', uz: 'uz-Latn-UZ', kaa: 'uz-Latn-UZ' };
 
 /** Сохранённый выбор; без выбора — русский (у нынешних пользователей телефон часто на английском, а привыкли к русскому) */
 function detect(): Lang {
   try {
     const saved = localStorage.getItem(KEY);
-    if (saved === 'ru' || saved === 'en' || saved === 'uz') return saved;
+    if (saved === 'ru' || saved === 'en' || saved === 'uz' || saved === 'kaa') return saved;
   } catch {
     /* хранилище недоступно — по умолчанию */
   }
@@ -38,6 +39,7 @@ export async function loadLanguage(): Promise<void> {
   document.documentElement.lang = lang;
   if (lang === 'en') dict = (await import('./locales/en')).en;
   else if (lang === 'uz') dict = (await import('./locales/uz')).uz;
+  else if (lang === 'kaa') dict = (await import('./locales/kaa')).kaa;
 }
 
 /** Сменить язык: запоминаем и перезагружаем — все строки и форматы дат сразу на новом языке */
