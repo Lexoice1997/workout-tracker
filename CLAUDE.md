@@ -24,7 +24,10 @@ pnpm exec steiger apps/web/src                           # архитектур�
 deno check supabase/functions/*/index.ts                 # Edge Functions
 ```
 
-Перед коммитом: `lint test build` и `steiger` зелёные. Новых предупреждений линтера не добавлять.
+**Полные проверки гоняет CI, а не ты.** Не запускай `lint` / `test` / `build` / `steiger` целиком перед каждым коммитом:
+коммить, пушь и смотри результат CI. Красный — чини следующим коммитом.
+Локально — только точечно и когда это реально нужно: `nx test domain` при правке формул в `libs/domain`,
+сборка — если меняешь роуты, конфиг сборки или сомневаешься в типах шаблона. Новых предупреждений линтера не добавлять.
 
 ## Структура
 
@@ -127,7 +130,7 @@ supabase/functions/    Edge Functions, по папке на функцию
 ## Git и CI/CD
 
 - Коммиты — Conventional Commits по-русски: `feat(nutrition): …`, `fix(workout): …`, `refactor(…)`, тело — список изменений.
-- Работа в ветке → проверки зелёные → fast-forward в `main`.
+- Работа в ветке → fast-forward в `main` → CI проверяет. Упал — чинишь сразу, следующим коммитом.
 - **CI** (`.github/workflows/ci.yml`, push в `main` и `claude/**`, PR): lint · test · build · steiger, `deno check` функций.
 - **CD фронтенда**: Cloudflare Workers Builds собирает и выкатывает каждый push в `main` (настроено в Cloudflare).
 - **CD функций** (`deploy-functions.yml`): push в `main` с изменениями в `supabase/functions/**` → `supabase functions deploy`. Нужен секрет репозитория `SUPABASE_ACCESS_TOKEN`.
