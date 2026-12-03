@@ -11,6 +11,7 @@ on:
     paths:
       - 'supabase/functions/**'
       - 'supabase/config.toml'
+      - '.github/workflows/deploy-functions.yml'
   workflow_dispatch:
 
 permissions:
@@ -49,4 +50,5 @@ jobs:
             echo "::warning::Нет секрета SUPABASE_ACCESS_TOKEN — функции не задеплоены"
             exit 0
           fi
-          supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF" --use-api
+          # --yes: CLI спрашивает подтверждение, а в CI терминала нет
+          supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
