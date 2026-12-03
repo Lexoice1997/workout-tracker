@@ -76,7 +76,7 @@ export const training = {
     deloadChip: 'вес −10%',
     extra: 'вне программы',
     rest: 'Отдых {time}',
-    restOff: 'Отдых выкл',
+    restTip: 'Совет: отдых {range}',
     done: 'Упражнение записано',
     remove: 'Убрать упражнение',
     colNo: '№',
@@ -249,5 +249,23 @@ export const training = {
       other: '{n} тренировки',
     },
     empty: 'Рекордов пока нет — запиши первую тренировку.',
+  },
+  restAdvice: {
+    advice: 'Совет: {range} — {why}',
+    apply: 'Поставить {time}',
+    range: {
+      strength: '3–5 мин',
+      compound: '2–3 мин',
+      accessory: '1,5–2 мин',
+      isolation: '1–1,5 мин',
+      endurance: '45–60 с',
+    },
+    why: {
+      strength: 'тяжёлая база на силу',
+      compound: 'базовое упражнение',
+      accessory: 'вспомогательное',
+      isolation: 'изолирующее',
+      endurance: 'много повторов',
+    },
   },
 };

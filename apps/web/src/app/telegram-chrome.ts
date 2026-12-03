@@ -2,6 +2,7 @@
 import { Location } from '@angular/common';
 import { inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
+import { canGoBack } from '@web/shared/lib/nav-history';
 import { telegramWebApp, type TelegramWebApp } from '@web/shared/lib/telegram';
 import { applyTheme, onSchemeChange, setSystemScheme, THEME_BG, type Scheme } from '@web/shared/lib/theme';
 import { filter } from 'rxjs';
@@ -31,14 +32,12 @@ export function setupTelegramChrome(): void {
   setSystemScheme(() => (app.colorScheme === 'dark' ? 'dark' : 'light'));
   app.onEvent?.('themeChanged', applyTheme);
 
-  let navigations = 0;
   app.BackButton.onClick(() => {
     // открыли сразу глубокую страницу — истории нет, идём на главную, а не из приложения
-    if (navigations > 1) location.back();
+    if (canGoBack(location)) location.back();
     else void router.navigateByUrl('/today');
   });
   router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e) => {
-    navigations++;
     const path = e.urlAfterRedirects.split(/[?#]/)[0] ?? '/';
     if (ROOTS.has(path)) app.BackButton.hide();
     else app.BackButton.show();

@@ -9,6 +9,7 @@ import { hapticSelection, hapticSuccess } from '@web/shared/lib/telegram';
 import { uuid } from '@web/shared/lib/uuid';
 import { parseDecimal } from '@web/shared/ui';
 import { ExerciseThumb } from '@web/entities/exercise';
+import { restTip } from '../lib/rest-advice';
 
 const MAX_SETS = 10; // столько помещается в set_logs.reps
 
@@ -92,6 +93,8 @@ export class ExerciseLog implements OnInit {
   private stored = false; // лог уже есть в базе (или в очереди)
   private chain: Promise<void> = Promise.resolve();
 
+  /** Таймер выключен — вместо «Отдых выкл» подсказываем, сколько отдыхать именно здесь */
+  protected readonly restTip = computed(() => restTip(this.card().slot));
   protected readonly bodyweight = computed(() => this.card().slot.stepKg === null);
   protected readonly doneCount = computed(() => this.rows().filter((r) => r.done).length);
   protected readonly complete = computed(() => this.rows().length > 0 && this.doneCount() === this.rows().length);

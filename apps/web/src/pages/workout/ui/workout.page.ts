@@ -3,7 +3,7 @@ import {
   ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, type OnInit, signal, untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { setWeights, swapCandidates, workoutReview, type Exercise, type Workout, type WorkoutReview } from '@tracker/domain';
+import { restAdvice, setWeights, swapCandidates, workoutReview, type Exercise, type Workout, type WorkoutReview } from '@tracker/domain';
 import { ProfileSettings, REST_CHOICES } from '@web/entities/profile';
 import { ProgramRepository, SupabaseProgramRepository, type NewExercise } from '@web/entities/program';
 import { DayPlanStore, OfflineWorkoutRepository, WorkoutRepository, type ExerciseCardVm } from '@web/entities/workout';
@@ -16,6 +16,7 @@ import { UiSheet } from '@web/shared/ui';
 import { RestTimer } from '../model/rest-timer';
 import { ExerciseLog, type ExerciseStats } from './exercise-log';
 import { WorkoutReviewView } from './workout-review';
+import { restAdviceLine } from '../lib/rest-advice';
 
 const SWAP_SCOPES: readonly { readonly id: SwapScope; readonly label: TKey }[] = [
   { id: 'today', label: 'swap.today' },
@@ -148,6 +149,15 @@ export class WorkoutPage implements OnInit {
   /** Отдых упражнения: своё значение или по умолчанию из настроек */
   protected restOf(c: ExerciseCardVm): number {
     return c.slot.restSec ?? this.profile.settings().restDefaultSec;
+  }
+
+  /** Совет по отдыху (правило — restAdvice в @tracker/domain) */
+  protected adviceSec(c: ExerciseCardVm): number {
+    return restAdvice(c.slot).sec;
+  }
+
+  protected adviceLine(c: ExerciseCardVm): string {
+    return restAdviceLine(c.slot);
   }
 
   protected setStats(slotId: string, s: ExerciseStats): void {

@@ -142,6 +142,14 @@
                                 [class]="restOf(c) === sec ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink'">{{ sec === 0 ? ('common.off' | t) : rest(sec) }}</button>
                       }
                     </div>
+                    @let tipSec = adviceSec(c);
+                    <div class="flex items-center justify-between gap-3 rounded-[14px] bg-soft px-3 py-2">
+                      <p class="text-[13px] font-bold text-accent-text">{{ adviceLine(c) }}</p>
+                      @if (restOf(c) !== tipSec) {
+                        <button type="button" class="h-11 shrink-0 rounded-full bg-accent px-3.5 text-sm font-extrabold text-on-accent"
+                                (click)="setRestFor(c, tipSec)">{{ 'restAdvice.apply' | t: { time: rest(tipSec) } }}</button>
+                      }
+                    </div>
                     <p class="text-[13px] font-semibold text-muted">
                       {{ (c.extra ? 'workout.restAutoToday' : 'workout.restAuto') | t }}
                     </p>

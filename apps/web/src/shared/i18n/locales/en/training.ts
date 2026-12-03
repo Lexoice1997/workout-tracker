@@ -73,7 +73,7 @@ export const training: Translation<typeof source> = {
     deloadChip: 'weight −10%',
     extra: 'not in program',
     rest: 'Rest {time}',
-    restOff: 'Rest off',
+    restTip: 'Tip: rest {range}',
     done: 'Exercise logged',
     remove: 'Remove exercise',
     colNo: '#',
@@ -236,5 +236,23 @@ export const training: Translation<typeof source> = {
       other: '{n} workouts',
     },
     empty: 'No records yet — log your first workout.',
+  },
+  restAdvice: {
+    advice: 'Tip: {range} — {why}',
+    apply: 'Set {time}',
+    range: {
+      strength: '3–5 min',
+      compound: '2–3 min',
+      accessory: '1.5–2 min',
+      isolation: '1–1.5 min',
+      endurance: '45–60 s',
+    },
+    why: {
+      strength: 'heavy compound for strength',
+      compound: 'compound lift',
+      accessory: 'accessory lift',
+      isolation: 'isolation lift',
+      endurance: 'high reps',
+    },
   },
 };

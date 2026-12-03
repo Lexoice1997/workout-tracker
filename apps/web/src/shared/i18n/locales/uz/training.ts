@@ -73,7 +73,7 @@ export const training: Translation<typeof source> = {
     deloadChip: 'vazn −10%',
     extra: 'dasturdan tashqari',
     rest: 'Dam olish {time}',
-    restOff: 'Dam olish oʻchiq',
+    restTip: 'Maslahat: dam olish {range}',
     done: 'Mashq yozildi',
     remove: 'Mashqni olib tashlash',
     colNo: '№',
@@ -236,5 +236,23 @@ export const training: Translation<typeof source> = {
       other: '{n} mashgʻulot',
     },
     empty: 'Hozircha rekord yoʻq — birinchi mashgʻulotni yozing.',
+  },
+  restAdvice: {
+    advice: 'Maslahat: {range} — {why}',
+    apply: '{time} qoʻyish',
+    range: {
+      strength: '3–5 daq',
+      compound: '2–3 daq',
+      accessory: '1,5–2 daq',
+      isolation: '1–1,5 daq',
+      endurance: '45–60 s',
+    },
+    why: {
+      strength: 'kuch uchun ogʻir asosiy mashq',
+      compound: 'asosiy mashq',
+      accessory: 'yordamchi mashq',
+      isolation: 'izolyatsion mashq',
+      endurance: 'koʻp takror',
+    },
   },
 };

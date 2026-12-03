@@ -73,7 +73,7 @@ export const training: Translation<typeof source> = {
     deloadChip: 'salmaq −10%',
     extra: 'baǵdarlamadan tıs',
     rest: 'Dem alıw {time}',
-    restOff: 'Dem alıwsız',
+    restTip: 'Másláhát: dem alıw {range}',
     done: 'Shınıǵıw jazıldı',
     remove: 'Shınıǵıwdı alıp taslaw',
     colNo: '№',
@@ -236,5 +236,23 @@ export const training: Translation<typeof source> = {
       other: '{n} trenirovka',
     },
     empty: 'Házirshe rekord joq — birinshi trenirovkanı jazıń.',
+  },
+  restAdvice: {
+    advice: 'Másláhát: {range} — {why}',
+    apply: '{time} qoyıw',
+    range: {
+      strength: '3–5 min',
+      compound: '2–3 min',
+      accessory: '1,5–2 min',
+      isolation: '1–1,5 min',
+      endurance: '45–60 s',
+    },
+    why: {
+      strength: 'kúsh ushın awır tiykarǵı shınıǵıw',
+      compound: 'tiykarǵı shınıǵıw',
+      accessory: 'járdemshi shınıǵıw',
+      isolation: 'izolyaciyalıq shınıǵıw',
+      endurance: 'kóp qaytalaw',
+    },
   },
 };

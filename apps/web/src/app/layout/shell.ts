@@ -5,10 +5,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { AppearanceSync } from '@web/entities/profile';
 import { TPipe } from '@web/shared/i18n';
+import { canGoBack } from '@web/shared/lib/nav-history';
 import { telegramWebApp } from '@web/shared/lib/telegram';
 import { AppNav } from '@web/widgets/app-nav';
 import { SyncStatus } from '@web/widgets/sync-status';
-import { filter, scan } from 'rxjs';
+import { filter, map } from 'rxjs';
 
 /** Экраны вкладок: на них «Назад» не нужна */
 const TAB_ROOTS = new Set(['/today', '/nutrition', '/profile']);
@@ -33,16 +34,17 @@ export class Shell {
   private readonly nav = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
-      // count — сколько экранов открыли внутри оболочки: открыли сразу вложенный — «назад» ведёт в профиль, а не из приложения
-      scan((acc, e) => ({ path: pathOf(e.urlAfterRedirects), count: acc.count + 1 }), { path: '', count: 0 }),
+      map((e) => pathOf(e.urlAfterRedirects)),
     ),
-    { initialValue: { path: pathOf(this.router.url), count: 1 } },
+    { initialValue: pathOf(this.router.url) },
   );
 
-  protected readonly showBack = computed(() => !this.inTelegram && !TAB_ROOTS.has(this.nav().path));
+  protected readonly showBack = computed(() => !this.inTelegram && !TAB_ROOTS.has(this.nav()));
 
   protected back(): void {
-    if (this.nav().count > 1) this.location.back();
+    // открыли сразу вложенный экран — «назад» ведёт в профиль, а не из приложения.
+    // Не счётчик в Shell: из /workout (вне оболочки) Shell создаётся заново, и «назад» уводил в профиль
+    if (canGoBack(this.location)) this.location.back();
     else void this.router.navigateByUrl('/profile');
   }
 }
