@@ -23,16 +23,16 @@ CI-образ фиксирован, поэтому эталон из него в
 
 ### Поменял вид — обнови эталон
 
-1. Удали PNG экрана, который осознанно изменился (или всю папку `__screenshots__`).
-2. Запушь. Job `visual` снимет недостающие эталоны и приложит артефакт `visual-baselines` (в логе — warning).
-3. Скачай и закоммить:
+1. Запушь изменение в `main` — job `visual` покраснеет (это ожидаемо).
+2. Запусти **Actions → Visual baselines → Run workflow** (`changed` — только отличающиеся и новые, `all` — все) или:
 
 ```bash
-RUN=$(gh api "repos/lexoice1997/workout-tracker/actions/runs?head_sha=$(git rev-parse HEAD)" --jq '.workflow_runs[0].id')
-ART=$(gh api "repos/lexoice1997/workout-tracker/actions/runs/$RUN/artifacts" --jq '.artifacts[] | select(.name=="visual-baselines") | .id')
-gh api "repos/lexoice1997/workout-tracker/actions/artifacts/$ART/zip" > /tmp/baselines.zip
-unzip -o /tmp/baselines.zip -d apps/web-e2e/visual/__screenshots__
+gh api -X POST repos/lexoice1997/workout-tracker/actions/workflows/visual-baselines.yml/dispatches -f ref=main -f inputs[mode]=changed
 ```
+
+3. Workflow снимет PNG в docker-образе Playwright и закоммитит их в `main`. Забери: `git pull`.
+
+Перед запуском посмотри diff в артефакте `visual-diff` упавшего job — убедись, что поменялось только то, что хотел.
 
 Тест упал без намерения что-то менять — смотри артефакт `visual-diff` (HTML-отчёт с diff-картинками).
 

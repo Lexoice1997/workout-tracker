@@ -12,6 +12,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env['CI'],
   retries: 0,
+  // в CI эталон не дописывается молча: снимает только visual-baselines.yml
+  updateSnapshots: process.env['CI'] ? 'none' : 'missing',
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never', outputFolder: '../../dist/.playwright/visual/report' }]] : 'list',
   expect: {
     toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: 'disabled', caret: 'hide' },

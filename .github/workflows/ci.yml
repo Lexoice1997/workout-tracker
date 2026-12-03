@@ -76,26 +76,9 @@ jobs:
 
       - run: pnpm exec nx build web
 
-      # нет эталона → снимается и прикладывается артефактом (закоммитить); есть → сравнение
+      # нет эталона или вид поменялся → красный; эталоны снимает workflow visual-baselines.yml
       - name: Сравнение с эталонами
-        run: pnpm exec playwright test -c apps/web-e2e/playwright.visual.config.mts --update-snapshots=missing
-
-      - name: Новые эталоны
-        id: fresh
-        if: always()
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          if [ -n "$(git ls-files --others -- apps/web-e2e/visual/__screenshots__)" ]; then
-            echo "::warning::Сняты новые эталоны — скачай артефакт visual-baselines и закоммить в apps/web-e2e/visual/__screenshots__"
-            echo "new=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.fresh.outputs.new == 'true'
-        with:
-          name: visual-baselines
-          path: apps/web-e2e/visual/__screenshots__/
-          retention-days: 7
+        run: pnpm exec playwright test -c apps/web-e2e/playwright.visual.config.mts
 
       - uses: actions/upload-artifact@v4
         if: failure()
