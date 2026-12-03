@@ -78,7 +78,7 @@ function savedView(): View {
                       <ul class="flex flex-col gap-2 text-sm">
                         @for (item of entry.logs; track item.log.id) {
                           <li class="flex justify-between gap-3">
-                            <span class="min-w-0">{{ item.name }}</span>
+                            <a [routerLink]="['/exercise', item.log.exerciseId]" class="-my-2 min-w-0 py-2 underline decoration-stone-300 underline-offset-4">{{ item.name }}</a>
                             <span class="shrink-0 font-medium tabular-nums">
                               {{ sets(item.log) }}
                             </span>

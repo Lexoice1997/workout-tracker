@@ -1,5 +1,6 @@
 // apps/web/src/pages/workout/ui/exercise-log.ts — карточка упражнения: таблица подходов, у каждого свой вес и повторы
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, type OnInit, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { BAR_KG, bestE1rm, decide, nextPlan, platesPerSide, setWeights, warmupSets, type SetLog, type Workout } from '@tracker/domain';
 import { WorkoutRepository, type ExerciseCardVm } from '@web/entities/workout';
 import { t, TPipe } from '@web/shared/i18n';
@@ -52,7 +53,7 @@ interface RowView extends RowState {
 
 @Component({
   selector: 'app-exercise-log',
-  imports: [TPipe],
+  imports: [RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block scroll-mt-24' },
   template: `
@@ -60,7 +61,10 @@ interface RowView extends RowState {
     <section class="flex flex-col gap-2 rounded-3xl bg-surface p-3" [attr.aria-labelledby]="'ex-title-' + c.slot.id">
       <div class="flex items-start gap-2 px-1 pt-1">
         <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 [id]="'ex-title-' + c.slot.id" class="font-display text-[17px] font-bold leading-tight">{{ c.slot.name }}</h2>
+          <h2 [id]="'ex-title-' + c.slot.id" class="font-display text-[17px] font-bold leading-tight">
+            <!-- карточка упражнения: техника, история, рекорды; таймер отдыха переживёт переход (sessionStorage) -->
+            <a [routerLink]="['/exercise', c.slot.exerciseId]" class="-my-2 inline-flex min-h-11 items-center gap-1 py-2">{{ c.slot.name }}<svg viewBox="0 0 24 24" class="size-4 shrink-0 text-muted" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></a>
+          </h2>
           <div class="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-muted">
             <span>{{ planText() }}</span>
             @if (c.slot.isMain) { <span class="${CHIP} bg-soft text-accent-text">{{ 'log.main' | t }}</span> }

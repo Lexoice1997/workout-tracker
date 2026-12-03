@@ -13,6 +13,8 @@ export interface TelegramWebApp {
   ready(): void;
   /** Открыть t.me-ссылку внутри Telegram (Mini App при этом сворачивается в чат) */
   openTelegramLink?(url: string): void;
+  /** Открыть внешнюю ссылку во встроенном/системном браузере, не закрывая Mini App */
+  openLink?(url: string): void;
   expand(): void;
   disableVerticalSwipes?(): void;
   setHeaderColor(color: string): void;
@@ -97,5 +99,12 @@ export function hapticSuccess(): void {
 export function openTelegramLink(url: string): void {
   const app = telegramWebApp();
   if (app?.openTelegramLink) app.openTelegramLink(url);
+  else window.open(url, '_blank', 'noopener');
+}
+
+/** Внешняя ссылка (YouTube и т.п.): в Mini App — openLink (иначе WebView Telegram может открыть её поверх приложения), в браузере — новая вкладка */
+export function openExternalLink(url: string): void {
+  const app = telegramWebApp();
+  if (app?.openLink) app.openLink(url);
   else window.open(url, '_blank', 'noopener');
 }

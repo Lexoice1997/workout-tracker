@@ -58,6 +58,10 @@ export type Database = {
           equipment: string
           default_step_kg: number | null
           muscle: string | null
+          media_slug: string | null
+          youtube_id: string | null
+          video_url: string | null
+          secondary_muscles: string[]
         }
         Insert: {
           id?: string
@@ -66,6 +70,10 @@ export type Database = {
           equipment: string
           default_step_kg?: number | null
           muscle?: string | null
+          media_slug?: string | null
+          youtube_id?: string | null
+          video_url?: string | null
+          secondary_muscles?: string[]
         }
         Update: {
           id?: string
@@ -74,6 +82,10 @@ export type Database = {
           equipment?: string
           default_step_kg?: number | null
           muscle?: string | null
+          media_slug?: string | null
+          youtube_id?: string | null
+          video_url?: string | null
+          secondary_muscles?: string[]
         }
         Relationships: []
       }

@@ -22,6 +22,7 @@ export const core: Translation<typeof source> = {
     update: 'Jańalaw',
   },
   titles: {
+    exercise: 'Shınıǵıw',
     records: 'Rekordlar',
     report: 'Hápte juwmaǵı',
     login: 'Kiriw',

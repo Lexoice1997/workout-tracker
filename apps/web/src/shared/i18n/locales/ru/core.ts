@@ -20,6 +20,7 @@ export const core = {
     update: 'Обновить',
   },
   titles: {
+    exercise: 'Упражнение',
     records: 'Рекорды',
     report: 'Итоги недели',
     login: 'Вход',

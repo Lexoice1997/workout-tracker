@@ -1,6 +1,7 @@
 // apps/web/src/pages/records/ui/records.page.ts — «Рекорды»: лучшее по каждому упражнению за всё время.
 // Считает @tracker/domain (personalRecords) по истории тренировок; сверху — упражнения с весом по e1RM.
 import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { personalRecords, type ExerciseRecords } from '@tracker/domain';
 import { SupabaseWorkoutRepository, WorkoutRepository } from '@web/entities/workout';
 import { TPipe, t } from '@web/shared/i18n';
@@ -12,7 +13,7 @@ const HISTORY_LIMIT = 2000;
 
 @Component({
   selector: 'app-records-page',
-  imports: [TPipe],
+  imports: [RouterLink, TPipe],
   providers: [{ provide: WorkoutRepository, useClass: SupabaseWorkoutRepository }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -47,7 +48,9 @@ const HISTORY_LIMIT = 2000;
             @for (r of records(); track r.exerciseId) {
               <li class="flex flex-col gap-3 rounded-3xl bg-surface p-4">
                 <div class="flex items-baseline justify-between gap-3">
-                  <h2 class="min-w-0 flex-1 truncate text-[15px] font-extrabold">{{ r.exercise }}</h2>
+                  <h2 class="min-w-0 flex-1 text-[15px] font-extrabold">
+                    <a [routerLink]="['/exercise', r.exerciseId]" class="-my-2 flex min-h-11 min-w-0 items-center gap-1 py-2"><span class="truncate">{{ r.exercise }}</span><svg viewBox="0 0 24 24" class="size-4 shrink-0 text-muted" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></a>
+                  </h2>
                   <span class="shrink-0 text-xs font-semibold text-muted">{{ 'records.sessions' | t: { n: r.sessions } }}</span>
                 </div>
                 @if (r.bestE1rm; as e) {
