@@ -1,7 +1,7 @@
 // apps/web/src/entities/session/model/session.store.ts — @ngrx/signals 22, Angular 22
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
-import type { Session } from '@supabase/supabase-js';
+import type { Session } from '@supabase/auth-js';
 import { SUPABASE } from '@web/shared/api';
 import { t, type TKey } from '@web/shared/i18n';
 

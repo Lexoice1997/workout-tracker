@@ -1,7 +1,7 @@
 // apps/web/src/entities/meal/api/meal-estimator.ts — оценка КБЖУ через Edge Function estimate-meal (Claude)
 // supabase-js 2.x: functions.invoke сам подставляет JWT пользователя
 import { inject, Injectable } from '@angular/core';
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { FunctionsHttpError } from '@supabase/functions-js';
 import type { MealItem } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
 import { lang } from '@web/shared/i18n';

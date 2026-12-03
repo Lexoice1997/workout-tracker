@@ -8,7 +8,9 @@
   "targets": {
     "build": {
       "executor": "@angular/build:application",
-      "outputs": ["{options.outputPath}"],
+      "outputs": [
+        "{options.outputPath}"
+      ],
       "defaultConfiguration": "production",
       "options": {
         "outputPath": "dist/apps/web",
@@ -20,7 +22,9 @@
             "input": "apps/web/public"
           }
         ],
-        "styles": ["apps/web/src/styles.css"]
+        "styles": [
+          "apps/web/src/styles.css"
+        ]
       },
       "configurations": {
         "production": {
@@ -28,7 +32,7 @@
           "budgets": [
             {
               "type": "initial",
-              "maximumWarning": "600kb",
+              "maximumWarning": "550kb",
               "maximumError": "1mb"
             },
             {
@@ -44,7 +48,7 @@
           "budgets": [
             {
               "type": "initial",
-              "maximumWarning": "600kb",
+              "maximumWarning": "550kb",
               "maximumError": "1mb"
             },
             {
@@ -101,7 +105,9 @@
       "readyWhen": {
         "signal": true
       },
-      "dependsOn": ["build"],
+      "dependsOn": [
+        "build"
+      ],
       "executor": "@nx/web:file-server",
       "options": {
         "buildTarget": "web:build",

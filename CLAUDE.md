@@ -9,7 +9,7 @@
 |---|---|
 | Монорепо | Nx 24, pnpm |
 | Фронтенд | Angular 22 (standalone, signals, zoneless-ready), @ngrx/signals, Tailwind, Dexie (офлайн) |
-| Бэкенд | Supabase: Postgres + RLS, Auth, Edge Functions (Deno 2), pg_cron, Vault |
+| Бэкенд | Supabase: Postgres + RLS, Auth, Edge Functions (Deno 2), pg_cron, Vault. Клиент — `shared/api` из auth-js + postgrest-js + functions-js (без Realtime/Storage) |
 | ИИ | Claude API из Edge Functions (`@anthropic-ai/sdk`), по умолчанию `claude-haiku-5-5` |
 | Деплой | Cloudflare Workers (статика), Supabase (функции) |
 
@@ -142,7 +142,7 @@ supabase/functions/    Edge Functions, по папке на функцию
   (`gh api -X POST repos/lexoice1997/workout-tracker/actions/workflows/visual-baselines.yml/dispatches -f ref=main`),
   он закоммитит новые PNG в ветку; потом `git pull`. Новый экран → строка в `SCREENS` (шторка — в `SHEETS`, файл `scenarios.ts`), данные — в `mock-api.ts`. Подробно — `docs/design-system.md`.
 - **Lighthouse** (`apps/web-e2e/lighthouse/run.mjs`, та же job): холодная загрузка `/login`, пороги perf 85 · a11y 95 · best practices 90 · SEO 80.
-  Упал — отчёт в артефакте `lighthouse`. Чаще всего виноват рост стартового бандла (бюджет 600 kB в `project.json`).
+  Упал — отчёт в артефакте `lighthouse`. Чаще всего виноват рост стартового бандла (бюджет 550 kB в `project.json`; сейчас ~500 kB).
 
 ## Git и CI/CD
 

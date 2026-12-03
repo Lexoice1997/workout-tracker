@@ -1,7 +1,7 @@
 // apps/web/src/pages/report/api/weekly-report.repository.ts — недельный отчёт: цифры из базы → факты → ИИ
 // supabase-js 2.x. Факты считает @tracker/domain (weeklyFacts), текст пишет Edge Function weekly-report.
 import { inject, Injectable } from '@angular/core';
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { FunctionsHttpError } from '@supabase/functions-js';
 import type { Json } from '@tracker/db-types';
 import { weeklyFacts, type IsoDate, type WeeklyFacts, type WeeklyWorkout } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
