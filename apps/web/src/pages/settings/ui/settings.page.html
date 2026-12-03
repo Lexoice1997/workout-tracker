@@ -60,19 +60,18 @@
         </div>
         <p class="text-[13px] text-muted">{{ (theme() === 'system' ? systemHint : 'settings.themeHintManual') | t }}</p>
       </div>
-      <div class="flex flex-col gap-2.5 px-4 py-3.5">
-        <span id="set-lang" class="text-[15px] font-semibold">{{ 'settings.language' | t }}</span>
-        <div role="radiogroup" aria-labelledby="set-lang" class="grid grid-cols-2 gap-1 rounded-[14px] bg-surface-2 p-1">
-          @for (l of langs; track l) {
-            <button type="button" role="radio" [attr.aria-checked]="l === currentLang" [attr.lang]="l" (click)="pickLang(l)"
-                    class="min-h-11 rounded-[11px] px-2 text-sm font-bold"
-                    [class]="l === currentLang ? 'bg-surface text-ink shadow-sm' : 'text-muted'">{{ langNames[l] }}</button>
-          }
-        </div>
-        <p class="text-[13px] text-muted">{{ 'settings.languageHint' | t }}</p>
-      </div>
       @let c = colors();
-      <div class="flex flex-col gap-3 px-4 py-3.5">
+      <!-- цвета — редко меняют, а места занимают много: свёрнуто, в заголовке — текущие два -->
+      <details class="group">
+        <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
+          <span class="flex-1 text-[15px] font-semibold">{{ 'settings.colors' | t }}</span>
+          <span class="flex -space-x-1.5" aria-hidden="true">
+            <span class="size-6 rounded-full ring-2 ring-surface" [style.background]="primaryBg()"></span>
+            <span class="size-6 rounded-full ring-2 ring-surface" [style.background]="secondaryBg()"></span>
+          </span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" class="shrink-0 text-muted transition-transform group-open:rotate-180"><path d="M6 9l6 6 6-6" /></svg>
+        </summary>
+      <div class="flex flex-col gap-3 px-4 pt-1 pb-3.5">
         <div class="flex items-baseline justify-between gap-3">
           <span id="set-primary" class="text-[15px] font-semibold">{{ 'settings.primaryColor' | t }}</span>
           <span class="text-[15px] font-bold text-accent-text">{{ primaryLabel() | t }}</span>
@@ -97,6 +96,18 @@
         </div>
         <p class="text-[13px] text-muted">{{ 'settings.colorsHint' | t }}</p>
       </div>
+      </details>
+      <div class="flex flex-col gap-2.5 px-4 py-3.5">
+        <span id="set-lang" class="text-[15px] font-semibold">{{ 'settings.language' | t }}</span>
+        <div role="radiogroup" aria-labelledby="set-lang" class="grid grid-cols-2 gap-1 rounded-[14px] bg-surface-2 p-1">
+          @for (l of langs; track l) {
+            <button type="button" role="radio" [attr.aria-checked]="l === currentLang" [attr.lang]="l" (click)="pickLang(l)"
+                    class="min-h-11 rounded-[11px] px-2 text-sm font-bold"
+                    [class]="l === currentLang ? 'bg-surface text-ink shadow-sm' : 'text-muted'">{{ langNames[l] }}</button>
+          }
+        </div>
+        <p class="text-[13px] text-muted">{{ 'settings.languageHint' | t }}</p>
+      </div>
     </div>
   </section>
 
@@ -104,20 +115,6 @@
   <section class="flex flex-col gap-2" aria-labelledby="set-training">
     <h2 id="set-training" class="px-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'settings.training' | t }}</h2>
     <div class="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-surface">
-      <div class="flex flex-col gap-2.5 px-4 py-3.5">
-        <div class="flex items-baseline justify-between gap-3">
-          <span id="set-rest" class="text-[15px] font-semibold">{{ 'settings.restDefault' | t }}</span>
-          <span class="text-[15px] font-bold text-accent-text">{{ s.restDefaultSec ? rest(s.restDefaultSec) : ('common.off' | t) }}</span>
-        </div>
-        <div role="radiogroup" aria-labelledby="set-rest" class="flex flex-wrap gap-2">
-          @for (sec of restChoices; track sec) {
-            <button type="button" role="radio" [attr.aria-checked]="s.restDefaultSec === sec" (click)="saveRest(sec)"
-                    class="h-10 min-w-14 rounded-full px-3 text-sm font-extrabold"
-                    [class]="s.restDefaultSec === sec ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink'">{{ sec === 0 ? ('common.off' | t) : rest(sec) }}</button>
-          }
-        </div>
-        <p class="text-[13px] text-muted">{{ 'settings.restHint' | t }}</p>
-      </div>
       <div class="flex min-h-14 items-center gap-3 px-4 py-2">
         <span id="set-vibrate" class="flex-1 text-[15px] font-semibold">{{ 'settings.vibrate' | t }}</span>
         <button type="button" role="switch" aria-labelledby="set-vibrate" [attr.aria-checked]="s.restVibrate" (click)="saveVibrate(!s.restVibrate)"
@@ -126,6 +123,7 @@
         </button>
       </div>
     </div>
+    <p class="px-1 text-[13px] text-muted">{{ 'settings.restHint' | t }}</p>
     @if (trainingError(); as e) { <p role="alert" class="px-1 text-[13px] text-red-600">{{ e }}</p> }
   </section>
 

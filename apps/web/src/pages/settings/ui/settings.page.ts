@@ -1,7 +1,7 @@
 // apps/web/src/pages/settings/ui/settings.page.ts — «Настройки»: аккаунт, вид, тренировка, данные, выход и удаление
 import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { AppearanceSync, ProfileSettings, REST_CHOICES } from '@web/entities/profile';
+import { AppearanceSync, ProfileSettings } from '@web/entities/profile';
 import { SessionStore } from '@web/entities/session';
 import { WorkoutOutbox } from '@web/entities/workout';
 import { Outbox } from '@web/shared/lib/outbox';
@@ -35,7 +35,6 @@ export class SettingsPage implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly rest = formatRest;
-  protected readonly restChoices = REST_CHOICES;
   /** Слово для подтверждения удаления на языке интерфейса: случайно не напечатаешь */
   protected readonly deleteWord = () => t('settings.deleteWord');
   protected readonly langs = LANGS;
@@ -77,6 +76,8 @@ export class SettingsPage implements OnInit {
   protected readonly primaries = PRIMARY.map((p) => ({ id: p.id, label: p.label, bg: split(p.light.accent, p.dark.accent) }));
   protected readonly secondaries = SECONDARY.map((p) => ({ id: p.id, label: p.label, bg: split(p.light.warm, p.dark.warm) }));
   protected readonly primaryLabel = computed(() => PRIMARY.find((p) => p.id === this.colors().primary)?.label ?? PRIMARY[0].label);
+  protected readonly primaryBg = computed(() => (this.primaries.find((p) => p.id === this.colors().primary) ?? this.primaries[0])?.bg ?? '');
+  protected readonly secondaryBg = computed(() => (this.secondaries.find((p) => p.id === this.colors().secondary) ?? this.secondaries[0])?.bg ?? '');
   protected readonly secondaryLabel = computed(() => SECONDARY.find((p) => p.id === this.colors().secondary)?.label ?? SECONDARY[0].label);
 
   protected readonly systemHint: TKey = this.inTelegram ? 'settings.themeHintTelegram' : 'settings.themeHintSystem';
@@ -131,15 +132,11 @@ export class SettingsPage implements OnInit {
     setLanguage(next); // перезагрузка: все строки и даты сразу на новом языке
   }
 
-  protected async saveRest(restDefaultSec: number): Promise<void> {
-    await this.saveTraining({ restDefaultSec });
-  }
-
   protected async saveVibrate(restVibrate: boolean): Promise<void> {
     await this.saveTraining({ restVibrate });
   }
 
-  private async saveTraining(patch: { restDefaultSec?: number; restVibrate?: boolean }): Promise<void> {
+  private async saveTraining(patch: { restVibrate?: boolean }): Promise<void> {
     this.trainingError.set(null);
     try {
       await this.profile.save(patch);

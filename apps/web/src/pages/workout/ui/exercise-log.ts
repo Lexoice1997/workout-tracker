@@ -62,7 +62,7 @@ export class ExerciseLog implements OnInit {
 
   readonly card = input.required<ExerciseCardVm>();
   readonly workout = input.required<Workout>();
-  /** Отдых после подхода у этого упражнения, секунды (уже с учётом настроек); 0 — выключен */
+  /** Отдых после подхода у этого упражнения, секунды (своё значение или совет); 0 — выключен */
   readonly restSec = input(0);
 
   /** Лог сохранён (создан или перезаписан) */
@@ -95,6 +95,8 @@ export class ExerciseLog implements OnInit {
 
   /** Таймер выключен — вместо «Отдых выкл» подсказываем, сколько отдыхать именно здесь */
   protected readonly restTip = computed(() => restTip(this.card().slot));
+  /** Своё время задано — показываем его; нет (по совету) или выключен — совет */
+  protected readonly ownRest = computed(() => (this.card().slot.restSec ?? 0) > 0);
   protected readonly bodyweight = computed(() => this.card().slot.stepKg === null);
   protected readonly doneCount = computed(() => this.rows().filter((r) => r.done).length);
   protected readonly complete = computed(() => this.rows().length > 0 && this.doneCount() === this.rows().length);

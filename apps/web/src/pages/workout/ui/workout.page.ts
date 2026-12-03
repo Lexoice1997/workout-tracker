@@ -146,9 +146,9 @@ export class WorkoutPage implements OnInit {
     void this.profile.load();
   }
 
-  /** Отдых упражнения: своё значение или по умолчанию из настроек */
+  /** Отдых упражнения: своё значение (0 — выключен) или совет под упражнение (restAdvice) */
   protected restOf(c: ExerciseCardVm): number {
-    return c.slot.restSec ?? this.profile.settings().restDefaultSec;
+    return c.slot.restSec ?? restAdvice(c.slot).sec;
   }
 
   /** Совет по отдыху (правило — restAdvice в @tracker/domain) */

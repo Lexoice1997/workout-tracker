@@ -39,7 +39,7 @@
     <button type="button" class="flex h-8 items-center gap-1.5 rounded-full bg-surface-2 px-2.5 text-xs font-extrabold"
             [class]="restSec() > 0 ? 'text-ink' : 'text-muted'" aria-haspopup="dialog" (click)="restClick.emit()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6" /></svg>
-      {{ restSec() > 0 ? ('log.rest' | t: { time: rest(restSec()) }) : restTip() }}
+      {{ ownRest() ? ('log.rest' | t: { time: rest(restSec()) }) : restTip() }}
     </button>
     @if (canSwap()) {
       <!-- тренажёр занят: аналог на ту же группу мышц -->
