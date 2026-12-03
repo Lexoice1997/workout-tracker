@@ -43,6 +43,7 @@ apps/web-e2e/          Playwright (в CI не гоняется — нужен ж
 libs/domain/           @tracker/domain — чистый TS: прогрессия, e1RM, питание, недели, советы. Без Angular и Supabase
 libs/design-tokens/    @tracker/design-tokens — цвета, скругления, шрифты (TS → generated/tokens.css для Tailwind; RN читает TS)
 libs/db-types/         @tracker/db-types — типы БД (supabase gen types / правка руками)
+docs/                  design-system.md (токены, скриншоты, a11y), react-native.md (план мобильного приложения)
 supabase/migrations/   SQL-миграции, по файлу на изменение
 supabase/functions/    Edge Functions, по папке на функцию
 ```
