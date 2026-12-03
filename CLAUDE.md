@@ -140,7 +140,9 @@ supabase/functions/    Edge Functions, по папке на функцию
 - **Скриншот-тесты** (`apps/web-e2e/visual`, job `visual` в CI): 7 экранов и 6 шторок × 2 темы на заглушках API. Эталоны снимает только CI
   (docker Playwright) — локальные снимки не коммитить. Поменял вид осознанно → запусти workflow `visual-baselines.yml`
   (`gh api -X POST repos/lexoice1997/workout-tracker/actions/workflows/visual-baselines.yml/dispatches -f ref=main`),
-  он закоммитит новые PNG в ветку; потом `git pull`. Новый экран → строка в `SCREENS` (шторка — в `SHEETS`), данные — в `mock-api.ts`. Подробно — `docs/design-system.md`.
+  он закоммитит новые PNG в ветку; потом `git pull`. Новый экран → строка в `SCREENS` (шторка — в `SHEETS`, файл `scenarios.ts`), данные — в `mock-api.ts`. Подробно — `docs/design-system.md`.
+- **Lighthouse** (`apps/web-e2e/lighthouse/run.mjs`, та же job): холодная загрузка `/login`, пороги perf 85 · a11y 95 · best practices 90 · SEO 80.
+  Упал — отчёт в артефакте `lighthouse`. Чаще всего виноват рост стартового бандла (бюджет 600 kB в `project.json`).
 
 ## Git и CI/CD
 

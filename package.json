@@ -55,6 +55,7 @@
     "eslint-plugin-playwright": "^1.6.2",
     "jsdom": "^27.1.0",
     "jsonc-eslint-parser": "^2.1.0",
+    "lighthouse": "13.6.0",
     "nx": "24.0.3",
     "postcss": "^8.5.32",
     "prettier": "~3.6.2",

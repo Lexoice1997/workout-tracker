@@ -1,0 +1,4 @@
+# apps/web/public/robots.txt — личный дневник: индексировать нечего, кроме страницы входа
+User-agent: *
+Allow: /login
+Disallow: /
