@@ -5,6 +5,7 @@
 //
 // POST { confirm: 'DELETE' }  с Authorization: Bearer <jwt>  →  { status: 'deleted' }
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
+import { serve } from '../_shared/sentry.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*', // авторизация — Bearer-токеном, не куками
@@ -15,7 +16,7 @@ const CORS = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-Deno.serve(async (req) => {
+serve('delete-account', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json(405, { error: 'Только POST' });
 

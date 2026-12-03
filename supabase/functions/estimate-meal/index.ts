@@ -11,6 +11,7 @@
 // Telegram-бот зовёт так же, но с заголовком x-bot-secret (секрет вебхука из Vault) и userId в теле.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.8.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
+import { serve } from '../_shared/sentry.ts';
 
 const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-haiku-5-5';
 // Серверный повтор при отказе классификатора есть у Opus / Sonnet / Fable; у Haiku его нет — параметр не шлём, иначе 400
@@ -100,7 +101,7 @@ function localDay(timezone: string): string {
   }
 }
 
-Deno.serve(async (req) => {
+serve('estimate-meal', async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method !== 'POST') return json(405, { error: 'Только POST', code: 'method' });
 

@@ -5,6 +5,7 @@
 // Каждое напоминание — не чаще раза в день (notification_log). Без ИИ: только запросы к своей базе.
 // Вызов: POST с заголовком x-cron-secret — секрет reminders_cron_secret из Vault (pg_cron берёт оттуда же).
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
+import { serve } from '../_shared/sentry.ts';
 
 type Lang = 'ru' | 'en' | 'uz' | 'kaa';
 type Kind = 'workout' | 'food' | 'weekly';
@@ -145,7 +146,7 @@ interface Due {
   readonly kcalTarget: number | null;
 }
 
-Deno.serve(async (req) => {
+serve('reminders', async (req) => {
   const token = Deno.env.get('TELEGRAM_BOT_TOKEN');
   const url = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');

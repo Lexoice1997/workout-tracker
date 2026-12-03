@@ -9,6 +9,7 @@
 // Настройка вебхука: POST ?action=setup с заголовком x-setup-secret: <тот же секрет>; ?action=info — getWebhookInfo.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { createTelegramUser, linkedUser } from '../_shared/telegram-account.ts';
+import { serve } from '../_shared/sentry.ts';
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
@@ -263,7 +264,7 @@ async function quickLog(text: string, userId: string, lang: Lang, admin: Supabas
   return T.water(ml, fmt1(total / 1000, lang), fmt1(goal / 1000, lang));
 }
 
-Deno.serve(async (req) => {
+serve('telegram-bot', async (req) => {
   const token = Deno.env.get('TELEGRAM_BOT_TOKEN');
   const url = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');

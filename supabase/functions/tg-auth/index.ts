@@ -12,6 +12,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { createTelegramUser, linkedUser, linkTelegram, sessionFor, sha256 } from '../_shared/telegram-account.ts';
 import { validateInitData } from './init-data.ts';
+import { serve } from '../_shared/sentry.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*', // авторизация — подписью, секретом опроса и Bearer, не куками
@@ -26,7 +27,7 @@ const fail = (status: number, code: string, error: string) => json(status, { err
 const env = (name: string) => Deno.env.get(name) ?? '';
 const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 
-Deno.serve(async (req) => {
+serve('tg-auth', async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method !== 'POST') return fail(405, 'bad_request', 'Только POST');
 

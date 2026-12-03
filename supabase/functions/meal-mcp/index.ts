@@ -11,6 +11,7 @@
 // Секреты функции: MCP_SECRET (≥ 32 случайных символа), MCP_USER_ID (uuid твоего пользователя).
 
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
+import { serve } from '../_shared/sentry.ts';
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
@@ -225,7 +226,7 @@ function safeEqual(a: string, b: string): boolean {
 const json = (status: number, body: unknown) =>
   new Response(body === null ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-Deno.serve(async (req) => {
+serve('meal-mcp', async (req) => {
   if (SECRET.length < 32 || !USER_ID || !url || !serviceKey) return json(500, { error: 'Не заданы MCP_SECRET (≥ 32 символа) / MCP_USER_ID' });
 
   // /functions/v1/meal-mcp/<secret> — секрет последний сегмент пути

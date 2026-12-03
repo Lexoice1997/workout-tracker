@@ -121,6 +121,8 @@ supabase/functions/    Edge Functions, по папке на функцию
 - `verify_jwt = false` в `config.toml`, авторизация внутри: `admin.auth.getUser(jwt)` (пользователь) или секрет в заголовке (cron, вебхук).
 - Ответ об ошибке — JSON `{ error, code }`; клиент ветвится по `code`, текст пользователю — из i18n.
 - Ничего, что стоит денег (Claude API), без лимита: см. `consume_ai_quota` / `release_ai_quota`.
+- Вход — `serve('<имя>', handler)` из `_shared/sentry.ts`, не `Deno.serve`: исключения и ответы 5xx уходят в Sentry
+  (секрет `SENTRY_DSN`; нет — выключено). Тело запроса и ответа в Sentry не шлём.
 
 ## ИИ
 
