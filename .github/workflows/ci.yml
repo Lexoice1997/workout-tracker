@@ -53,3 +53,53 @@ jobs:
 
       - name: Type-check
         run: deno check --node-modules-dir=none supabase/functions/*/index.ts
+
+  visual:
+    name: Скриншоты экранов (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # тот же образ, что у @playwright/test в lockfile: шрифты и браузер — как у эталонов
+    container: mcr.microsoft.com/playwright:v1.64.1-noble
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec nx build web
+
+      # нет эталона → снимается и прикладывается артефактом (закоммитить); есть → сравнение
+      - name: Сравнение с эталонами
+        run: pnpm exec playwright test -c apps/web-e2e/playwright.visual.config.mts --update-snapshots=missing
+
+      - name: Новые эталоны
+        id: fresh
+        if: always()
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ -n "$(git ls-files --others -- apps/web-e2e/visual/__screenshots__)" ]; then
+            echo "::warning::Сняты новые эталоны — скачай артефакт visual-baselines и закоммить в apps/web-e2e/visual/__screenshots__"
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.fresh.outputs.new == 'true'
+        with:
+          name: visual-baselines
+          path: apps/web-e2e/visual/__screenshots__/
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-diff
+          path: dist/.playwright/visual/
+          retention-days: 7
