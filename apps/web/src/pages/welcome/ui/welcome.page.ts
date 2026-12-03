@@ -1,11 +1,17 @@
-// apps/web/src/pages/welcome/ui/welcome.page.ts — знакомство: цель, дни, опыт → готовая программа
+// apps/web/src/pages/welcome/ui/welcome.page.ts — знакомство: цель, дни, опыт, о себе → программа и норма питания
 import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
+  ageFromBirthYear, calcTargets, isValidBody, waterTarget, type Activity, type Sex,
+} from '@tracker/domain';
+import { BodyMetricRepository, SupabaseBodyMetricRepository } from '@web/entities/body-metric';
+import { BodyProfileRepository } from '@web/entities/profile';
+import {
   ProgramRepository, SupabaseProgramRepository, type ProgramTemplate, type TrainingPreferences,
 } from '@web/entities/program';
-import { TPipe, type TKey } from '@web/shared/i18n';
-import { weekdayShort } from '@web/shared/lib/format';
+import { LOCALE, TPipe, type TKey } from '@web/shared/i18n';
+import { formatInt, weekdayShort } from '@web/shared/lib/format';
+import { parseDecimal } from '@web/shared/ui';
 import { todayLocal } from '@web/shared/lib/local-date';
 
 type Goal = TrainingPreferences['goal'];
@@ -39,15 +45,25 @@ const TEMPLATE_BY_DAYS: Readonly<Record<number, string>> = {
   2: 'full-body-2', 3: 'full-body-3', 4: 'upper-lower-4', 5: 'upper-lower-arms-5',
 };
 
+/** Активность для нормы — из тренировок в неделю: отдельным вопросом не мучаем */
+const ACTIVITY_BY_DAYS: Readonly<Record<number, Activity>> = { 2: 'light', 3: 'moderate', 4: 'moderate', 5: 'high' };
+/** Последний шаг — готовая программа */
+const LAST = 4;
+const LITERS = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
+
 const OPTION =
   'flex flex-col gap-1 rounded-[18px] border-2 p-4 text-left text-ink transition-colors ' +
   'border-transparent bg-surface aria-checked:border-accent aria-checked:bg-soft';
 const TITLE = 'font-display text-[26px] font-bold leading-tight';
+const FIELD = 'h-14 w-full rounded-[16px] border-2 border-transparent bg-surface px-3.5 text-lg font-bold tabular-nums outline-none focus:border-accent';
 
 @Component({
   selector: 'app-welcome-page',
   imports: [RouterLink, TPipe],
-  providers: [{ provide: ProgramRepository, useClass: SupabaseProgramRepository }],
+  providers: [
+    { provide: ProgramRepository, useClass: SupabaseProgramRepository },
+    { provide: BodyMetricRepository, useClass: SupabaseBodyMetricRepository },
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-5 pt-5 pb-[max(24px,env(safe-area-inset-bottom))]">
@@ -58,12 +74,12 @@ const TITLE = 'font-display text-[26px] font-bold leading-tight';
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
         }
-        <div class="grid flex-1 grid-cols-4 gap-1.5" aria-hidden="true">
-          @for (i of [0, 1, 2, 3]; track i) {
+        <div class="grid flex-1 grid-cols-5 gap-1.5" aria-hidden="true">
+          @for (i of [0, 1, 2, 3, 4]; track i) {
             <span class="h-1.5 rounded-full" [class]="i <= step() ? 'bg-accent' : 'bg-track'"></span>
           }
         </div>
-        <span class="text-sm font-bold text-muted">{{ step() < 3 ? ('welcome.stepOf' | t: { step: step() + 1, total: 3 }) : ('welcome.done' | t) }}</span>
+        <span class="text-sm font-bold text-muted">{{ step() < ${LAST} ? ('welcome.stepOf' | t: { step: step() + 1, total: ${LAST} }) : ('welcome.done' | t) }}</span>
       </header>
 
       @switch (step()) {
@@ -116,6 +132,54 @@ const TITLE = 'font-display text-[26px] font-bold leading-tight';
             </div>
           </section>
         }
+        @case (3) {
+          <section class="flex flex-col gap-5">
+            <div class="flex flex-col gap-2">
+              <h1 class="${TITLE}">{{ 'welcome.bodyTitle' | t }}</h1>
+              <p class="text-base text-muted">{{ 'welcome.bodyHint' | t }}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5" role="radiogroup" [attr.aria-label]="'calc.sex' | t">
+              <button type="button" role="radio" [attr.aria-checked]="sex() === 'male'" (click)="sex.set('male')" class="${OPTION} items-center py-3.5 text-[17px] font-extrabold">{{ 'calc.male' | t }}</button>
+              <button type="button" role="radio" [attr.aria-checked]="sex() === 'female'" (click)="sex.set('female')" class="${OPTION} items-center py-3.5 text-[17px] font-extrabold">{{ 'calc.female' | t }}</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <label class="flex flex-col gap-1.5">
+                <span class="text-[13px] font-semibold text-muted">{{ 'calc.birthYear' | t }}</span>
+                <input type="text" inputmode="numeric" maxlength="4" placeholder="1995" [value]="birthYear()" (input)="birthYear.set($any($event.target).value)" class="${FIELD}" />
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="text-[13px] font-semibold text-muted">{{ 'calc.height' | t }}</span>
+                <input type="text" inputmode="numeric" maxlength="3" placeholder="178" [value]="height()" (input)="height.set($any($event.target).value)" class="${FIELD}" />
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="text-[13px] font-semibold text-muted">{{ 'calc.weight' | t }}</span>
+                <input type="text" inputmode="decimal" maxlength="5" placeholder="78" [value]="weight()" (input)="weight.set($any($event.target).value)" class="${FIELD}" />
+              </label>
+            </div>
+            @if (norm(); as n) {
+              <!-- норма считается сразу — видно, ради чего эти вопросы -->
+              <div class="flex flex-col gap-3 rounded-[20px] bg-accent p-4 text-on-accent" role="status">
+                <span class="text-xs font-extrabold uppercase tracking-[0.06em] text-on-accent-muted">{{ 'welcome.normTitle' | t }}</span>
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="flex flex-col">
+                    <span class="font-display text-2xl font-bold leading-none">{{ int(n.kcal) }}</span>
+                    <span class="text-xs font-semibold text-on-accent-muted">{{ 'welcome.normKcal' | t }}</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-display text-2xl font-bold leading-none">{{ n.protein }}</span>
+                    <span class="text-xs font-semibold text-on-accent-muted">{{ 'welcome.normProtein' | t }}</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-display text-2xl font-bold leading-none">{{ liters(n.waterMl) }}</span>
+                    <span class="text-xs font-semibold text-on-accent-muted">{{ 'welcome.normWater' | t }}</span>
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <p class="rounded-[18px] bg-surface px-4 py-3 text-sm text-muted">{{ 'welcome.bodySkip' | t }}</p>
+            }
+          </section>
+        }
         @default {
           <section class="flex flex-col gap-4">
             @if (template(); as tpl) {
@@ -152,7 +216,7 @@ const TITLE = 'font-display text-[26px] font-bold leading-tight';
         @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
         <button type="button" (click)="next()" [disabled]="!canNext() || pending()"
                 class="h-[60px] rounded-[18px] bg-accent text-lg font-extrabold text-on-accent disabled:opacity-40">
-          {{ (step() < 3 ? 'welcome.next' : pending() ? 'welcome.creating' : 'welcome.start') | t }}
+          {{ (step() === 3 && !norm() ? 'welcome.skip' : step() < ${LAST} ? 'welcome.next' : pending() ? 'welcome.creating' : 'welcome.start') | t }}
         </button>
       </div>
     </main>
@@ -161,6 +225,8 @@ const TITLE = 'font-display text-[26px] font-bold leading-tight';
 export class WelcomePage implements OnInit {
   private readonly repo = inject(ProgramRepository);
   private readonly router = inject(Router);
+  private readonly body = inject(BodyProfileRepository);
+  private readonly metrics = inject(BodyMetricRepository);
 
   protected readonly goals = GOALS;
   protected readonly days = DAYS;
@@ -171,6 +237,27 @@ export class WelcomePage implements OnInit {
   protected readonly goal = signal<Goal | null>(null);
   protected readonly daysPerWeek = signal<number | null>(null);
   protected readonly experience = signal<Experience | null>(null);
+
+  // о себе: всё необязательно — без этого просто не будет нормы питания
+  protected readonly sex = signal<Sex | null>(null);
+  protected readonly birthYear = signal('');
+  protected readonly height = signal('');
+  protected readonly weight = signal('');
+  protected readonly int = formatInt;
+
+  /** Анкета заполнена и правдоподобна — норма ккал, белка и воды; иначе null */
+  protected readonly norm = computed(() => {
+    const sex = this.sex();
+    const birthYear = Number(this.birthYear());
+    const heightCm = parseDecimal(this.height()) ?? Number.NaN;
+    const weightKg = parseDecimal(this.weight()) ?? Number.NaN;
+    const age = ageFromBirthYear(birthYear, new Date().getFullYear());
+    if (!sex || !Number.isInteger(birthYear) || !isValidBody({ age, heightCm, weightKg })) return null;
+    const activity = ACTIVITY_BY_DAYS[this.daysPerWeek() ?? 3] ?? 'moderate';
+    const goal = this.goal() ?? 'fit';
+    const t = calcTargets({ sex, age, heightCm, weightKg, activity, goal });
+    return { ...t, waterMl: waterTarget(null, weightKg), sex, birthYear, heightCm, weightKg, activity, goal };
+  });
 
   private readonly templates = signal<readonly ProgramTemplate[]>([]);
   protected readonly loadError = signal<string | null>(null);
@@ -187,6 +274,7 @@ export class WelcomePage implements OnInit {
       case 0: return this.goal() !== null;
       case 1: return this.daysPerWeek() !== null;
       case 2: return this.experience() !== null;
+      case 3: return true; // «о себе» можно пропустить
       default: return this.template() !== null;
     }
   });
@@ -199,6 +287,23 @@ export class WelcomePage implements OnInit {
     }
   }
 
+  protected liters(ml: number): string {
+    return LITERS.format(ml / 1000);
+  }
+
+  /** Анкета → профиль (пол, год, рост, активность, норма ккал и белка) и первый замер веса */
+  private async saveBody(): Promise<void> {
+    const n = this.norm();
+    if (!n) return;
+    await Promise.all([
+      this.body.save(
+        { sex: n.sex, birthYear: n.birthYear, heightCm: Math.round(n.heightCm), activity: n.activity, goal: n.goal },
+        { kcal: n.kcal, protein: n.protein },
+      ),
+      this.metrics.save({ date: todayLocal(), weightKg: n.weightKg, waistCm: null, chestCm: null, bicepsRCm: null, bicepsLCm: null }),
+    ]);
+  }
+
   protected back(): void {
     this.error.set(null);
     this.step.update((s) => Math.max(0, s - 1));
@@ -206,7 +311,7 @@ export class WelcomePage implements OnInit {
 
   protected async next(): Promise<void> {
     if (!this.canNext() || this.pending()) return;
-    if (this.step() < 3) {
+    if (this.step() < LAST) {
       this.step.update((s) => s + 1);
       return;
     }
@@ -218,6 +323,7 @@ export class WelcomePage implements OnInit {
     try {
       // ответы — в профиль; если не сохранились, программа важнее: не блокируем
       await this.repo.savePreferences({ goal, experience, daysPerWeek: days }).catch(() => undefined);
+      await this.saveBody().catch(() => undefined); // норму можно задать и потом, в «Питании»
       await this.repo.createFromTemplate(t.id, todayLocal());
       await this.router.navigateByUrl('/today', { replaceUrl: true });
     } catch (e) {
