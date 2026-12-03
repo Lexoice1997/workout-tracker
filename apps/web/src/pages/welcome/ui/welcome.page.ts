@@ -79,7 +79,7 @@ const FIELD = 'h-14 w-full rounded-[16px] border-2 border-transparent bg-surface
             <span class="h-1.5 rounded-full" [class]="i <= step() ? 'bg-accent' : 'bg-track'"></span>
           }
         </div>
-        <span class="text-sm font-bold text-muted">{{ step() < ${LAST} ? ('welcome.stepOf' | t: { step: step() + 1, total: ${LAST} }) : ('welcome.done' | t) }}</span>
+        <span class="text-sm font-bold text-muted">{{ step() < last ? ('welcome.stepOf' | t: { step: step() + 1, total: last }) : ('welcome.done' | t) }}</span>
       </header>
 
       @switch (step()) {
@@ -216,7 +216,7 @@ const FIELD = 'h-14 w-full rounded-[16px] border-2 border-transparent bg-surface
         @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
         <button type="button" (click)="next()" [disabled]="!canNext() || pending()"
                 class="h-[60px] rounded-[18px] bg-accent text-lg font-extrabold text-on-accent disabled:opacity-40">
-          {{ (step() === 3 && !norm() ? 'welcome.skip' : step() < ${LAST} ? 'welcome.next' : pending() ? 'welcome.creating' : 'welcome.start') | t }}
+          {{ (step() === 3 && !norm() ? 'welcome.skip' : step() < last ? 'welcome.next' : pending() ? 'welcome.creating' : 'welcome.start') | t }}
         </button>
       </div>
     </main>
@@ -244,6 +244,7 @@ export class WelcomePage implements OnInit {
   protected readonly height = signal('');
   protected readonly weight = signal('');
   protected readonly int = formatInt;
+  protected readonly last = LAST;
 
   /** Анкета заполнена и правдоподобна — норма ккал, белка и воды; иначе null */
   protected readonly norm = computed(() => {
