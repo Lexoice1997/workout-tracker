@@ -47,5 +47,7 @@ Thumbs.db
 .angular
 
 __screenshots__/
+# эталоны скриншот-тестов — в git (снимает .github/workflows/visual-baselines.yml)
+!apps/web-e2e/visual/__screenshots__/
 vitest.config.*.timestamp*
 .vitest
