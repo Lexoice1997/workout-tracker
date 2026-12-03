@@ -135,7 +135,10 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
                           }
                           <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span class="flex flex-wrap items-center gap-x-2 text-[15px] font-medium">
-                              {{ s.name }}
+                              <!-- в режиме перестановки — просто текст: ссылка мешала бы стрелкам -->
+                              @if (reorder) { {{ s.name }} } @else {
+                                <a [routerLink]="['/exercise', s.exerciseId]" class="-my-2 py-2 underline decoration-stone-300 underline-offset-4">{{ s.name }}</a>
+                              }
                               @if (s.isMain) { <span class="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{{ 'program.mainBadge' | t }}</span> }
                             </span>
                             <span class="text-[13px] text-stone-600 tabular-nums">{{ details(s) }}</span>

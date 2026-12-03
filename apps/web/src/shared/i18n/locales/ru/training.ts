@@ -203,6 +203,8 @@ export const training = {
     tabs: { summary: 'Обзор', history: 'История', howTo: 'Техника' },
     tabsLabel: 'Разделы упражнения',
     primary: 'Основная',
+    front: 'Спереди',
+    rear: 'Сзади',
     secondary: 'Вспомогательные',
     muscles: {
       chest: 'Грудь', back: 'Спина', shoulders: 'Плечи', quads: 'Квадрицепсы', hamstrings: 'Бицепс бедра', biceps: 'Бицепс',

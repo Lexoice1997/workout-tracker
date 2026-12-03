@@ -8,6 +8,7 @@ import { openExternalLink } from '@web/shared/lib/telegram';
 import { ExerciseStore, type ExerciseTab, type Period } from '../model/exercise.store';
 import { ExerciseChart } from './exercise-chart';
 import { ExerciseMedia } from './exercise-media';
+import { MuscleMap } from './muscle-map';
 
 const LABEL = 'text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted';
 const CHIP = 'h-11 shrink-0 rounded-full px-4 text-sm font-bold';
@@ -20,7 +21,7 @@ const PERIODS: readonly Period[] = ['m3', 'm6', 'y1', 'all'];
 
 @Component({
   selector: 'app-exercise-page',
-  imports: [ExerciseChart, ExerciseMedia, TPipe],
+  imports: [ExerciseChart, ExerciseMedia, MuscleMap, TPipe],
   providers: [ExerciseStore, { provide: ExerciseRepository, useClass: SupabaseExerciseRepository }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -45,7 +46,9 @@ const PERIODS: readonly Period[] = ['m3', 'm6', 'y1', 'all'];
           <app-exercise-media [name]="ex.name" [slug]="ex.mediaSlug" [videoUrl]="ex.videoUrl" />
 
           <!-- мышцы -->
-          <section class="flex flex-col gap-2">
+          <section class="flex items-center gap-3 rounded-3xl bg-surface p-4">
+            <app-muscle-map class="shrink-0" [primary]="ex.muscle ?? null" [secondary]="ex.secondary" [label]="musclesLabel()" />
+            <div class="flex min-w-0 flex-col gap-2">
             @if (ex.muscle; as m) {
               <p class="text-sm"><span class="text-muted">{{ 'exercise.primary' | t }}:&nbsp;</span><span class="font-bold">{{ muscle(m) }}</span></p>
             }
@@ -53,6 +56,7 @@ const PERIODS: readonly Period[] = ['m3', 'm6', 'y1', 'all'];
               <p class="text-sm"><span class="text-muted">{{ 'exercise.secondary' | t }}:&nbsp;</span>{{ muscles(ex.secondary) }}</p>
             }
             <p class="text-sm"><span class="text-muted">{{ 'picker.equipmentLabel' | t }}:&nbsp;</span>{{ equipment(ex.equipment) }}</p>
+            </div>
           </section>
 
           <div role="tablist" class="flex gap-1 rounded-2xl bg-surface p-1" [attr.aria-label]="'exercise.tabsLabel' | t">
@@ -229,6 +233,13 @@ export class ExercisePage {
     e.preventDefault(); // в Mini App обычная ссылка открылась бы поверх приложения
     openExternalLink(this.youtubeUrl());
   }
+
+  protected readonly musclesLabel = computed(() => {
+    const ex = this.store.detail();
+    if (!ex) return '';
+    const parts = [ex.muscle ? `${t('exercise.primary')}: ${this.muscle(ex.muscle)}` : '', ex.secondary.length ? `${t('exercise.secondary')}: ${this.muscles(ex.secondary)}` : ''];
+    return parts.filter(Boolean).join('. ');
+  });
 
   protected muscle(m: BodyPart): string {
     return t(`exercise.muscles.${m}`);

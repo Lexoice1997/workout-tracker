@@ -192,6 +192,8 @@ export const training: Translation<typeof source> = {
     tabs: { summary: 'Ulıwma', history: 'Tariyx', howTo: 'Texnika' },
     tabsLabel: 'Shınıǵıw bólimleri',
     primary: 'Tiykarǵı',
+    front: 'Aldınan',
+    rear: 'Artınan',
     secondary: 'Járdemshi',
     muscles: {
       chest: 'Kókirek', back: 'Arqa', shoulders: 'Iyin', quads: 'San aldı', hamstrings: 'San artı', biceps: 'Biceps',

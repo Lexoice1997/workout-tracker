@@ -192,6 +192,8 @@ export const training: Translation<typeof source> = {
     tabs: { summary: 'Summary', history: 'History', howTo: 'How to' },
     tabsLabel: 'Exercise sections',
     primary: 'Primary',
+    front: 'Front',
+    rear: 'Back',
     secondary: 'Secondary',
     muscles: {
       chest: 'Chest', back: 'Back', shoulders: 'Shoulders', quads: 'Quads', hamstrings: 'Hamstrings', biceps: 'Biceps',
