@@ -1,6 +1,6 @@
 // apps/web/src/entities/workout/lib/workout.mapper.ts — строки Supabase (snake_case, numeric) → доменные типы
 import type { Tables, TablesInsert } from '@tracker/db-types';
-import type { ActiveProgram, Exercise, PlanSlot, ProgramDay, SetLog, Workout } from '@tracker/domain';
+import { MUSCLES, type ActiveProgram, type Exercise, type Muscle, type PlanSlot, type ProgramDay, type SetLog, type Workout } from '@tracker/domain';
 // Тексты из базы (упражнения каталога, программа, дни) в модели — уже в переводе (tc); в базу пишем только исходные
 import { t, tc } from '@web/shared/i18n';
 
@@ -53,13 +53,14 @@ export const toPlanSlot = (r: SlotRow): PlanSlot => ({
   equipment: (r.exercises?.equipment as PlanSlot['equipment']) ?? null, // CHECK в БД: одно из пяти значений
 });
 
-export type ExerciseRow = Pick<Tables<'exercises'>, 'id' | 'name' | 'equipment' | 'default_step_kg'>;
+export type ExerciseRow = Pick<Tables<'exercises'>, 'id' | 'name' | 'equipment' | 'default_step_kg' | 'muscle'>;
 
 export const toExercise = (r: ExerciseRow): Exercise => ({
   id: r.id,
   name: tc(r.name),
   equipment: r.equipment as Exercise['equipment'], // CHECK в БД: одно из пяти значений
   defaultStepKg: num(r.default_step_kg),
+  muscle: (MUSCLES as readonly string[]).includes(r.muscle ?? '') ? (r.muscle as Muscle) : null,
 });
 
 /** Во view все колонки nullable — строки без ключевых полей отбрасываем */

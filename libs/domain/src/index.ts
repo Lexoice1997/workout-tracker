@@ -14,5 +14,6 @@ export * from './coach/workout-review';
 export * from './coach/weekly-facts';
 export * from './nutrition/targets';
 export * from './progression/warmup';
+export * from './progression/swap';
 export * from './nutrition/water';
 export * from './goals/records';

@@ -1,12 +1,18 @@
 // libs/domain/src/models.ts — @tracker/domain, без импортов Angular/Nest/Supabase
 export type IsoDate = string; // 'YYYY-MM-DD' в поясе пользователя, НЕ new Date().toISOString()
 
+/** Группа мышц: по ней подбирается замена упражнения */
+export type Muscle = 'chest' | 'back' | 'shoulders' | 'quads' | 'hamstrings' | 'biceps' | 'triceps' | 'calves' | 'core';
+export const MUSCLES: readonly Muscle[] = ['chest', 'back', 'shoulders', 'quads', 'hamstrings', 'biceps', 'triceps', 'calves', 'core'];
+
 /** Упражнение из каталога */
 export interface Exercise {
   readonly id: string;
   readonly name: string;
   readonly equipment: 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight';
   readonly defaultStepKg: number | null;
+  /** null/нет — своё упражнение без группы */
+  readonly muscle?: Muscle | null;
 }
 
 /** День программы: «Верх B», вторник */

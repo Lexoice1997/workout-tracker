@@ -3,13 +3,13 @@ import {
   ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, type OnInit, signal, untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { setWeights, workoutReview, type Exercise, type Workout, type WorkoutReview } from '@tracker/domain';
+import { setWeights, swapCandidates, workoutReview, type Exercise, type Workout, type WorkoutReview } from '@tracker/domain';
 import { ProfileSettings, REST_CHOICES } from '@web/entities/profile';
 import { ProgramRepository, SupabaseProgramRepository, type NewExercise } from '@web/entities/program';
 import { DayPlanStore, OfflineWorkoutRepository, WorkoutRepository, type ExerciseCardVm } from '@web/entities/workout';
 import { ExercisePicker } from '@web/features/add-exercise';
 import { FinishPanel } from '@web/features/finish-workout';
-import { LOCALE, t, TPipe } from '@web/shared/i18n';
+import { LOCALE, t, TPipe, type TKey } from '@web/shared/i18n';
 import { formatKg, formatRest } from '@web/shared/lib/format';
 import { telegramWebApp } from '@web/shared/lib/telegram';
 import { UiSheet } from '@web/shared/ui';
@@ -17,6 +17,10 @@ import { RestTimer } from '../model/rest-timer';
 import { ExerciseLog, type ExerciseStats } from './exercise-log';
 import { WorkoutReviewView } from './workout-review';
 
+const SWAP_SCOPES: readonly { readonly id: SwapScope; readonly label: TKey }[] = [
+  { id: 'today', label: 'swap.today' },
+  { id: 'program', label: 'swap.program' },
+];
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** «Жим лёжа» → «жим лёжа»; аббревиатуру в начале («EZ-bar…») не трогаем */
 const lowerFirst = (s: string) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase(LOCALE) + s.slice(1));
@@ -27,7 +31,8 @@ const RING = 2 * Math.PI * 90; // длина окружности кольца r
 /** Отдых после подхода: варианты в шторке; 0 — выключен */
 const QUICK_START = [60, 90, 120, 180] as const;
 
-type Sheet = 'add' | 'finish' | 'rest' | 'review';
+type Sheet = 'add' | 'swap' | 'finish' | 'rest' | 'review';
+type SwapScope = 'today' | 'program';
 
 @Component({
   selector: 'app-workout-page',
@@ -99,8 +104,10 @@ type Sheet = 'add' | 'finish' | 'rest' | 'review';
             </p>
           }
 
-          @for (c of store.allCards(); track c.slot.id) {
+          <!-- track с exerciseId: заменили упражнение в программе — карточка собирается заново с новым планом -->
+          @for (c of store.allCards(); track c.slot.id + c.slot.exerciseId) {
             <app-exercise-log [id]="'ex-' + c.slot.id" [card]="c" [workout]="store.workout()!" [restSec]="restOf(c)"
+                              (swap)="openSwap(c.replaces?.id ?? c.slot.id)"
                               (saved)="store.onSaved($event)" (removed)="store.onRemoved($event)" (discard)="discard(c.slot.id)"
                               (setDone)="startRest(c)" (restClick)="openRest(c.slot.id)" (statsChange)="setStats(c.slot.id, $event)" />
           } @empty {
@@ -122,6 +129,20 @@ type Sheet = 'add' | 'finish' | 'rest' | 'review';
                   @case ('add') {
                     <app-exercise-picker [catalog]="store.catalog()" [taken]="taken()" [pending]="adding()" [error]="addError()"
                                          (pick)="addExercise($event)" (create)="createExercise($event)" />
+                  }
+                  @case ('swap') {
+                    <div class="mb-3 grid grid-cols-2 gap-1 rounded-[16px] bg-surface p-1" role="radiogroup" [attr.aria-label]="'swap.scope' | t">
+                      @for (s of swapScopes; track s.id) {
+                        <button type="button" role="radio" [attr.aria-checked]="swapScope() === s.id" (click)="swapScope.set(s.id)"
+                                class="flex min-h-11 flex-col items-center justify-center rounded-[12px] px-2 py-1.5 text-sm font-extrabold"
+                                [class]="swapScope() === s.id ? 'bg-accent text-on-accent' : 'text-ink'">
+                          {{ s.label | t }}
+                        </button>
+                      }
+                    </div>
+                    <p class="mb-3 px-1 text-[13px] font-semibold text-muted">{{ (swapScope() === 'today' ? 'swap.todayHint' : 'swap.programHint') | t }}</p>
+                    <app-exercise-picker [catalog]="store.catalog()" [taken]="taken()" [suggested]="swapSuggested()" [pending]="adding()" [error]="addError()"
+                                         (pick)="swapTo($event)" (create)="swapToNew($event)" />
                   }
                   @case ('finish') {
                     <app-finish-panel [workout]="store.workout()!" [logged]="loggedTotal()" [total]="store.allCards().length" (finished)="onFinished($event)" />
@@ -205,6 +226,18 @@ export class WorkoutPage implements OnInit {
   protected readonly quickStart = QUICK_START;
 
   protected readonly sheet = signal<Sheet | null>(null);
+  protected readonly swapScopes = SWAP_SCOPES;
+  /** Слот программы, который меняем */
+  private readonly swapSlotId = signal<string | null>(null);
+  protected readonly swapScope = signal<SwapScope>('today');
+  protected readonly swapSlot = computed(() => this.store.slots().find((s) => s.id === this.swapSlotId()) ?? null);
+  /** Аналоги: группа мышц — из каталога (у слота её нет) */
+  protected readonly swapSuggested = computed(() => {
+    const slot = this.swapSlot();
+    const catalog = this.store.catalog() ?? [];
+    const current = catalog.find((e) => e.id === slot?.exerciseId);
+    return current ? swapCandidates(current, catalog, this.taken()) : [];
+  });
   /** Разбор после завершения: показываем в шторке, закрыли — на «Сегодня» */
   protected readonly review = signal<WorkoutReview | null>(null);
   protected readonly adding = signal(false);
@@ -291,11 +324,13 @@ export class WorkoutPage implements OnInit {
 
   protected sheetTitle(kind: Sheet): string {
     if (kind === 'review') return t('review.title');
+    if (kind === 'swap') return t('swap.title');
     return t(kind === 'add' ? 'workout.addExercise' : kind === 'finish' ? 'workout.finishWorkout' : 'workout.rest');
   }
 
   protected sheetSubtitle(kind: Sheet): string {
     if (kind === 'add') return t('workout.addSubtitle');
+    if (kind === 'swap') return t('swap.subtitle', { name: lowerFirst(this.swapSlot()?.name ?? '') });
     if (kind === 'review') return this.dayTitle();
     if (kind === 'finish') {
       const sum = this.totals();
@@ -350,6 +385,40 @@ export class WorkoutPage implements OnInit {
     this.addError.set(null);
     this.openSheet('add');
     this.store.loadCatalog().catch((e: unknown) => this.addError.set(t('workout.catalogFailed', { error: message(e) })));
+  }
+
+  /** «Заменить» в карточке: по умолчанию — только на сегодня (тренажёр занят) */
+  protected openSwap(slotId: string): void {
+    this.swapSlotId.set(slotId);
+    this.swapScope.set('today');
+    this.addError.set(null);
+    this.openSheet('swap');
+    this.store.loadCatalog().catch((e: unknown) => this.addError.set(t('workout.catalogFailed', { error: message(e) })));
+  }
+
+  protected swapTo(ex: Exercise): void {
+    void this.withSwap(async () => ex);
+  }
+
+  protected swapToNew(input: NewExercise): void {
+    void this.withSwap(() => this.programs.createExercise(input));
+  }
+
+  private async withSwap(resolve: () => Promise<Exercise>): Promise<void> {
+    const slotId = this.swapSlotId();
+    if (this.adding() || !slotId) return;
+    this.adding.set(true);
+    this.addError.set(null);
+    try {
+      const ex = await resolve();
+      const id = this.swapScope() === 'today' ? await this.store.swapToday(slotId, ex) : (await this.store.swapForever(slotId, ex), slotId);
+      this.closeSheet();
+      setTimeout(() => document.getElementById(`ex-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    } catch (e) {
+      this.addError.set(message(e));
+    } finally {
+      this.adding.set(false);
+    }
   }
 
   protected addExercise(ex: Exercise): void {

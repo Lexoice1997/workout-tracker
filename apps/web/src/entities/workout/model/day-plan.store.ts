@@ -28,6 +28,7 @@ interface DayPlanState {
   readonly todayLogs: Readonly<Record<string, SetLog>>;  // slotId (у добавленного упражнения — id лога) → записанный сегодня лог
   readonly extras: readonly PlanSlot[];                  // упражнения, добавленные по ходу тренировки: слот-заглушка, id = id лога
   readonly extraLast: Readonly<Record<string, SetLog>>;  // id заглушки → прошлый лог этого упражнения
+  readonly swaps: Readonly<Record<string, string>>;     // замена на сегодня: slotId → id карточки-замены (из extras)
   readonly catalog: readonly Exercise[] | null;          // каталог для «+ упражнение»; null — ещё не загружали
   readonly activeSlotId: string | null;                  // раскрытая карточка
   readonly dayStatus: Status;
@@ -41,6 +42,27 @@ export interface ExerciseCardVm {
   readonly last: SetLog | null;
   readonly logged: SetLog | null;
   readonly extra: boolean; // добавлено по ходу тренировки, в программе его нет
+  /** Замена на сегодня: какое упражнение программы она подменяет */
+  readonly replaces: PlanSlot | null;
+}
+
+/** Замены на сегодня переживают перезагрузку: ключ — тренировка */
+const swapsKey = (workoutId: string) => `swaps:${workoutId}`;
+function readSwaps(workoutId: string): Record<string, string> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(swapsKey(workoutId)) ?? '{}');
+    return raw && typeof raw === 'object' ? (raw as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+function writeSwaps(workoutId: string, swaps: Readonly<Record<string, string>>): void {
+  try {
+    if (Object.keys(swaps).length) localStorage.setItem(swapsKey(workoutId), JSON.stringify(swaps));
+    else localStorage.removeItem(swapsKey(workoutId));
+  } catch {
+    /* хранилище недоступно — замена просто не переживёт перезагрузку */
+  }
 }
 
 const DAY_MS = 86_400_000;
@@ -118,13 +140,14 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
     todayLogs: {},
     extras: [],
     extraLast: {},
+    swaps: {},
     catalog: null,
     activeSlotId: null,
     dayStatus: 'loading',
     error: null,
     workoutDates: null,
   }),
-  withComputed(({ date, program, dayId, slots, lastNormal, todayLogs, workoutDates, extras, extraLast }) => {
+  withComputed(({ date, program, dayId, slots, lastNormal, todayLogs, workoutDates, extras, extraLast, swaps }) => {
     const day = computed(() => program()?.days.find((d) => d.id === dayId()) ?? null);
     const todayWeekday = computed(() => isoWeekday(date()));
     const isToday = computed(() => day()?.weekday === todayWeekday());
@@ -147,19 +170,30 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
     const cards = computed<readonly ExerciseCardVm[]>(() =>
       slots().map((slot) => {
         const last = relevantLast(slot, lastNormal()[slot.id] ?? null); // упражнение в слоте могли заменить
-        return { slot, last, plan: nextPlan(slot, last, isDeload()), logged: todayLogs()[slot.id] ?? null, extra: false };
+        return { slot, last, plan: nextPlan(slot, last, isDeload()), logged: todayLogs()[slot.id] ?? null, extra: false, replaces: null };
       }),
     );
     /** Добавленные по ходу: прогрессия от прошлого раза этого упражнения, без привязки к слоту */
     const extraCards = computed<readonly ExerciseCardVm[]>(() =>
       extras().map((slot) => {
         const last = extraLast()[slot.id] ?? null;
-        return { slot, last, plan: nextPlan(slot, last, isDeload()), logged: todayLogs()[slot.id] ?? null, extra: true };
+        return { slot, last, plan: nextPlan(slot, last, isDeload()), logged: todayLogs()[slot.id] ?? null, extra: true, replaces: null };
       }),
     );
-    /** Экран тренировки: программа и добавленные следом */
-    const allCards = computed(() => [...cards(), ...extraCards()]);
-    const loggedCount = computed(() => slots().filter((s) => todayLogs()[s.id]).length);
+    /** Экран тренировки: программа (замена на сегодня — на месте заменённого) и добавленные следом */
+    const allCards = computed(() => {
+      const map = swaps();
+      const byExtra = new Map(extraCards().map((c) => [c.slot.id, c]));
+      const used = new Set<string>();
+      const main = cards().map((c) => {
+        const sub = byExtra.get(map[c.slot.id] ?? '');
+        if (!sub) return c;
+        used.add(sub.slot.id);
+        return { ...sub, replaces: c.slot };
+      });
+      return [...main, ...extraCards().filter((c) => !used.has(c.slot.id))];
+    });
+    const loggedCount = computed(() => slots().filter((s) => todayLogs()[s.id] || todayLogs()[swaps()[s.id] ?? '']).length);
     /** Открыта запись за другую дату (из истории) */
     const isPastDate = computed(() => date() !== todayLocal());
     /** Главное упражнение дня: первое отмеченное «главным», иначе первое */
@@ -198,7 +232,10 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
         finishedAt: null,
       };
       const { extras, extraLast } = await restoreExtras(dayId, workout.id, existing?.logs ?? []);
-      return { slots, lastNormal, workout, todayLogs, extras, extraLast, activeSlotId: firstOpen(slots, todayLogs) };
+      // замены на сегодня: только те, чья карточка восстановилась (незаписанная замена после перезагрузки пропадает)
+      const ids = new Set(extras.map((e) => e.id));
+      const swaps = Object.fromEntries(Object.entries(readSwaps(workout.id)).filter(([s, e]) => ids.has(e) && slots.some((x) => x.id === s)));
+      return { slots, lastNormal, workout, todayLogs, extras, extraLast, swaps, activeSlotId: firstOpen(slots, todayLogs) };
     };
 
     /**
@@ -271,10 +308,45 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
       }
     }
 
-    /** Убрать добавленное упражнение, пока по нему ничего не записано (записанное — уже в базе) */
+    /** Убрать добавленное упражнение, пока по нему ничего не записано (записанное — уже в базе). Замена — вернётся исходное */
     function removeExtra(id: string): void {
       if (store.todayLogs()[id]) return;
-      patchState(store, { extras: store.extras().filter((s) => s.id !== id) });
+      const swaps = Object.fromEntries(Object.entries(store.swaps()).filter(([, e]) => e !== id));
+      patchState(store, { extras: store.extras().filter((s) => s.id !== id), swaps });
+      const workout = store.workout();
+      if (workout) writeSwaps(workout.id, swaps);
+    }
+
+    /**
+     * Тренажёр занят — сделать сегодня другое упражнение вместо слота. Программа не меняется:
+     * лог пишется без слота, поэтому прогрессия исходного упражнения не сбивается.
+     * @returns id карточки-замены
+     */
+    async function swapToday(slotId: string, ex: Exercise): Promise<string> {
+      if (store.todayLogs()[slotId]) throw new Error(t('swap.alreadyLogged'));
+      const old = store.swaps()[slotId];
+      if (old) removeExtra(old);
+      const id = await addExtra(ex);
+      const swaps = { ...store.swaps(), [slotId]: id };
+      patchState(store, { swaps });
+      const workout = store.workout();
+      if (workout) writeSwaps(workout.id, swaps);
+      return id;
+    }
+
+    /** Заменить упражнение в программе: со следующей тренировки тоже. Прогрессия начнётся заново */
+    async function swapForever(slotId: string, ex: Exercise): Promise<void> {
+      if (store.todayLogs()[slotId]) throw new Error(t('swap.alreadyLogged'));
+      await repo.replaceSlotExercise(slotId, ex.id);
+      const old = store.swaps()[slotId];
+      if (old) removeExtra(old);
+      patchState(store, {
+        slots: store.slots().map((s) =>
+          s.id === slotId
+            ? { ...s, exerciseId: ex.id, name: ex.name, equipment: ex.equipment, stepKg: ex.defaultStepKg, startKg: null }
+            : s,
+        ),
+      });
     }
 
     const selectDay = rxMethod<string>(
@@ -352,6 +424,6 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
       patchState(store, { workout });
     }
 
-    return { load, selectDay, retry, activate, onSaved, onRemoved, onFinished, loadCatalog, addExtra, removeExtra, setRest };
+    return { load, selectDay, retry, activate, onSaved, onRemoved, onFinished, loadCatalog, addExtra, removeExtra, swapToday, swapForever, setRest };
   }),
 );

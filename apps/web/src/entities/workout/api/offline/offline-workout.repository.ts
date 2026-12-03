@@ -61,6 +61,10 @@ export class OfflineWorkoutRepository extends WorkoutRepository {
     return this.remote.setSlotRest(slotId, restSec); // настройка программы — только с сетью
   }
 
+  override replaceSlotExercise(slotId: string, exerciseId: string): Promise<void> {
+    return this.remote.replaceSlotExercise(slotId, exerciseId); // правка программы — только с сетью
+  }
+
   /** Без сети можно убрать только то, что ещё ждёт в очереди: серверную запись удалим, когда будет связь */
   override async deleteSetLog(logId: string, workoutId: string): Promise<void> {
     const queued = (await this.outbox.queuedLogs(workoutId)).some((q) => q.log.id === logId);

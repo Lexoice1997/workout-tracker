@@ -65,13 +65,27 @@ interface RowView extends RowState {
             <span>{{ planText() }}</span>
             @if (c.slot.isMain) { <span class="${CHIP} bg-soft text-accent-text">{{ 'log.main' | t }}</span> }
             @if (c.plan.isDeload && !bodyweight()) { <span class="${CHIP} bg-warm-soft text-warm">{{ 'log.deloadChip' | t }}</span> }
-            @if (c.extra) { <span class="${CHIP} bg-surface-2 text-muted">{{ 'log.extra' | t }}</span> }
+            @if (c.replaces; as r) {
+              <span class="${CHIP} min-w-0 truncate bg-warm-soft text-warm">{{ 'swap.instead' | t: { name: r.name } }}</span>
+            } @else if (c.extra) {
+              <span class="${CHIP} bg-surface-2 text-muted">{{ 'log.extra' | t }}</span>
+            }
           </div>
-          <button type="button" class="flex h-8 items-center gap-1.5 self-start rounded-full bg-surface-2 px-2.5 text-xs font-extrabold"
-                  [class]="restSec() > 0 ? 'text-ink' : 'text-muted'" aria-haspopup="dialog" (click)="restClick.emit()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6" /></svg>
-            {{ restSec() > 0 ? ('log.rest' | t: { time: rest(restSec()) }) : ('log.restOff' | t) }}
-          </button>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="flex h-8 items-center gap-1.5 rounded-full bg-surface-2 px-2.5 text-xs font-extrabold"
+                    [class]="restSec() > 0 ? 'text-ink' : 'text-muted'" aria-haspopup="dialog" (click)="restClick.emit()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6" /></svg>
+              {{ restSec() > 0 ? ('log.rest' | t: { time: rest(restSec()) }) : ('log.restOff' | t) }}
+            </button>
+            @if (canSwap()) {
+              <!-- тренажёр занят: аналог на ту же группу мышц -->
+              <button type="button" class="flex h-8 items-center gap-1.5 rounded-full bg-surface-2 px-2.5 text-xs font-extrabold text-ink"
+                      aria-haspopup="dialog" (click)="swap.emit()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>
+                {{ 'swap.button' | t }}
+              </button>
+            }
+          </div>
         </div>
         @if (complete()) {
           <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent" role="img" [attr.aria-label]="'log.done' | t">
@@ -177,6 +191,8 @@ export class ExerciseLog implements OnInit {
   readonly setDone = output<void>();
   /** Нажали чип «Отдых» — шторка таймера для этого упражнения */
   readonly restClick = output<void>();
+  /** «Заменить»: у упражнения программы или у замены на сегодня, пока ничего не отмечено */
+  readonly swap = output<void>();
   /** Подходы и поднятый вес — для шапки, вживую, ещё до сохранения */
   readonly statsChange = output<ExerciseStats>();
 
@@ -197,6 +213,10 @@ export class ExerciseLog implements OnInit {
   protected readonly doneCount = computed(() => this.rows().filter((r) => r.done).length);
   protected readonly complete = computed(() => this.rows().length > 0 && this.doneCount() === this.rows().length);
   protected readonly canDiscard = computed(() => this.card().extra && !this.stored && this.doneCount() === 0);
+  protected readonly canSwap = computed(() => {
+    const c = this.card();
+    return (!c.extra || c.replaces !== null) && !c.logged && !this.stored && this.doneCount() === 0;
+  });
   /** Убрать можно только лишний подход сверх плана, пока он не отмечен */
   protected readonly canDropRow = computed(() => {
     const rows = this.rows();

@@ -51,6 +51,24 @@ const EQUIPMENT_LABELS: Readonly<Record<Equipment, TKey>> = {
                [value]="query()" (input)="query.set($any($event.target).value)" />
         @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
         @if (catalog(); as list) {
+          @if (suggestedShown().length) {
+            <!-- замена: сначала похожие (та же группа мышц), ниже — весь каталог -->
+            <h3 class="px-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'picker.suggested' | t }}</h3>
+            <ul class="overflow-hidden rounded-[20px] bg-surface">
+              @for (e of suggestedShown(); track e.id) {
+                <li class="border-b border-line last:border-b-0">
+                  <button type="button" class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-ink disabled:opacity-45"
+                          [disabled]="pending()" (click)="pick.emit(e)">
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span class="text-[15px] font-extrabold">{{ e.name }}</span>
+                      <span class="text-[13px] font-semibold text-muted">{{ label(e.equipment) }}</span>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+            <h3 class="px-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'picker.all' | t }}</h3>
+          }
           <ul class="overflow-hidden rounded-[20px] bg-surface">
             <li class="border-b border-line">
               <button type="button" class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left font-extrabold text-accent-text" (click)="startNew()">
@@ -86,6 +104,8 @@ export class ExercisePicker {
   readonly taken = input<ReadonlySet<string>>(new Set());
   readonly pending = input(false);
   readonly error = input<string | null>(null);
+  /** Похожие упражнения — блоком над каталогом, пока ничего не ищут */
+  readonly suggested = input<readonly CatalogExercise[]>([]);
 
   readonly pick = output<CatalogExercise>();
   readonly create = output<NewExercise>();
@@ -102,6 +122,7 @@ export class ExercisePicker {
     const list = this.catalog() ?? [];
     return words.length === 0 ? list : list.filter((e) => words.every((w) => norm(e.name).includes(w)));
   });
+  protected readonly suggestedShown = computed(() => (this.query().trim() ? [] : this.suggested()));
   protected readonly exact = computed(() => (this.catalog() ?? []).some((e) => norm(e.name) === norm(this.query())));
 
   protected readonly problem = computed<string | null>(() => {

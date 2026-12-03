@@ -78,6 +78,15 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
     if (error) throw new Error(error.message);
   }
 
+  override async replaceSlotExercise(slotId: string, exerciseId: string): Promise<void> {
+    // старт и шаг старого упражнения к новому не относятся: прогрессия начнётся со шага каталога
+    const { error } = await this.sb
+      .from('program_exercises')
+      .update({ exercise_id: exerciseId, start_kg: null, step_kg: null })
+      .eq('id', slotId);
+    if (error) throw new Error(error.message);
+  }
+
   override async deleteSetLog(logId: string): Promise<void> {
     const { error } = await this.sb.from('set_logs').delete().eq('id', logId);
     if (error) throw new Error(error.message);
@@ -130,7 +139,7 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
   }
 
   override async catalog(): Promise<Exercise[]> {
-    const { data, error } = await this.sb.from('exercises').select('id, name, equipment, default_step_kg').order('name');
+    const { data, error } = await this.sb.from('exercises').select('id, name, equipment, default_step_kg, muscle').order('name');
     if (error) throw new Error(error.message);
     // названия уже переведены (tc) — порядок по ним, а не по русским из базы
     return (data ?? []).map(toExercise).sort((a, b) => a.name.localeCompare(b.name, LOCALE));

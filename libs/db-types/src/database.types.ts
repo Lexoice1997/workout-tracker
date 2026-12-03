@@ -57,6 +57,7 @@ export type Database = {
           name: string
           equipment: string
           default_step_kg: number | null
+          muscle: string | null
         }
         Insert: {
           id?: string
@@ -64,6 +65,7 @@ export type Database = {
           name: string
           equipment: string
           default_step_kg?: number | null
+          muscle?: string | null
         }
         Update: {
           id?: string
@@ -71,6 +73,7 @@ export type Database = {
           name?: string
           equipment?: string
           default_step_kg?: number | null
+          muscle?: string | null
         }
         Relationships: []
       }

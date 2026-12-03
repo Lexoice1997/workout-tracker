@@ -20,6 +20,8 @@ export abstract class WorkoutRepository {
   abstract saveSetLog(workout: Workout, log: SetLog): Promise<SetLog>;
   /** Отдых после подхода для упражнения программы; null — по умолчанию из настроек */
   abstract setSlotRest(slotId: string, restSec: number | null): Promise<void>;
+  /** Заменить упражнение в слоте программы навсегда */
+  abstract replaceSlotExercise(slotId: string, exerciseId: string): Promise<void>;
   /** Удаляет лог упражнения: сняли отметку с последнего подхода */
   abstract deleteSetLog(logId: string, workoutId: string): Promise<void>;
   /** Итог тренировки: кардио, заметка, отметка «завершена» */
