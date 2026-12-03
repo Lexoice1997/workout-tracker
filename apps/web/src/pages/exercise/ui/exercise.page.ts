@@ -2,7 +2,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import type { SeriesMetric } from '@tracker/domain';
 import { ExerciseRepository, SupabaseExerciseRepository, type BodyPart } from '@web/entities/exercise';
-import { TPipe, t, type TKey } from '@web/shared/i18n';
+import { lang, TPipe, t, type TKey } from '@web/shared/i18n';
 import { formatDateLabel, formatInt, formatKg, formatSets } from '@web/shared/lib/format';
 import { openExternalLink } from '@web/shared/lib/telegram';
 import { ExerciseStore, type ExerciseTab, type Period } from '../model/exercise.store';
@@ -221,11 +221,11 @@ export class ExercisePage {
 
   protected readonly unit = computed(() => (this.store.activeMetric() === 'reps' ? t('exercise.reps') : t('common.kg')));
 
-  /** Подобранное видео, иначе поиск по YouTube на языке интерфейса */
+  /** Подобранное видео (оно русскоязычное — для en даём поиск на английском), иначе поиск на языке интерфейса */
   protected readonly youtubeUrl = computed(() => {
     const ex = this.store.detail();
     if (!ex) return 'https://www.youtube.com';
-    if (ex.youtubeId) return `https://www.youtube.com/watch?v=${encodeURIComponent(ex.youtubeId)}`;
+    if (ex.youtubeId && lang !== 'en') return `https://www.youtube.com/watch?v=${encodeURIComponent(ex.youtubeId)}`;
     return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ex.name} ${t('exercise.youtubeQuery')}`)}`;
   });
 
