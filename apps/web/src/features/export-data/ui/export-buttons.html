@@ -3,7 +3,7 @@
   <button uiButton="secondary" size="md" type="button" [disabled]="busy() !== null" (click)="run('json')">
     {{ (busy() === 'json' ? 'exportData.collecting' : 'exportData.json') | t }}
   </button>
-  <span class="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'exportData.csv' | t }}</span>
+  <span class="text-xs font-extrabold uppercase tracking-label text-muted">{{ 'exportData.csv' | t }}</span>
   <div class="grid grid-cols-3 gap-2">
     @for (c of csvKinds; track c.kind) {
       <button uiButton="secondary" size="md" type="button" class="min-w-0 px-2" [disabled]="busy() !== null" (click)="run(c.kind)">
@@ -11,6 +11,6 @@
       </button>
     }
   </div>
-  @if (done()) { <p class="text-[13px] text-green-700" role="status">{{ done() }}</p> }
-  @if (error()) { <p class="text-[13px] text-red-700" role="alert">{{ error() }}</p> }
+  @if (done()) { <p class="text-caption text-green-700" role="status">{{ done() }}</p> }
+  @if (error()) { <p class="text-caption text-red-700" role="alert">{{ error() }}</p> }
 </div>

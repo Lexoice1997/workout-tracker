@@ -6,11 +6,11 @@
       <app-exercise-thumb [exerciseId]="c.slot.exerciseId" [name]="c.slot.name" size="lg" />
     </a>
     <div class="flex min-w-0 flex-1 flex-col gap-1">
-      <h2 [id]="'ex-title-' + c.slot.id" class="font-display text-[17px] font-bold leading-tight">
+      <h2 [id]="'ex-title-' + c.slot.id" class="font-display text-title font-bold leading-tight">
         <!-- карточка упражнения: техника, история, рекорды; таймер отдыха переживёт переход (sessionStorage) -->
         <a [routerLink]="['/exercise', c.slot.exerciseId]" class="-my-2 inline-flex min-h-11 items-center gap-1 py-2">{{ c.slot.name }}<svg viewBox="0 0 24 24" class="size-4 shrink-0 text-muted" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></a>
       </h2>
-      <div class="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-muted">
+      <div class="flex flex-wrap items-center gap-1.5 text-caption font-semibold text-muted">
         <span>{{ planText() }}</span>
         @if (c.slot.isMain) { <span class="rounded-full px-2 py-0.5 text-xs font-extrabold bg-soft text-accent-text">{{ 'log.main' | t }}</span> }
         @if (c.plan.isDeload && !bodyweight()) { <span class="rounded-full px-2 py-0.5 text-xs font-extrabold bg-warm-soft text-warm">{{ 'log.deloadChip' | t }}</span> }
@@ -53,8 +53,8 @@
 
   @if (warmup(); as w) {
     <!-- разминка и блины: только для штанги, свёрнуто по умолчанию -->
-    <details class="group mx-1 rounded-[14px] bg-surface-2 px-3 py-2">
-      <summary class="flex min-h-9 cursor-pointer list-none items-center gap-2 text-[13px] font-extrabold text-ink [&::-webkit-details-marker]:hidden">
+    <details class="group mx-1 rounded-control bg-surface-2 px-3 py-2">
+      <summary class="flex min-h-9 cursor-pointer list-none items-center gap-2 text-caption font-extrabold text-ink [&::-webkit-details-marker]:hidden">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" class="text-accent-text"><path d="M3 12h2M19 12h2M7 7v10M17 7v10M7 12h10" /></svg>
         <span class="shrink-0 whitespace-nowrap">{{ 'warmup.title' | t }}</span>
         <!-- свёрнуто — сразу видно, что вешать; раскрыто — то же в последней строке -->
@@ -63,12 +63,12 @@
       </summary>
       <ul class="flex flex-col gap-1 pt-1.5 pb-1">
         @for (s of w.sets; track $index) {
-          <li class="flex items-baseline justify-between gap-3 text-[13px]">
+          <li class="flex items-baseline justify-between gap-3 text-caption">
             <span class="font-bold tabular-nums">{{ kg(s.weightKg) }} × {{ s.reps }}</span>
             <span class="text-right text-muted">{{ s.plates }}</span>
           </li>
         }
-        <li class="mt-1 flex items-baseline justify-between gap-3 border-t border-line pt-1.5 text-[13px]">
+        <li class="mt-1 flex items-baseline justify-between gap-3 border-t border-line pt-1.5 text-caption">
           <span class="font-extrabold tabular-nums text-accent-text">{{ kg(w.workKg) }} · {{ 'warmup.work' | t }}</span>
           <span class="text-right font-semibold">{{ w.platesText }}</span>
         </li>
@@ -77,25 +77,25 @@
   }
 
   <div class="flex flex-col gap-1">
-    <div class="grid grid-cols-[30px_minmax(0,1fr)_68px_56px_44px] items-center gap-1.5 h-6 px-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted" aria-hidden="true">
+    <div class="grid grid-cols-[30px_minmax(0,1fr)_68px_56px_44px] items-center gap-1.5 h-6 px-1 text-label font-extrabold uppercase tracking-label text-muted" aria-hidden="true">
       <span class="text-center">{{ 'log.colNo' | t }}</span><span class="text-center">{{ 'log.colPrev' | t }}</span><span class="text-center">{{ 'log.colKg' | t }}</span><span class="text-center">{{ 'log.colReps' | t }}</span><span></span>
     </div>
     @for (r of view(); track $index; let i = $index) {
-      <div class="grid grid-cols-[30px_minmax(0,1fr)_68px_56px_44px] items-center gap-1.5 rounded-[14px] px-1 py-1" [class]="r.done ? 'bg-soft' : ''">
-        <span class="flex size-7 items-center justify-center justify-self-center rounded-full text-[13px] font-extrabold"
+      <div class="grid grid-cols-[30px_minmax(0,1fr)_68px_56px_44px] items-center gap-1.5 rounded-control px-1 py-1" [class]="r.done ? 'bg-soft' : ''">
+        <span class="flex size-7 items-center justify-center justify-self-center rounded-full text-caption font-extrabold"
               [class]="r.done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted'">{{ i + 1 }}</span>
-        <span class="truncate text-center text-[13px] font-semibold text-muted">{{ r.prev }}</span>
+        <span class="truncate text-center text-caption font-semibold text-muted">{{ r.prev }}</span>
         @if (bodyweight()) {
-          <span class="text-center text-[13px] font-bold text-muted">{{ 'log.bodyweightShort' | t }}</span>
+          <span class="text-center text-caption font-bold text-muted">{{ 'log.bodyweightShort' | t }}</span>
         } @else {
-          <input type="text" inputmode="decimal" autocomplete="off" class="h-10 w-full min-w-0 rounded-[10px] text-center text-base font-extrabold text-ink outline-none placeholder:font-semibold placeholder:text-muted focus:ring-2 focus:ring-accent-text" [class]="r.done ? 'bg-transparent' : 'bg-surface-2'"
+          <input type="text" inputmode="decimal" autocomplete="off" class="h-10 w-full min-w-0 rounded-field text-center text-base font-extrabold text-ink outline-none placeholder:font-semibold placeholder:text-muted focus:ring-2 focus:ring-accent-text" [class]="r.done ? 'bg-transparent' : 'bg-surface-2'"
                  [attr.aria-label]="'log.weightAria' | t: { n: i + 1 }" [value]="r.weight" [placeholder]="r.weightHint === null ? ('common.kg' | t) : kg(r.weightHint)"
                  (input)="setField(i, 'weight', $any($event.target).value)" (change)="commit(i)" />
         }
-        <input type="text" inputmode="numeric" autocomplete="off" class="h-10 w-full min-w-0 rounded-[10px] text-center text-base font-extrabold text-ink outline-none placeholder:font-semibold placeholder:text-muted focus:ring-2 focus:ring-accent-text" [class]="r.done ? 'bg-transparent' : 'bg-surface-2'"
+        <input type="text" inputmode="numeric" autocomplete="off" class="h-10 w-full min-w-0 rounded-field text-center text-base font-extrabold text-ink outline-none placeholder:font-semibold placeholder:text-muted focus:ring-2 focus:ring-accent-text" [class]="r.done ? 'bg-transparent' : 'bg-surface-2'"
                [attr.aria-label]="'log.repsAria' | t: { n: i + 1 }" [value]="r.reps" [placeholder]="'' + r.repsHint"
                (input)="setField(i, 'reps', $any($event.target).value)" (change)="commit(i)" />
-        <button type="button" class="flex size-11 items-center justify-center justify-self-center rounded-[12px] disabled:opacity-50"
+        <button type="button" class="flex size-11 items-center justify-center justify-self-center rounded-chip disabled:opacity-50"
                 [class]="r.done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted'" [attr.aria-pressed]="r.done"
                 [attr.aria-label]="(r.done ? 'log.uncheckAria' : 'log.checkAria') | t: { n: i + 1 }" (click)="toggle(i)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -106,18 +106,18 @@
 
   <div class="flex gap-2">
     @if (canDropRow()) {
-      <button type="button" class="h-10 flex-1 rounded-[12px] bg-surface-2 text-sm font-extrabold text-muted" (click)="dropRow()">{{ 'log.dropSet' | t }}</button>
+      <button type="button" class="h-10 flex-1 rounded-chip bg-surface-2 text-sm font-extrabold text-muted" (click)="dropRow()">{{ 'log.dropSet' | t }}</button>
     }
-    <button type="button" class="h-10 flex-[2] rounded-[12px] bg-surface-2 text-sm font-extrabold text-ink disabled:opacity-40"
+    <button type="button" class="h-10 flex-[2] rounded-chip bg-surface-2 text-sm font-extrabold text-ink disabled:opacity-40"
             [disabled]="rows().length >= maxSets" (click)="addRow()">{{ 'log.addSet' | t }}</button>
   </div>
 
   @if (error(); as e) { <p role="alert" class="px-1 text-sm font-semibold text-red-600">{{ e }}</p> }
   @if (record(); as rec) {
-    <p role="status" class="rounded-[14px] bg-good-bg px-3 py-2 text-sm font-bold text-good-text">
+    <p role="status" class="rounded-control bg-good-bg px-3 py-2 text-sm font-bold text-good-text">
       {{ 'log.record' | t: { e1rm: kg(round1(rec.e1rm)), delta: kg(roundHalf(rec.delta)) } }}
     </p>
   } @else if (advice(); as a) {
-    <p class="px-1 text-[13px] font-semibold text-muted">{{ a }}</p>
+    <p class="px-1 text-caption font-semibold text-muted">{{ a }}</p>
   }
 </section>

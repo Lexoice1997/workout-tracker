@@ -19,13 +19,13 @@
     @case (0) {
       <section class="flex flex-col gap-5">
         <div class="flex flex-col gap-2">
-          <h1 class="font-display text-[26px] font-bold leading-tight">{{ 'welcome.goalTitle' | t }}</h1>
+          <h1 class="font-display text-display-sm font-bold leading-tight">{{ 'welcome.goalTitle' | t }}</h1>
           <p class="text-base text-muted">{{ 'welcome.goalHint' | t }}</p>
         </div>
         <div role="radiogroup" [attr.aria-label]="'welcome.goalLabel' | t" class="flex flex-col gap-2.5">
           @for (o of goals; track o.id) {
-            <button type="button" role="radio" [attr.aria-checked]="goal() === o.id" (click)="goal.set(o.id)" class="flex flex-col gap-1 rounded-[18px] border-2 p-4 text-left text-ink transition-colors border-transparent bg-surface aria-checked:border-accent aria-checked:bg-soft">
-              <span class="text-[17px] font-extrabold">{{ o.title | t }}</span>
+            <button type="button" role="radio" [attr.aria-checked]="goal() === o.id" (click)="goal.set(o.id)" class="flex flex-col gap-1 rounded-tile border-2 p-4 text-left text-ink transition-colors border-transparent bg-surface aria-checked:border-accent aria-checked:bg-soft">
+              <span class="text-title font-extrabold">{{ o.title | t }}</span>
               <span class="text-sm font-medium text-muted">{{ o.sub | t }}</span>
             </button>
           }
@@ -35,14 +35,14 @@
     @case (1) {
       <section class="flex flex-col gap-5">
         <div class="flex flex-col gap-2">
-          <h1 class="font-display text-[26px] font-bold leading-tight">{{ 'welcome.daysTitle' | t }}</h1>
+          <h1 class="font-display text-display-sm font-bold leading-tight">{{ 'welcome.daysTitle' | t }}</h1>
           <p class="text-base text-muted">{{ 'welcome.daysHint' | t }}</p>
         </div>
         <div role="radiogroup" [attr.aria-label]="'welcome.daysLabel' | t" class="grid grid-cols-2 gap-2.5">
           @for (n of days; track n) {
             <button type="button" role="radio" [attr.aria-checked]="daysPerWeek() === n" (click)="daysPerWeek.set(n)"
-                    class="flex flex-col gap-1 rounded-[18px] border-2 p-4 text-left text-ink transition-colors border-transparent bg-surface aria-checked:border-accent aria-checked:bg-soft gap-2 px-4 py-[18px]">
-              <span class="font-display text-[40px] font-bold leading-none">{{ n }}</span>
+                    class="flex flex-col gap-1 rounded-tile border-2 p-4 text-left text-ink transition-colors border-transparent bg-surface aria-checked:border-accent aria-checked:bg-soft gap-2 px-4 py-[18px]">
+              <span class="font-display text-hero font-bold leading-none">{{ n }}</span>
               <span class="text-sm font-semibold text-muted">{{ 'welcome.timesPerWeek' | t: { n: n } }}</span>
             </button>
           }
@@ -52,13 +52,13 @@
     @case (2) {
       <section class="flex flex-col gap-5">
         <div class="flex flex-col gap-2">
-          <h1 class="font-display text-[26px] font-bold leading-tight">{{ 'welcome.levelTitle' | t }}</h1>
+          <h1 class="font-display text-display-sm font-bold leading-tight">{{ 'welcome.levelTitle' | t }}</h1>
           <p class="text-base text-muted">{{ 'welcome.levelHint' | t }}</p>
         </div>
         <div role="radiogroup" [attr.aria-label]="'welcome.levelLabel' | t" class="flex flex-col gap-2.5">
           @for (o of levels; track o.id) {
-            <button type="button" role="radio" [attr.aria-checked]="experience() === o.id" (click)="experience.set(o.id)" class="flex flex-col gap-1 rounded-[18px] border-2 p-4 text-left text-ink transition-colors border-transparent bg-surface aria-checked:border-accent aria-checked:bg-soft">
-              <span class="text-[17px] font-extrabold">{{ o.title | t }}</span>
+            <button type="button" role="radio" [attr.aria-checked]="experience() === o.id" (click)="experience.set(o.id)" class="flex flex-col gap-1 rounded-tile border-2 p-4 text-left text-ink transition-colors border-transparent bg-surface aria-checked:border-accent aria-checked:bg-soft">
+              <span class="text-title font-extrabold">{{ o.title | t }}</span>
               <span class="text-sm font-medium text-muted">{{ o.sub | t }}</span>
             </button>
           }
@@ -68,31 +68,31 @@
     @case (3) {
       <section class="flex flex-col gap-5">
         <div class="flex flex-col gap-2">
-          <h1 class="font-display text-[26px] font-bold leading-tight">{{ 'welcome.bodyTitle' | t }}</h1>
+          <h1 class="font-display text-display-sm font-bold leading-tight">{{ 'welcome.bodyTitle' | t }}</h1>
           <p class="text-base text-muted">{{ 'welcome.bodyHint' | t }}</p>
         </div>
         <div class="grid grid-cols-2 gap-2.5" role="radiogroup" [attr.aria-label]="'calc.sex' | t">
-          <button type="button" role="radio" [attr.aria-checked]="sex() === 'male'" (click)="sex.set('male')" class="flex flex-col gap-1 rounded-[18px] border-2 p-4 text-left text-ink transition-colors border-transparent bg-surface aria-checked:border-accent aria-checked:bg-soft items-center py-3.5 text-[17px] font-extrabold">{{ 'calc.male' | t }}</button>
-          <button type="button" role="radio" [attr.aria-checked]="sex() === 'female'" (click)="sex.set('female')" class="flex flex-col gap-1 rounded-[18px] border-2 p-4 text-left text-ink transition-colors border-transparent bg-surface aria-checked:border-accent aria-checked:bg-soft items-center py-3.5 text-[17px] font-extrabold">{{ 'calc.female' | t }}</button>
+          <button type="button" role="radio" [attr.aria-checked]="sex() === 'male'" (click)="sex.set('male')" class="flex flex-col gap-1 rounded-tile border-2 p-4 text-left text-ink transition-colors border-transparent bg-surface aria-checked:border-accent aria-checked:bg-soft items-center py-3.5 text-title font-extrabold">{{ 'calc.male' | t }}</button>
+          <button type="button" role="radio" [attr.aria-checked]="sex() === 'female'" (click)="sex.set('female')" class="flex flex-col gap-1 rounded-tile border-2 p-4 text-left text-ink transition-colors border-transparent bg-surface aria-checked:border-accent aria-checked:bg-soft items-center py-3.5 text-title font-extrabold">{{ 'calc.female' | t }}</button>
         </div>
         <div class="grid grid-cols-3 gap-2.5">
           <label class="flex flex-col gap-1.5">
-            <span class="text-[13px] font-semibold text-muted">{{ 'calc.birthYear' | t }}</span>
-            <input type="text" inputmode="numeric" maxlength="4" placeholder="1995" [value]="birthYear()" (input)="birthYear.set($any($event.target).value)" class="h-14 w-full rounded-[16px] border-2 border-transparent bg-surface px-3.5 text-lg font-bold tabular-nums outline-none focus:border-accent" />
+            <span class="text-caption font-semibold text-muted">{{ 'calc.birthYear' | t }}</span>
+            <input type="text" inputmode="numeric" maxlength="4" placeholder="1995" [value]="birthYear()" (input)="birthYear.set($any($event.target).value)" class="h-14 w-full rounded-inset border-2 border-transparent bg-surface px-3.5 text-lg font-bold tabular-nums outline-none focus:border-accent" />
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-[13px] font-semibold text-muted">{{ 'calc.height' | t }}</span>
-            <input type="text" inputmode="numeric" maxlength="3" placeholder="178" [value]="height()" (input)="height.set($any($event.target).value)" class="h-14 w-full rounded-[16px] border-2 border-transparent bg-surface px-3.5 text-lg font-bold tabular-nums outline-none focus:border-accent" />
+            <span class="text-caption font-semibold text-muted">{{ 'calc.height' | t }}</span>
+            <input type="text" inputmode="numeric" maxlength="3" placeholder="178" [value]="height()" (input)="height.set($any($event.target).value)" class="h-14 w-full rounded-inset border-2 border-transparent bg-surface px-3.5 text-lg font-bold tabular-nums outline-none focus:border-accent" />
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-[13px] font-semibold text-muted">{{ 'calc.weight' | t }}</span>
-            <input type="text" inputmode="decimal" maxlength="5" placeholder="78" [value]="weight()" (input)="weight.set($any($event.target).value)" class="h-14 w-full rounded-[16px] border-2 border-transparent bg-surface px-3.5 text-lg font-bold tabular-nums outline-none focus:border-accent" />
+            <span class="text-caption font-semibold text-muted">{{ 'calc.weight' | t }}</span>
+            <input type="text" inputmode="decimal" maxlength="5" placeholder="78" [value]="weight()" (input)="weight.set($any($event.target).value)" class="h-14 w-full rounded-inset border-2 border-transparent bg-surface px-3.5 text-lg font-bold tabular-nums outline-none focus:border-accent" />
           </label>
         </div>
         @if (norm(); as n) {
           <!-- норма считается сразу — видно, ради чего эти вопросы -->
-          <div class="flex flex-col gap-3 rounded-[20px] bg-accent p-4 text-on-accent" role="status">
-            <span class="text-xs font-extrabold uppercase tracking-[0.06em] text-on-accent-muted">{{ 'welcome.normTitle' | t }}</span>
+          <div class="flex flex-col gap-3 rounded-card bg-accent p-4 text-on-accent" role="status">
+            <span class="text-xs font-extrabold uppercase tracking-label text-on-accent-muted">{{ 'welcome.normTitle' | t }}</span>
             <div class="grid grid-cols-3 gap-2">
               <div class="flex flex-col">
                 <span class="font-display text-2xl font-bold leading-none">{{ int(n.kcal) }}</span>
@@ -109,7 +109,7 @@
             </div>
           </div>
         } @else {
-          <p class="rounded-[18px] bg-surface px-4 py-3 text-sm text-muted">{{ 'welcome.bodySkip' | t }}</p>
+          <p class="rounded-tile bg-surface px-4 py-3 text-sm text-muted">{{ 'welcome.bodySkip' | t }}</p>
         }
       </section>
     }
@@ -117,14 +117,14 @@
       <section class="flex flex-col gap-4">
         @if (template(); as tpl) {
           <div class="flex flex-col gap-2">
-            <span class="text-[13px] font-extrabold uppercase tracking-[0.06em] text-accent-text">{{ 'welcome.ready' | t }}</span>
-            <h1 class="font-display text-[28px] font-bold leading-tight">{{ tpl.title }}</h1>
+            <span class="text-caption font-extrabold uppercase tracking-label text-accent-text">{{ 'welcome.ready' | t }}</span>
+            <h1 class="font-display text-display font-bold leading-tight">{{ tpl.title }}</h1>
             @if (tpl.description) { <p class="text-base text-muted">{{ tpl.description }}</p> }
           </div>
-          <ul class="overflow-hidden rounded-[20px] bg-surface">
+          <ul class="overflow-hidden rounded-card bg-surface">
             @for (d of tpl.days; track $index) {
               <li class="flex min-h-14 items-center gap-3.5 border-b border-line px-4 last:border-b-0">
-                <span class="w-8 font-display text-[13px] font-medium text-muted">{{ weekday(d.weekday) }}</span>
+                <span class="w-8 font-display text-caption font-medium text-muted">{{ weekday(d.weekday) }}</span>
                 <span class="flex-1 text-base font-bold">{{ d.title }}</span>
                 <span class="text-sm text-muted">{{ 'welcome.exercises' | t: { n: d.exercises.length } }}</span>
               </li>
@@ -139,7 +139,7 @@
         } @else if (loadError(); as e) {
           <p role="alert" class="text-sm text-red-600">{{ e }}</p>
         } @else {
-          <div class="h-64 animate-pulse rounded-[20px] bg-surface" [attr.aria-label]="'welcome.loading' | t"></div>
+          <div class="h-64 animate-pulse rounded-card bg-surface" [attr.aria-label]="'welcome.loading' | t"></div>
         }
       </section>
     }
@@ -148,7 +148,7 @@
   <div class="mt-auto flex flex-col gap-2">
     @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
     <button type="button" (click)="next()" [disabled]="!canNext() || pending()"
-            class="h-[60px] rounded-[18px] bg-accent text-lg font-extrabold text-on-accent disabled:opacity-40">
+            class="h-[60px] rounded-tile bg-accent text-lg font-extrabold text-on-accent disabled:opacity-40">
       {{ (step() === 3 && !norm() ? 'welcome.skip' : step() < last ? 'welcome.next' : pending() ? 'welcome.creating' : 'welcome.start') | t }}
     </button>
   </div>

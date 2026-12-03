@@ -5,12 +5,12 @@
     <h1 class="text-2xl font-bold">{{ 'body.title' | t }}</h1>
     @if (s.nextDue) {
       @if (s.overdue) {
-        <p class="text-[13px] font-medium text-amber-700">{{ 'body.overdue' | t: { date: dayMonth(s.latest!.date) } }}</p>
+        <p class="text-caption font-medium text-amber-700">{{ 'body.overdue' | t: { date: dayMonth(s.latest!.date) } }}</p>
       } @else {
-        <p class="text-[13px] text-stone-600">{{ 'body.schedule' | t: { date: dayMonth(s.nextDue) } }}</p>
+        <p class="text-caption text-stone-600">{{ 'body.schedule' | t: { date: dayMonth(s.nextDue) } }}</p>
       }
     } @else {
-      <p class="text-[13px] text-stone-600">{{ 'body.scheduleShort' | t }}</p>
+      <p class="text-caption text-stone-600">{{ 'body.scheduleShort' | t }}</p>
     }
   </header>
 
@@ -29,17 +29,17 @@
           @if (s.latest; as latest) {
             <section class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4" aria-labelledby="bm-last">
               <div class="flex items-baseline justify-between">
-                <h2 id="bm-last" class="text-[15px] font-semibold">{{ 'body.latest' | t }}</h2>
-                <span class="text-[13px] text-stone-600">{{ full(latest.date) }}</span>
+                <h2 id="bm-last" class="text-body font-semibold">{{ 'body.latest' | t }}</h2>
+                <span class="text-caption text-stone-600">{{ full(latest.date) }}</span>
               </div>
               <dl class="grid grid-cols-2 gap-3">
                 @for (f of s.fields; track f.field) {
                   <div class="flex flex-col gap-0.5" [class.col-span-2]="f.field === 'weightKg'">
-                    <dt class="text-[13px] text-stone-600">{{ label[f.field] | t }}</dt>
+                    <dt class="text-caption text-stone-600">{{ label[f.field] | t }}</dt>
                     <dd class="flex items-baseline gap-2">
                       <span class="text-xl font-bold tabular-nums">{{ f.value === null ? '—' : kg(f.value) + ' ' + (unit[f.field] | t) }}</span>
                       @if (f.delta !== null) {
-                        <span class="text-[13px] font-medium tabular-nums" [class]="deltaClass(f)">{{ signed(f.delta) }}</span>
+                        <span class="text-caption font-medium tabular-nums" [class]="deltaClass(f)">{{ signed(f.delta) }}</span>
                       }
                     </dd>
                   </div>
@@ -57,7 +57,7 @@
 
           @if (store.isAdding()) {
             <section class="rounded-2xl border border-stone-200 bg-white p-4" aria-labelledby="bm-new">
-              <h2 id="bm-new" class="mb-3 text-[15px] font-semibold">{{ store.isEmpty() ? ('body.firstMetric' | t) : ('body.newMetric' | t) }}</h2>
+              <h2 id="bm-new" class="mb-3 text-body font-semibold">{{ store.isEmpty() ? ('body.firstMetric' | t) : ('body.newMetric' | t) }}</h2>
               <app-body-metric-form [previous]="s.latest" [takenDates]="store.takenDates()" [cancelable]="!store.isEmpty()"
                                     [pending]="store.saving()" [error]="store.formError()"
                                     (save)="store.save($event)" (dismiss)="store.edit(null)" />
@@ -69,7 +69,7 @@
 
         @if (!store.isEmpty()) {
           <section class="flex flex-col gap-2" aria-labelledby="bm-all">
-            <h2 id="bm-all" class="text-[15px] font-semibold">{{ 'body.all' | t }}</h2>
+            <h2 id="bm-all" class="text-body font-semibold">{{ 'body.all' | t }}</h2>
             @for (m of store.items(); track m.id) {
               <article class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4">
                 @if (store.confirmDeleteId() === m.id) {
@@ -82,14 +82,14 @@
                     </div>
                   </div>
                 } @else if (store.editing() === m.id) {
-                  <h3 class="text-[15px] font-semibold">{{ full(m.date) }}</h3>
+                  <h3 class="text-body font-semibold">{{ full(m.date) }}</h3>
                   <app-body-metric-form [initial]="m" [pending]="store.saving()" [error]="store.formError()"
                                         (save)="store.save($event)" (dismiss)="store.edit(null)" (remove)="store.askDelete(m.id)" />
                 } @else {
                   <div class="flex items-start justify-between gap-3">
                     <div class="flex min-w-0 flex-col gap-1">
-                      <span class="text-[15px] font-semibold">{{ full(m.date) }}</span>
-                      <span class="text-[13px] text-stone-600 tabular-nums">{{ line(m) }}</span>
+                      <span class="text-body font-semibold">{{ full(m.date) }}</span>
+                      <span class="text-caption text-stone-600 tabular-nums">{{ line(m) }}</span>
                     </div>
                     <button type="button" class="h-9 shrink-0 text-sm font-medium text-stone-700 underline-offset-4 hover:underline"
                             (click)="store.edit(m.id)">{{ 'body.edit' | t }}</button>

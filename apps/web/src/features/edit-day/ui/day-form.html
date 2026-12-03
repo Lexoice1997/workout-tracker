@@ -11,7 +11,7 @@
       @for (w of weekdays; track w; let i = $index) { <option [value]="i + 1" [selected]="weekday() === i + 1">{{ w }}</option> }
       <option value="" [selected]="weekday() === null">{{ 'dayForm.noWeekday' | t }}</option>
     </select>
-    @if (clash()) { <p class="text-[13px] text-amber-700">{{ 'dayForm.clash' | t: { title: clash() ?? '' } }}</p> }
+    @if (clash()) { <p class="text-caption text-amber-700">{{ 'dayForm.clash' | t: { title: clash() ?? '' } }}</p> }
   </div>
   @if (error()) { <p role="alert" class="text-sm text-red-700">{{ error() }}</p> }
   <div class="flex gap-2">

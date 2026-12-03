@@ -1,0 +1,120 @@
+/* СГЕНЕРИРОВАНО из libs/design-tokens/src/tokens.ts — не править руками: pnpm exec nx run design-tokens:css */
+
+:root {
+  --bg: #f5f6fa;
+  --surface: #ffffff;
+  --surface-2: #f0f1f5;
+  --ink: #17171c;
+  --muted: #5e6070;
+  --line: #e6e7ee;
+  --accent: var(--pl-accent, #5b4bff);
+  --on-accent: var(--pl-on-accent, #ffffff);
+  --on-accent-muted: var(--pl-on-accent-muted, #e4e1ff);
+  --accent-text: var(--pl-accent-text, #4b3bef);
+  --soft: var(--pl-soft, #eceaff);
+  --track: #d5d6de;
+  --scrim: rgba(23, 23, 28, 0.45);
+  --warm: var(--pl-warm, #d9541e);
+  --warm-soft: var(--pl-warm-soft, #ffe9de);
+  --good-bg: #e3f5ea;
+  --good-label: #1d6b3a;
+  --good-text: #123d22;
+  --water: #2f86f6;
+  color-scheme: light;
+}
+
+/* тёмная: явный выбор (html[data-theme], ставят настройки и app/telegram-chrome.ts) или система */
+:root[data-theme='dark'] {
+  --bg: #0e0f10;
+  --surface: #1a1c1f;
+  --surface-2: #2a2d31;
+  --ink: #f2f2f2;
+  --muted: #a0a4a9;
+  --line: #2a2d31;
+  --accent: var(--pd-accent, #c6f432);
+  --on-accent: var(--pd-on-accent, #0e0f10);
+  --on-accent-muted: var(--pd-on-accent-muted, #3a4a0a);
+  --accent-text: var(--pd-accent-text, #c6f432);
+  --soft: var(--pd-soft, #262f0c);
+  --track: #3a3d42;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --warm: var(--pd-warm, #ff8a50);
+  --warm-soft: var(--pd-warm-soft, #3a2216);
+  --good-bg: #16301f;
+  --good-label: #7fe0a2;
+  --good-text: #e3f8ea;
+  --water: #5aaeff;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0e0f10;
+    --surface: #1a1c1f;
+    --surface-2: #2a2d31;
+    --ink: #f2f2f2;
+    --muted: #a0a4a9;
+    --line: #2a2d31;
+    --accent: var(--pd-accent, #c6f432);
+    --on-accent: var(--pd-on-accent, #0e0f10);
+    --on-accent-muted: var(--pd-on-accent-muted, #3a4a0a);
+    --accent-text: var(--pd-accent-text, #c6f432);
+    --soft: var(--pd-soft, #262f0c);
+    --track: #3a3d42;
+    --scrim: rgba(0, 0, 0, 0.6);
+    --warm: var(--pd-warm, #ff8a50);
+    --warm-soft: var(--pd-warm-soft, #3a2216);
+    --good-bg: #16301f;
+    --good-label: #7fe0a2;
+    --good-text: #e3f8ea;
+    --water: #5aaeff;
+    color-scheme: dark;
+  }
+}
+
+@theme {
+  --font-sans: 'Manrope Variable', Manrope, system-ui, sans-serif;
+  --font-display: 'Unbounded Variable', Unbounded, 'Manrope Variable', sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-on-accent-muted: var(--on-accent-muted);
+  --color-accent-text: var(--accent-text);
+  --color-soft: var(--soft);
+  --color-track: var(--track);
+  --color-scrim: var(--scrim);
+  --color-warm: var(--warm);
+  --color-warm-soft: var(--warm-soft);
+  --color-good-bg: var(--good-bg);
+  --color-good-label: var(--good-label);
+  --color-good-text: var(--good-text);
+  --color-water: var(--water);
+
+  --radius-field: 10px;
+  --radius-icon: 11px;
+  --radius-chip: 12px;
+  --radius-control: 14px;
+  --radius-inset: 16px;
+  --radius-tile: 18px;
+  --radius-card: 20px;
+  --radius-hero: 24px;
+
+  --text-micro: 10px;
+  --text-label: 11px;
+  --text-caption: 13px;
+  --text-body: 15px;
+  --text-title: 17px;
+  --text-headline: 22px;
+  --text-display-sm: 26px;
+  --text-display: 28px;
+  --text-hero: 40px;
+  --text-hero-lg: 44px;
+
+  --tracking-label: 0.06em;
+}

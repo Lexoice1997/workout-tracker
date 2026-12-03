@@ -5,24 +5,24 @@
 
   <!-- Аккаунт -->
   <section class="flex flex-col gap-2" aria-labelledby="set-account">
-    <h2 id="set-account" class="px-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'settings.account' | t }}</h2>
-    <div class="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-surface">
+    <h2 id="set-account" class="px-1 text-xs font-extrabold uppercase tracking-label text-muted">{{ 'settings.account' | t }}</h2>
+    <div class="flex flex-col divide-y divide-line overflow-hidden rounded-card bg-surface">
       <div class="flex min-h-14 items-center gap-3 px-4 py-2">
-        <label for="set-name" class="shrink-0 text-[15px] font-semibold">{{ 'settings.name' | t }}</label>
+        <label for="set-name" class="shrink-0 text-body font-semibold">{{ 'settings.name' | t }}</label>
         <input id="set-name" type="text" maxlength="60" autocomplete="given-name" enterkeyhint="done"
-               class="min-w-0 flex-1 bg-transparent text-right text-[15px] outline-none placeholder:text-muted"
+               class="min-w-0 flex-1 bg-transparent text-right text-body outline-none placeholder:text-muted"
                [placeholder]="'settings.namePlaceholder' | t" [value]="s.displayName ?? ''"
                (change)="saveName($any($event.target).value)" (keydown.enter)="$any($event.target).blur()" />
       </div>
       <div class="flex min-h-14 items-center gap-3 px-4 py-2">
-        <span class="shrink-0 text-[15px] font-semibold">{{ 'settings.email' | t }}</span>
-        <span class="min-w-0 flex-1 truncate text-right text-[15px] text-muted">{{ session.email() }}</span>
+        <span class="shrink-0 text-body font-semibold">{{ 'settings.email' | t }}</span>
+        <span class="min-w-0 flex-1 truncate text-right text-body text-muted">{{ session.email() }}</span>
       </div>
       <div class="flex flex-col">
         <div class="flex min-h-14 items-center gap-3 px-4 py-2">
-          <span class="flex-1 text-[15px] font-semibold">{{ 'settings.password' | t }}</span>
+          <span class="flex-1 text-body font-semibold">{{ 'settings.password' | t }}</span>
           @if (!passwordOpen()) {
-            <button type="button" class="-mr-2 h-11 rounded-full px-3 text-[15px] font-bold text-accent-text" (click)="openPassword()">{{ 'settings.change' | t }}</button>
+            <button type="button" class="-mr-2 h-11 rounded-full px-3 text-body font-bold text-accent-text" (click)="openPassword()">{{ 'settings.change' | t }}</button>
           }
         </div>
         @if (passwordOpen()) {
@@ -42,29 +42,29 @@
         }
       </div>
     </div>
-    @if (accountNote(); as n) { <p role="status" class="px-1 text-[13px] text-muted">{{ n }}</p> }
+    @if (accountNote(); as n) { <p role="status" class="px-1 text-caption text-muted">{{ n }}</p> }
   </section>
 
   <!-- Внешний вид -->
   <section class="flex flex-col gap-2" aria-labelledby="set-look">
-    <h2 id="set-look" class="px-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'settings.look' | t }}</h2>
-    <div class="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-surface">
+    <h2 id="set-look" class="px-1 text-xs font-extrabold uppercase tracking-label text-muted">{{ 'settings.look' | t }}</h2>
+    <div class="flex flex-col divide-y divide-line overflow-hidden rounded-card bg-surface">
       <div class="flex flex-col gap-2.5 px-4 py-3.5">
-        <span id="set-theme" class="text-[15px] font-semibold">{{ 'settings.theme' | t }}</span>
-        <div role="radiogroup" aria-labelledby="set-theme" class="grid grid-cols-3 gap-1 rounded-[14px] bg-surface-2 p-1">
+        <span id="set-theme" class="text-body font-semibold">{{ 'settings.theme' | t }}</span>
+        <div role="radiogroup" aria-labelledby="set-theme" class="grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
           @for (o of themes; track o.value) {
             <button type="button" role="radio" [attr.aria-checked]="theme() === o.value" (click)="pickTheme(o.value)"
-                    class="min-h-11 rounded-[11px] px-2 text-sm font-bold"
+                    class="min-h-11 rounded-icon px-2 text-sm font-bold"
                     [class]="theme() === o.value ? 'bg-surface text-ink shadow-sm' : 'text-muted'">{{ o.label | t }}</button>
           }
         </div>
-        <p class="text-[13px] text-muted">{{ (theme() === 'system' ? systemHint : 'settings.themeHintManual') | t }}</p>
+        <p class="text-caption text-muted">{{ (theme() === 'system' ? systemHint : 'settings.themeHintManual') | t }}</p>
       </div>
       @let c = colors();
       <!-- цвета — редко меняют, а места занимают много: свёрнуто, в заголовке — текущие два -->
       <details class="group">
         <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
-          <span class="flex-1 text-[15px] font-semibold">{{ 'settings.colors' | t }}</span>
+          <span class="flex-1 text-body font-semibold">{{ 'settings.colors' | t }}</span>
           <span class="flex -space-x-1.5" aria-hidden="true">
             <span class="size-6 rounded-full ring-2 ring-surface" [style.background]="primaryBg()"></span>
             <span class="size-6 rounded-full ring-2 ring-surface" [style.background]="secondaryBg()"></span>
@@ -73,8 +73,8 @@
         </summary>
       <div class="flex flex-col gap-3 px-4 pt-1 pb-3.5">
         <div class="flex items-baseline justify-between gap-3">
-          <span id="set-primary" class="text-[15px] font-semibold">{{ 'settings.primaryColor' | t }}</span>
-          <span class="text-[15px] font-bold text-accent-text">{{ primaryLabel() | t }}</span>
+          <span id="set-primary" class="text-body font-semibold">{{ 'settings.primaryColor' | t }}</span>
+          <span class="text-body font-bold text-accent-text">{{ primaryLabel() | t }}</span>
         </div>
         <div role="radiogroup" aria-labelledby="set-primary" class="flex flex-wrap gap-3">
           @for (p of primaries; track p.id) {
@@ -84,8 +84,8 @@
           }
         </div>
         <div class="mt-1 flex items-baseline justify-between gap-3">
-          <span id="set-secondary" class="text-[15px] font-semibold">{{ 'settings.secondaryColor' | t }}</span>
-          <span class="text-[15px] font-bold text-warm">{{ secondaryLabel() | t }}</span>
+          <span id="set-secondary" class="text-body font-semibold">{{ 'settings.secondaryColor' | t }}</span>
+          <span class="text-body font-bold text-warm">{{ secondaryLabel() | t }}</span>
         </div>
         <div role="radiogroup" aria-labelledby="set-secondary" class="flex flex-wrap gap-3">
           @for (p of secondaries; track p.id) {
@@ -94,52 +94,52 @@
                     [style.background]="p.bg"></button>
           }
         </div>
-        <p class="text-[13px] text-muted">{{ 'settings.colorsHint' | t }}</p>
+        <p class="text-caption text-muted">{{ 'settings.colorsHint' | t }}</p>
       </div>
       </details>
       <div class="flex flex-col gap-2.5 px-4 py-3.5">
-        <span id="set-lang" class="text-[15px] font-semibold">{{ 'settings.language' | t }}</span>
-        <div role="radiogroup" aria-labelledby="set-lang" class="grid grid-cols-2 gap-1 rounded-[14px] bg-surface-2 p-1">
+        <span id="set-lang" class="text-body font-semibold">{{ 'settings.language' | t }}</span>
+        <div role="radiogroup" aria-labelledby="set-lang" class="grid grid-cols-2 gap-1 rounded-control bg-surface-2 p-1">
           @for (l of langs; track l) {
             <button type="button" role="radio" [attr.aria-checked]="l === currentLang" [attr.lang]="l" (click)="pickLang(l)"
-                    class="min-h-11 rounded-[11px] px-2 text-sm font-bold"
+                    class="min-h-11 rounded-icon px-2 text-sm font-bold"
                     [class]="l === currentLang ? 'bg-surface text-ink shadow-sm' : 'text-muted'">{{ langNames[l] }}</button>
           }
         </div>
-        <p class="text-[13px] text-muted">{{ 'settings.languageHint' | t }}</p>
+        <p class="text-caption text-muted">{{ 'settings.languageHint' | t }}</p>
       </div>
     </div>
   </section>
 
   <!-- Тренировка -->
   <section class="flex flex-col gap-2" aria-labelledby="set-training">
-    <h2 id="set-training" class="px-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'settings.training' | t }}</h2>
-    <div class="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-surface">
+    <h2 id="set-training" class="px-1 text-xs font-extrabold uppercase tracking-label text-muted">{{ 'settings.training' | t }}</h2>
+    <div class="flex flex-col divide-y divide-line overflow-hidden rounded-card bg-surface">
       <div class="flex min-h-14 items-center gap-3 px-4 py-2">
-        <span id="set-vibrate" class="flex-1 text-[15px] font-semibold">{{ 'settings.vibrate' | t }}</span>
+        <span id="set-vibrate" class="flex-1 text-body font-semibold">{{ 'settings.vibrate' | t }}</span>
         <button type="button" role="switch" aria-labelledby="set-vibrate" [attr.aria-checked]="s.restVibrate" (click)="saveVibrate(!s.restVibrate)"
                 class="relative h-8 w-[52px] shrink-0 rounded-full transition-colors" [class]="s.restVibrate ? 'bg-accent' : 'bg-track'">
           <span class="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform" [class.translate-x-5]="s.restVibrate"></span>
         </button>
       </div>
     </div>
-    <p class="px-1 text-[13px] text-muted">{{ 'settings.restHint' | t }}</p>
-    @if (trainingError(); as e) { <p role="alert" class="px-1 text-[13px] text-red-600">{{ e }}</p> }
+    <p class="px-1 text-caption text-muted">{{ 'settings.restHint' | t }}</p>
+    @if (trainingError(); as e) { <p role="alert" class="px-1 text-caption text-red-600">{{ e }}</p> }
   </section>
 
   <!-- Напоминания в Telegram -->
   <section class="flex flex-col gap-2" aria-labelledby="set-notify">
-    <h2 id="set-notify" class="px-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'notify.section' | t }}</h2>
+    <h2 id="set-notify" class="px-1 text-xs font-extrabold uppercase tracking-label text-muted">{{ 'notify.section' | t }}</h2>
     <app-telegram-notify />
   </section>
 
   <!-- Данные -->
   <section class="flex flex-col gap-2" aria-labelledby="set-data">
-    <h2 id="set-data" class="px-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'settings.data' | t }}</h2>
-    <div class="flex flex-col gap-3 rounded-[20px] bg-surface px-4 py-3.5">
+    <h2 id="set-data" class="px-1 text-xs font-extrabold uppercase tracking-label text-muted">{{ 'settings.data' | t }}</h2>
+    <div class="flex flex-col gap-3 rounded-card bg-surface px-4 py-3.5">
       <div class="flex flex-col gap-0.5">
-        <span class="text-[15px] font-semibold">{{ 'settings.export' | t }}</span>
-        <p class="text-[13px] text-muted">{{ 'settings.exportHint' | t }}</p>
+        <span class="text-body font-semibold">{{ 'settings.export' | t }}</span>
+        <p class="text-caption text-muted">{{ 'settings.exportHint' | t }}</p>
       </div>
       <app-export-buttons />
     </div>
@@ -148,7 +148,7 @@
   <!-- Выход и удаление -->
   <section class="flex flex-col gap-3" [attr.aria-label]="'settings.exit' | t">
     @if (confirmLeave()) {
-      <div role="alert" class="flex flex-col gap-2 rounded-[20px] bg-amber-50 p-4">
+      <div role="alert" class="flex flex-col gap-2 rounded-card bg-amber-50 p-4">
         <p class="text-sm text-amber-950">{{ 'settings.pendingWarning' | t: { n: pendingCount() } }}</p>
         <div class="flex gap-2">
           <button uiButton="danger" size="md" type="button" class="flex-1" (click)="signOut(true)">{{ 'settings.signOutAnyway' | t }}</button>
@@ -160,9 +160,9 @@
     }
 
     @if (deleteOpen()) {
-      <form class="flex flex-col gap-3 rounded-[20px] border border-red-300 bg-surface p-4" aria-labelledby="set-delete"
+      <form class="flex flex-col gap-3 rounded-card border border-red-300 bg-surface p-4" aria-labelledby="set-delete"
             (submit)="$event.preventDefault(); deleteAccount()">
-        <h2 id="set-delete" class="text-[15px] font-bold text-red-600">{{ 'settings.deleteTitle' | t }}</h2>
+        <h2 id="set-delete" class="text-body font-bold text-red-600">{{ 'settings.deleteTitle' | t }}</h2>
         <p class="text-sm text-muted">{{ 'settings.deleteText' | t }}</p>
         <label for="set-delete-word" class="text-sm font-semibold">{{ 'settings.deletePrompt' | t: { word: deleteWord() } }}</label>
         <input id="set-delete-word" type="text" autocomplete="off" autocapitalize="characters" class="h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-base outline-none focus:border-accent"
@@ -176,7 +176,7 @@
         </div>
       </form>
     } @else {
-      <button type="button" class="h-11 self-center rounded-full px-4 text-[15px] font-bold text-red-600" (click)="deleteOpen.set(true)">{{ 'settings.deleteAccount' | t }}</button>
+      <button type="button" class="h-11 self-center rounded-full px-4 text-body font-bold text-red-600" (click)="deleteOpen.set(true)">{{ 'settings.deleteAccount' | t }}</button>
     }
   </section>
 </div>

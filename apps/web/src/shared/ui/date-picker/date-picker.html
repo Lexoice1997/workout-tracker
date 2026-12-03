@@ -30,7 +30,7 @@
       <button type="button" class="flex size-10 items-center justify-center rounded-xl text-stone-700 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-30" [attr.aria-label]="'ui.prevMonth' | t" [disabled]="!canPrev()" (click)="move(-1)">
         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
       </button>
-      <span class="text-[15px] font-semibold" aria-live="polite">{{ title() }}</span>
+      <span class="text-body font-semibold" aria-live="polite">{{ title() }}</span>
       <button type="button" class="flex size-10 items-center justify-center rounded-xl text-stone-700 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-30" [attr.aria-label]="'ui.nextMonth' | t" [disabled]="!canNext()" (click)="move(1)">
         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
       </button>
@@ -50,7 +50,7 @@
                 <button type="button" [attr.data-date]="d" [tabindex]="d === focused() ? 0 : -1"
                         [disabled]="isOff(d)" [attr.aria-label]="full(d)" [attr.aria-current]="d === today ? 'date' : null"
                         (click)="pick(d)" (focus)="focused.set(d)"
-                        class="flex size-10 items-center justify-center rounded-xl text-[15px] tabular-nums outline-none
+                        class="flex size-10 items-center justify-center rounded-xl text-body tabular-nums outline-none
                                focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
                                disabled:text-stone-300"
                         [class]="dayClass(d)">{{ +d.slice(8) }}</button>

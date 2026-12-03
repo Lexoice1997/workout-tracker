@@ -5,13 +5,13 @@
     <ui-date-picker inputId="bm-date" [label]="'bodyForm.dateLabel' | t" [max]="today" [disabled]="!!initial()" [(value)]="date" />
   </div>
   @if (overwrites()) {
-    <p class="-mt-2 text-[13px] text-amber-700">{{ 'bodyForm.overwrites' | t }}</p>
+    <p class="-mt-2 text-caption text-amber-700">{{ 'bodyForm.overwrites' | t }}</p>
   }
 
   <div class="grid grid-cols-2 gap-3">
     @for (f of fields; track f.key) {
       <div class="flex flex-col gap-1.5" [class.col-span-2]="f.key === 'weightKg'">
-        <label [for]="'bm-' + f.key" class="text-[13px] text-stone-600">{{ f.label | t }}</label>
+        <label [for]="'bm-' + f.key" class="text-caption text-stone-600">{{ f.label | t }}</label>
         <input [id]="'bm-' + f.key" type="text" inputmode="decimal" autocomplete="off"
                [placeholder]="placeholder(f.key)" [value]="texts()[f.key]" (input)="setText(f.key, $any($event.target).value)"
                [attr.aria-invalid]="invalid().includes(f.key)"
@@ -21,7 +21,7 @@
       </div>
     }
   </div>
-  <p class="-mt-1 text-[13px] text-stone-500">{{ 'bodyForm.hint' | t }}</p>
+  <p class="-mt-1 text-caption text-stone-500">{{ 'bodyForm.hint' | t }}</p>
 
   @if (invalid().length) {
     <p role="alert" class="text-sm text-red-700">{{ 'bodyForm.invalid' | t }}</p>

@@ -3,114 +3,33 @@
 @import "@fontsource-variable/manrope";   /* текст; кириллица — в наборе, грузится только нужный unicode-range */
 @import "@fontsource-variable/unbounded"; /* цифры и заголовки */
 
+@import "../../../libs/design-tokens/generated/tokens.css"; /* цвета тем, скругления, шрифты — из libs/design-tokens */
+
 /*
- * Тема «личный тренер». Светлая — по умолчанию, тёмная — по системе (браузер)
- * или по colorScheme Telegram (html[data-theme], ставит app/telegram-chrome.ts).
- * Основной и дополнительный цвет можно сменить в настройках: shared/lib/palette.ts ставит --pl-* (светлая)
- * и --pd-* (тёмная) на <html>, без них — значения по умолчанию ниже.
+ * Тема «личный тренер». Значения — в libs/design-tokens/src/tokens.ts (общие с будущим React Native).
+ * Светлая — по умолчанию, тёмная — по системе или html[data-theme] (app/telegram-chrome.ts, настройки).
+ * Основной и дополнительный цвет меняет shared/lib/palette.ts: --pl-* (светлая) и --pd-* (тёмная) на <html>.
+ * Ниже — только устаревшие псевдонимы для старой разметки. В новом коде — семантические токены.
  */
 :root {
-  --bg: #f5f6fa;
-  --surface: #ffffff;
-  --surface-2: #f0f1f5;
-  --ink: #17171c;
-  --muted: #5e6070;
-  --line: #e6e7ee;
-  --accent: var(--pl-accent, #5b4bff);
-  --on-accent: var(--pl-on-accent, #ffffff);
-  --on-accent-muted: var(--pl-on-accent-muted, #e4e1ff);
-  --accent-text: var(--pl-accent-text, #4b3bef);
-  --soft: var(--pl-soft, #eceaff);
-  --track: #d5d6de;
-  --scrim: rgba(23, 23, 28, 0.45); /* затемнение под шторкой */
-  --warm: var(--pl-warm, #d9541e);
-  --warm-soft: var(--pl-warm-soft, #ffe9de);
-  --good-bg: #e3f5ea;
-  --good-label: #1d6b3a;
-  --good-text: #123d22;
-  --water: #2f86f6; /* вода — голубой в любой палитре */
   /* шкала «stone» из прежней разметки — на те же токены, чтобы старые экраны тоже переключались темой */
   --s50: #f8f9fb; --s100: var(--bg); --s200: var(--line); --s300: #d9dae3; --s400: #a3a5b3;
   --s500: #7a7c8c; --s600: var(--muted); --s700: #3f414d; --s800: #2a2b33; --s900: var(--ink);
-  color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --bg: #0e0f10;
-  --surface: #1a1c1f;
-  --surface-2: #2a2d31;
-  --ink: #f2f2f2;
-  --muted: #a0a4a9;
-  --line: #2a2d31;
-  --accent: var(--pd-accent, #c6f432);
-  --on-accent: var(--pd-on-accent, #0e0f10);
-  --on-accent-muted: var(--pd-on-accent-muted, #3a4a0a);
-  --accent-text: var(--pd-accent-text, #c6f432);
-  --soft: var(--pd-soft, #262f0c);
-  --track: #3a3d42;
-  --scrim: rgba(0, 0, 0, 0.6);
-  --warm: var(--pd-warm, #ff8a50);
-  --warm-soft: var(--pd-warm-soft, #3a2216);
-  --good-bg: #16301f;
-  --good-label: #7fe0a2;
-  --good-text: #e3f8ea;
-  --water: #5aaeff;
   --s50: #16181a; --s300: #3a3d42; --s400: #6b6f75; --s500: #8a8e94; --s700: #c9ccd0; --s800: #e0e2e5;
-  color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0e0f10;
-    --surface: #1a1c1f;
-    --surface-2: #2a2d31;
-    --ink: #f2f2f2;
-    --muted: #a0a4a9;
-    --line: #2a2d31;
-    --accent: var(--pd-accent, #c6f432);
-    --on-accent: var(--pd-on-accent, #0e0f10);
-    --on-accent-muted: var(--pd-on-accent-muted, #3a4a0a);
-    --accent-text: var(--pd-accent-text, #c6f432);
-    --soft: var(--pd-soft, #262f0c);
-    --track: #3a3d42;
-    --scrim: rgba(0, 0, 0, 0.6);
-    --warm: var(--pd-warm, #ff8a50);
-    --warm-soft: var(--pd-warm-soft, #3a2216);
-    --good-bg: #16301f;
-    --good-label: #7fe0a2;
-    --good-text: #e3f8ea;
-    --water: #5aaeff;
     --s50: #16181a; --s300: #3a3d42; --s400: #6b6f75; --s500: #8a8e94; --s700: #c9ccd0; --s800: #e0e2e5;
-    color-scheme: dark;
   }
 }
 
 @theme {
-  --font-sans: 'Manrope Variable', Manrope, system-ui, sans-serif;
-  --font-display: 'Unbounded Variable', Unbounded, 'Manrope Variable', sans-serif; /* font-display: крупные цифры и заголовки */
-
-  /* семантические цвета: bg-surface, text-muted, border-line … */
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-accent: var(--accent);
-  --color-on-accent: var(--on-accent);
-  --color-on-accent-muted: var(--on-accent-muted);
-  --color-accent-text: var(--accent-text);
   --color-accent-strong: var(--accent-text); /* прежнее имя: hover и текст на мягком фоне */
   --color-accent-soft: var(--soft);           /* прежнее имя */
-  --color-soft: var(--soft);
-  --color-track: var(--track);
-  --color-scrim: var(--scrim);
-  --color-warm: var(--warm);
-  --color-warm-soft: var(--warm-soft);
-  --color-good-bg: var(--good-bg);
-  --color-good-label: var(--good-label);
-  --color-good-text: var(--good-text);
-  --color-water: var(--water);
 
   /* прежние экраны: stone-* и white → токены темы */
   --color-white: var(--surface);

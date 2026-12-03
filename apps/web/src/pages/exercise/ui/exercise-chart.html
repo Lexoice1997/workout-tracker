@@ -12,7 +12,7 @@
   <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" class="mt-2 block w-full touch-manipulation" aria-hidden="true">
     @for (tk of ticks(); track tk) {
       <line [attr.x1]="pad.l" [attr.x2]="w - pad.r" [attr.y1]="y(tk)" [attr.y2]="y(tk)" class="stroke-stone-200" stroke-width="1" />
-      <text [attr.x]="pad.l - 6" [attr.y]="y(tk)" text-anchor="end" dominant-baseline="middle" class="fill-stone-500 text-[10px] tabular-nums">{{ value(tk) }}</text>
+      <text [attr.x]="pad.l - 6" [attr.y]="y(tk)" text-anchor="end" dominant-baseline="middle" class="fill-stone-500 text-micro tabular-nums">{{ value(tk) }}</text>
     }
     <polyline [attr.points]="line()" fill="none" class="stroke-accent" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
     @for (p of pts; track p.date; let i = $index) {
@@ -26,8 +26,8 @@
     @for (z of zones(); track z.i) {
       <rect [attr.x]="z.x" [attr.width]="z.w" [attr.y]="0" [attr.height]="h" fill="transparent" (click)="selected.set(z.i)" />
     }
-    <text [attr.x]="pad.l" [attr.y]="h - 6" class="fill-stone-500 text-[10px]">{{ date(first()) }}</text>
-    <text [attr.x]="w - pad.r" [attr.y]="h - 6" text-anchor="end" class="fill-stone-500 text-[10px]">{{ date(last()) }}</text>
+    <text [attr.x]="pad.l" [attr.y]="h - 6" class="fill-stone-500 text-micro">{{ date(first()) }}</text>
+    <text [attr.x]="w - pad.r" [attr.y]="h - 6" text-anchor="end" class="fill-stone-500 text-micro">{{ date(last()) }}</text>
   </svg>
   <!-- скринридеру — те же цифры таблицей -->
   <table class="sr-only">
@@ -37,5 +37,5 @@
     }
   </table>
 } @else {
-  <p class="mt-2 rounded-xl bg-surface-2 px-3 py-2.5 text-[13px] text-muted">{{ 'exercise.chartEmpty' | t }}</p>
+  <p class="mt-2 rounded-xl bg-surface-2 px-3 py-2.5 text-caption text-muted">{{ 'exercise.chartEmpty' | t }}</p>
 }

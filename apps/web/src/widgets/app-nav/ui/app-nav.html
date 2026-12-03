@@ -21,12 +21,12 @@
   <nav [attr.aria-label]="'nav.sections' | t" class="flex flex-col gap-1">
     @for (item of side; track item.path) {
       <a [routerLink]="item.path" [attr.aria-current]="active(item) ? 'page' : null"
-         class="flex h-11 items-center rounded-lg px-3 text-[15px] text-ink hover:bg-surface-2
+         class="flex h-11 items-center rounded-lg px-3 text-body text-ink hover:bg-surface-2
                 aria-[current=page]:bg-soft aria-[current=page]:font-bold aria-[current=page]:text-accent-text">{{ item.label | t }}</a>
     }
   </nav>
   <div class="mt-auto flex flex-col gap-1 px-3 pt-6">
     <p class="truncate text-xs text-muted">{{ session.email() }}</p>
-    <button type="button" class="h-11 text-left text-[15px] text-muted hover:text-ink" (click)="signOut()">{{ 'nav.signOut' | t }}</button>
+    <button type="button" class="h-11 text-left text-body text-muted hover:text-ink" (click)="signOut()">{{ 'nav.signOut' | t }}</button>
   </div>
 </aside>

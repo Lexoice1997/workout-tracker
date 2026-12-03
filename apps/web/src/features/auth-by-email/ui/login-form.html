@@ -22,7 +22,7 @@
       </button>
     </div>
     @if (mode() === 'sign-up') {
-      <p class="text-[13px] text-stone-600">{{ 'auth.passwordHint' | t }}</p>
+      <p class="text-caption text-stone-600">{{ 'auth.passwordHint' | t }}</p>
     }
     @if (error(); as message) {
       <p role="alert" class="text-sm text-red-700">{{ message }}</p>

@@ -1,22 +1,22 @@
 <!-- apps/web/src/features/auth-by-telegram/ui/telegram-bot-login.html — шаблон telegram-bot-login.ts -->
 @if (request(); as r) {
-  <section class="flex flex-col gap-3 rounded-[20px] bg-surface p-4" role="status" aria-live="polite">
-    <span class="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'auth.telegram.codeLabel' | t }}</span>
+  <section class="flex flex-col gap-3 rounded-card bg-surface p-4" role="status" aria-live="polite">
+    <span class="text-xs font-extrabold uppercase tracking-label text-muted">{{ 'auth.telegram.codeLabel' | t }}</span>
     <span class="font-display text-4xl font-bold tracking-[0.3em] tabular-nums">{{ r.code }}</span>
     <p class="text-sm text-muted">{{ 'auth.telegram.codeHint' | t }}</p>
     <!-- бренд Telegram — единственный разрешённый хардкод цвета -->
     <a [href]="botUrl(r)" target="_blank" rel="noopener"
-       class="flex h-12 items-center justify-center gap-2 rounded-[16px] bg-[#2AABEE] text-base font-extrabold text-white">
+       class="flex h-12 items-center justify-center gap-2 rounded-inset bg-[#2AABEE] text-base font-extrabold text-white">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path [attr.d]="icon" /></svg>
       {{ 'auth.telegram.openBot' | t }}
     </a>
-    <p class="flex items-center gap-2 text-[13px] font-semibold text-muted">
+    <p class="flex items-center gap-2 text-caption font-semibold text-muted">
       <span class="size-2 animate-pulse rounded-full bg-[#2AABEE]" aria-hidden="true"></span>{{ 'auth.telegram.waiting' | t }}
     </p>
     <button type="button" class="h-11 self-start text-sm font-bold text-muted" (click)="cancel()">{{ 'common.cancel' | t }}</button>
   </section>
 } @else {
-  <button type="button" class="flex h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-[#2AABEE] text-base font-extrabold text-white disabled:opacity-60"
+  <button type="button" class="flex h-12 w-full items-center justify-center gap-2 rounded-inset bg-[#2AABEE] text-base font-extrabold text-white disabled:opacity-60"
           [disabled]="starting()" (click)="start()">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path [attr.d]="icon" /></svg>
     {{ (starting() ? 'auth.signingIn' : 'auth.telegram.signInTelegram') | t }}

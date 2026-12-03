@@ -1,7 +1,7 @@
 <!-- apps/web/src/features/log-meal/ui/meal-form.html — шаблон meal-form.ts -->
 <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); submit()">
   <label class="flex flex-col gap-1.5">
-    <span class="text-[13px] text-stone-600">{{ 'meal.name' | t }}</span>
+    <span class="text-caption text-stone-600">{{ 'meal.name' | t }}</span>
     <input type="text" maxlength="120" [value]="title()" (input)="title.set($any($event.target).value)" class="h-11 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-2 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 px-3" />
   </label>
 
@@ -25,13 +25,13 @@
         </div>
         <div class="grid grid-cols-5 gap-1.5">
           <label class="flex flex-col gap-1">
-            <span class="text-[11px] text-stone-500">{{ 'meal.grams' | t }}</span>
+            <span class="text-label text-stone-500">{{ 'meal.grams' | t }}</span>
             <input type="text" inputmode="decimal" [value]="r.gramsText" (input)="setGrams(r.key, $any($event.target).value)"
                    class="h-11 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-2 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 font-semibold" />
           </label>
           @for (m of macros; track m.key) {
             <label class="flex flex-col gap-1">
-              <span class="text-[11px] text-stone-500">{{ m.label | t }}</span>
+              <span class="text-label text-stone-500">{{ m.label | t }}</span>
               <input type="text" inputmode="decimal" [value]="show(r.item[m.key])"
                      (change)="setMacro(r.key, m.key, $any($event.target).value)" class="h-11 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-2 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
             </label>
@@ -40,7 +40,7 @@
       </fieldset>
     }
     <button uiButton="ghost" size="md" type="button" class="self-start" (click)="addRow()">{{ 'meal.addItem' | t }}</button>
-    <p class="-mt-1 text-[13px] text-stone-500">{{ 'meal.gramsHint' | t }}</p>
+    <p class="-mt-1 text-caption text-stone-500">{{ 'meal.gramsHint' | t }}</p>
   </div>
 
   <p class="rounded-xl bg-stone-100 px-3 py-2.5 text-sm tabular-nums">
@@ -48,7 +48,7 @@
     {{ 'meal.totalMacros' | t: { protein: fmt(totals().protein), fat: fmt(totals().fat), carbs: fmt(totals().carbs) } }}
   </p>
   @if (looksOff()) {
-    <p class="-mt-2 text-[13px] text-amber-700">{{ 'meal.looksOff' | t }}</p>
+    <p class="-mt-2 text-caption text-amber-700">{{ 'meal.looksOff' | t }}</p>
   }
 
   @if (error()) { <p role="alert" class="text-sm text-red-700">{{ error() }}</p> }

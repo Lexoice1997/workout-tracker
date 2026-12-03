@@ -17,8 +17,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  md: 'h-11 px-4 text-[15px] rounded-[14px]', // 44 px — минимум под палец
-  lg: 'h-[58px] px-5 text-lg rounded-[18px]', // главная кнопка экрана — крупно, для зала
+  md: 'h-11 px-4 text-body rounded-control', // 44 px — минимум под палец
+  lg: 'h-[58px] px-5 text-lg rounded-tile', // главная кнопка экрана — крупно, для зала
 };
 
 /**

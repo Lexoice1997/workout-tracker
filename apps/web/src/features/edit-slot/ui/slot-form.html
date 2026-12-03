@@ -9,7 +9,7 @@
         <app-exercise-thumb [exerciseId]="isNew() ? null : exerciseId()" [name]="name" />
         <span [id]="id('ex-name')" class="flex min-w-0 flex-1 flex-col">
           <span class="text-base font-semibold leading-snug [overflow-wrap:anywhere]">{{ name }}</span>
-          @if (isNew()) { <span class="text-[13px] text-stone-500">{{ 'slotForm.customHint' | t }}</span> }
+          @if (isNew()) { <span class="text-caption text-stone-500">{{ 'slotForm.customHint' | t }}</span> }
         </span>
       } @else {
         <span [id]="id('ex-name')" class="flex-1 text-base text-stone-500">{{ 'slotForm.chooseExercise' | t }}</span>
@@ -17,7 +17,7 @@
       <svg viewBox="0 0 24 24" class="size-5 shrink-0 text-stone-500" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
     </button>
     @if (replaced()) {
-      <p class="rounded-xl bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
+      <p class="rounded-xl bg-amber-50 px-3 py-2 text-caption text-amber-900">
         {{ 'slotForm.replaceWarning' | t: { name: slot()?.name ?? '' } }}
       </p>
     }
@@ -42,7 +42,7 @@
       <ui-number-input [inputId]="id('start')" [label]="'slotForm.startWeightAria' | t" [step]="effectiveStep() ?? 1"
                        [value]="startKg()" (valueChange)="startKg.set($event)" />
     </div>
-    <p class="text-[13px] text-stone-500">{{ 'slotForm.startHint' | t }}</p>
+    <p class="text-caption text-stone-500">{{ 'slotForm.startHint' | t }}</p>
   </div>
 
   <div class="flex flex-col gap-1.5">
@@ -51,7 +51,7 @@
       <ui-number-input [inputId]="id('step')" [label]="'slotForm.stepAria' | t" [step]="0.5" [placeholder]="catalogStepLabel()"
                        [value]="stepKg()" (valueChange)="stepKg.set($event)" />
     </div>
-    <p class="text-[13px] text-stone-500">
+    <p class="text-caption text-stone-500">
       {{ catalogStep() ? ('slotForm.stepHintKg' | t: { kg: kg(catalogStep()!) }) : ('slotForm.stepHintReps' | t) }}
     </p>
   </div>
@@ -59,7 +59,7 @@
   <label class="flex min-h-11 cursor-pointer items-center justify-between gap-3">
     <span class="flex flex-col">
       <span class="text-sm font-medium">{{ 'slotForm.main' | t }}</span>
-      <span class="text-[13px] text-stone-500">{{ 'slotForm.mainHint' | t }}</span>
+      <span class="text-caption text-stone-500">{{ 'slotForm.mainHint' | t }}</span>
     </span>
     <input type="checkbox" class="size-6 accent-[var(--color-accent)]" [checked]="isMain()" (change)="isMain.set($any($event.target).checked)" />
   </label>

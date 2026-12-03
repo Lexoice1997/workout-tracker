@@ -1,7 +1,81 @@
 # Дизайн-система Workout Tracker
 
 Один вид для веба (Angular) и будущего мобильного приложения (React Native).
-Раздел про токены появится следующим шагом; здесь пока — как защищён текущий вид.
+
+## Токены
+
+Источник правды — `libs/design-tokens/src/tokens.ts` (`@tracker/design-tokens`): чистые данные, без фреймворков.
+
+```
+tokens.ts ──► nx run design-tokens:css ──► generated/tokens.css ──► apps/web/src/styles.css (Tailwind @theme)
+    └──────────────────────────────────────────────────────────────► React Native: import { colors, radius } …
+```
+
+Поменял значение → `pnpm exec nx run design-tokens:css` → закоммить оба файла. Забыл — упадёт `nx test design-tokens`.
+
+### Цвета — по роли, не по оттенку
+
+| Токен | Класс | Где |
+|---|---|---|
+| `bg` | `bg-bg` | фон экрана |
+| `surface` / `surface2` | `bg-surface` / `bg-surface-2` | карточка / вложенный блок, поле |
+| `ink` / `muted` | `text-ink` / `text-muted` | основной / вторичный текст |
+| `line` | `border-line` | рамки, разделители |
+| `accent` + `onAccent` | `bg-accent text-on-accent` | главная кнопка, активное |
+| `accentText` | `text-accent-text` | акцентный текст на surface |
+| `soft` | `bg-soft` | выбранный вариант |
+| `warm` / `warmSoft` | `text-warm` / `bg-warm-soft` | второй цвет: рекорды, предупреждения |
+| `goodBg` / `goodLabel` / `goodText` | `bg-good-bg` … | успех |
+| `track`, `scrim`, `water` | `bg-track`, `bg-scrim`, `text-water` | дорожка прогресса, затемнение, вода |
+
+Каждый — пара `light` / `dark`. `accent`, `onAccent`, `onAccentMuted`, `accentText`, `soft`, `warm`, `warmSoft` пользователь меняет
+в настройках (`shared/lib/palette.ts`). Хардкод цвета — только бренд чужого сервиса (Telegram `#2AABEE`).
+`stone-*`, `white`, `accent-strong`, `accent-soft` — устаревшие псевдонимы, в новом коде не использовать.
+
+### Скругления
+
+| Класс | px | Роль |
+|---|---|---|
+| `rounded-field` | 10 | поле ввода внутри карточки (кг, повторы) |
+| `rounded-icon` | 11 | плашка с иконкой `size-9` |
+| `rounded-chip` | 12 | компактная кнопка `h-9` / `size-10`, бейдж |
+| `rounded-control` | 14 | кнопка, вариант выбора, сегмент |
+| `rounded-inset` | 16 | вложенный блок, поле формы |
+| `rounded-tile` | 18 | большая кнопка `h-14`, плитка, всплывашка |
+| `rounded-card` | 20 | карточка экрана |
+| `rounded-hero` | 24 | главный баннер |
+| `rounded-full` | — | пилюли, аватары, круглые кнопки |
+
+### Типографика
+
+Manrope — текст, Unbounded (`font-display`) — крупные цифры и заголовки экранов.
+
+| Класс | px | Роль |
+|---|---|---|
+| `text-micro` | 10 | подписи осей, бейджи |
+| `text-label` + `uppercase tracking-label` | 11 | ПОДПИСЬ СЕКЦИИ |
+| `text-caption` | 13 | вторичный текст, подсказки |
+| `text-body` | 15 | основной текст в карточках |
+| `text-title` | 17 | заголовок карточки |
+| `text-headline` / `text-display-sm` / `text-display` | 22 / 26 / 28 | заголовки экранов (`font-display`) |
+| `text-hero` / `text-hero-lg` | 40 / 44 | крупная цифра |
+
+Стандартные `text-xs … text-5xl` Tailwind тоже в ходу; новых `text-[Npx]` и `rounded-[Npx]` не добавлять — нужен новый
+размер → новый токен в `tokens.ts`.
+
+### Остальное
+
+- Тап-цель ≥ 44 px (`minTapTarget`; `h-11`, `size-11`). Отступы — шкала Tailwind (`p-4`, `gap-3`), шаг 4 px.
+- Иконки — inline SVG 24×24, `stroke="currentColor"`, `aria-hidden="true"`.
+- Верх экрана — `var(--app-top,0px)` (Telegram во весь экран).
+
+### React Native
+
+`import { colors, radius, fontSize } from '@tracker/design-tokens'` → тема через `useColorScheme()`:
+`colors.surface[scheme]`. Числа — уже в dp, `tracking` умножить на `fontSize` (`letterSpacing` в RN абсолютный).
+Шрифты — те же Manrope и Unbounded (expo-font). Палитры пользователя пока в `apps/web/src/shared/lib/palette.ts` —
+перенести в токены вместе с приложением.
+
 
 ## Скриншот-тесты
 

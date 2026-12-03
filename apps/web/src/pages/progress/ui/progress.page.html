@@ -2,7 +2,7 @@
 <div class="mx-auto flex max-w-2xl flex-col gap-4">
   <header class="flex flex-col gap-1">
     <h1 class="text-2xl font-bold">{{ 'progress.title' | t }}</h1>
-    <p class="text-[13px] text-stone-600">{{ 'progress.subtitle' | t }}</p>
+    <p class="text-caption text-stone-600">{{ 'progress.subtitle' | t }}</p>
   </header>
 
   @switch (store.status()) {
@@ -18,17 +18,17 @@
         @for (card of store.cards(); track card.item.id) {
           <article class="flex flex-col gap-2 rounded-2xl border border-stone-200 bg-white p-4">
             <header class="flex items-baseline justify-between gap-3">
-              <h2 class="text-[15px] font-semibold">{{ card.item.name }}</h2>
-              <span class="shrink-0 text-[13px] text-stone-600">{{ 'progress.goalShort' | t: { kg: kg(card.item.goal.targetKg), reps: card.item.goal.targetReps } }}</span>
+              <h2 class="text-body font-semibold">{{ card.item.name }}</h2>
+              <span class="shrink-0 text-caption text-stone-600">{{ 'progress.goalShort' | t: { kg: kg(card.item.goal.targetKg), reps: card.item.goal.targetReps } }}</span>
             </header>
 
             @if (store.editing() === card.item.id) {
               <app-goal-form [item]="card.item" [pending]="store.saving()" [error]="store.formError()"
                              (save)="store.save($event)" (dismiss)="store.edit(null)" (remove)="store.remove(card.item.id)" />
             } @else {
-              <p class="text-[22px] font-bold">
+              <p class="text-headline font-bold">
                 @if (card.latest; as l) {
-                  {{ kg(l.weightKg) }} {{ 'common.kg' | t }} <span class="text-[13px] font-medium text-stone-600">× {{ reps(l.reps) }}</span>
+                  {{ kg(l.weightKg) }} {{ 'common.kg' | t }} <span class="text-caption font-medium text-stone-600">× {{ reps(l.reps) }}</span>
                 } @else {
                   <span class="text-base font-medium text-stone-600">{{ 'progress.noLogs' | t }}</span>
                 }
@@ -38,7 +38,7 @@
                 <div class="h-2 rounded-full" [class]="card.forecast.status === 'behind' ? 'bg-amber-500' : 'bg-accent'"
                      [style.width.%]="card.percent"></div>
               </div>
-              <p class="text-[13px]" [class]="paceClass(card)">{{ paceText(card) }}</p>
+              <p class="text-caption" [class]="paceClass(card)">{{ paceText(card) }}</p>
               @if (card.revision; as r) {
                 <section class="flex flex-col gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3" [attr.aria-label]="'progress.revision' | t">
                   @if (r.deadline || r.targetKg) {
@@ -58,7 +58,7 @@
                   } @else {
                     <p class="text-sm text-amber-950">{{ 'progress.stalled' | t }}</p>
                   }
-                  <button type="button" class="self-start text-[13px] font-medium text-amber-900 underline-offset-4 hover:underline"
+                  <button type="button" class="self-start text-caption font-medium text-amber-900 underline-offset-4 hover:underline"
                           (click)="store.dismissRevision(card.item.id)">{{ 'progress.keepAsIs' | t }}</button>
                 </section>
               }
@@ -66,7 +66,7 @@
                 <app-goal-chart class="mt-2" [model]="card.chart" [label]="card.item.name" />
               }
               <div class="flex items-center justify-between">
-                <span class="text-[13px] text-stone-500">{{ 'progress.byDate' | t: { date: deadline(card.item.goal.deadline) } }}</span>
+                <span class="text-caption text-stone-500">{{ 'progress.byDate' | t: { date: deadline(card.item.goal.deadline) } }}</span>
                 <button type="button" class="h-9 text-sm font-medium text-stone-700 underline-offset-4 hover:underline"
                         (click)="store.edit(card.item.id)">{{ 'progress.edit' | t }}</button>
               </div>
@@ -79,7 +79,7 @@
 
       @if (store.editing() === 'new') {
         <section class="rounded-2xl border border-stone-200 bg-white p-4">
-          <h2 class="mb-3 text-[15px] font-semibold">{{ 'progress.newGoal' | t }}</h2>
+          <h2 class="mb-3 text-body font-semibold">{{ 'progress.newGoal' | t }}</h2>
           <app-goal-form [exercises]="store.freeExercises()" [pending]="store.saving()" [error]="store.formError()"
                          (save)="store.save($event)" (dismiss)="store.edit(null)" />
         </section>

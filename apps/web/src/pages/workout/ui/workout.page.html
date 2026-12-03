@@ -8,7 +8,7 @@
     }
     @case ('error') {
       <p class="mt-4 text-sm text-red-600">{{ store.error() }}</p>
-      <button type="button" class="h-11 self-start rounded-[14px] bg-surface px-4 font-bold" (click)="store.retry()">{{ 'common.retry' | t }}</button>
+      <button type="button" class="h-11 self-start rounded-control bg-surface px-4 font-bold" (click)="store.retry()">{{ 'common.retry' | t }}</button>
     }
     @case ('ready') {
       <!-- шапка прилипает: таймер и «Завершить» всегда под рукой -->
@@ -43,18 +43,18 @@
 
       <!-- итоги по отмеченным подходам -->
       <div class="grid grid-cols-2 gap-2">
-        <div class="flex flex-col gap-0.5 rounded-[18px] bg-surface px-4 py-3">
-          <span class="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'workout.sets' | t }}</span>
+        <div class="flex flex-col gap-0.5 rounded-tile bg-surface px-4 py-3">
+          <span class="text-xs font-extrabold uppercase tracking-label text-muted">{{ 'workout.sets' | t }}</span>
           <span class="font-display text-lg font-bold">{{ totals().done }} <span class="text-sm font-semibold text-muted">{{ 'workout.of' | t: { total: totals().total } }}</span></span>
         </div>
-        <div class="flex flex-col gap-0.5 rounded-[18px] bg-surface px-4 py-3">
-          <span class="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'workout.volume' | t }}</span>
+        <div class="flex flex-col gap-0.5 rounded-tile bg-surface px-4 py-3">
+          <span class="text-xs font-extrabold uppercase tracking-label text-muted">{{ 'workout.volume' | t }}</span>
           <span class="font-display text-lg font-bold">{{ kg(round(totals().volume)) }} <span class="text-sm font-semibold text-muted">{{ 'common.kg' | t }}</span></span>
         </div>
       </div>
 
       @if (store.isDeload()) {
-        <p class="rounded-[18px] bg-warm-soft px-4 py-3 text-sm font-semibold text-warm">
+        <p class="rounded-tile bg-warm-soft px-4 py-3 text-sm font-semibold text-warm">
           {{ 'workout.deloadNote' | t }}
         </p>
       }
@@ -69,12 +69,12 @@
         <p class="text-sm text-muted">{{ 'workout.noExercises' | t }}</p>
       }
 
-      <button type="button" class="flex h-14 items-center justify-center rounded-[18px] border-2 border-dashed border-track text-base font-extrabold text-accent-text"
+      <button type="button" class="flex h-14 items-center justify-center rounded-tile border-2 border-dashed border-track text-base font-extrabold text-accent-text"
               aria-haspopup="dialog" (click)="openAdd()">{{ 'workout.addExerciseButton' | t }}</button>
       @if (!store.workout()?.finishedAt) {
-        <button type="button" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent" aria-haspopup="dialog" (click)="openFinish()">{{ 'workout.finishWorkout' | t }}</button>
+        <button type="button" class="h-14 rounded-tile bg-accent text-base font-extrabold text-on-accent" aria-haspopup="dialog" (click)="openFinish()">{{ 'workout.finishWorkout' | t }}</button>
       } @else {
-        <a routerLink="/today" class="flex h-14 items-center justify-center rounded-[18px] bg-surface text-base font-extrabold text-ink">{{ 'workout.back' | t }}</a>
+        <a routerLink="/today" class="flex h-14 items-center justify-center rounded-tile bg-surface text-base font-extrabold text-ink">{{ 'workout.back' | t }}</a>
       }
 
       @if (sheet(); as kind) {
@@ -86,16 +86,16 @@
                                      (pick)="addExercise($event)" (create)="createExercise($event)" />
               }
               @case ('swap') {
-                <div class="mb-3 grid grid-cols-2 gap-1 rounded-[16px] bg-surface p-1" role="radiogroup" [attr.aria-label]="'swap.scope' | t">
+                <div class="mb-3 grid grid-cols-2 gap-1 rounded-inset bg-surface p-1" role="radiogroup" [attr.aria-label]="'swap.scope' | t">
                   @for (s of swapScopes; track s.id) {
                     <button type="button" role="radio" [attr.aria-checked]="swapScope() === s.id" (click)="swapScope.set(s.id)"
-                            class="flex min-h-11 flex-col items-center justify-center rounded-[12px] px-2 py-1.5 text-sm font-extrabold"
+                            class="flex min-h-11 flex-col items-center justify-center rounded-chip px-2 py-1.5 text-sm font-extrabold"
                             [class]="swapScope() === s.id ? 'bg-accent text-on-accent' : 'text-ink'">
                       {{ s.label | t }}
                     </button>
                   }
                 </div>
-                <p class="mb-3 px-1 text-[13px] font-semibold text-muted">{{ (swapScope() === 'today' ? 'swap.todayHint' : 'swap.programHint') | t }}</p>
+                <p class="mb-3 px-1 text-caption font-semibold text-muted">{{ (swapScope() === 'today' ? 'swap.todayHint' : 'swap.programHint') | t }}</p>
                 <app-exercise-picker [catalog]="store.catalog()" [taken]="taken()" [suggested]="swapSuggested()" [pending]="adding()" [error]="addError()"
                                      (pick)="swapTo($event)" (create)="swapToNew($event)" />
               }
@@ -119,22 +119,22 @@
                     </div>
                   </div>
                   <div class="grid grid-cols-3 gap-2">
-                    <button type="button" class="h-14 rounded-[18px] bg-surface text-base font-extrabold text-ink" (click)="timer.add(-15)">{{ 'workout.minus15' | t }}</button>
-                    <button type="button" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent" (click)="skipRest()">{{ 'workout.skip' | t }}</button>
-                    <button type="button" class="h-14 rounded-[18px] bg-surface text-base font-extrabold text-ink" (click)="timer.add(15)">{{ 'workout.plus15' | t }}</button>
+                    <button type="button" class="h-14 rounded-tile bg-surface text-base font-extrabold text-ink" (click)="timer.add(-15)">{{ 'workout.minus15' | t }}</button>
+                    <button type="button" class="h-14 rounded-tile bg-accent text-base font-extrabold text-on-accent" (click)="skipRest()">{{ 'workout.skip' | t }}</button>
+                    <button type="button" class="h-14 rounded-tile bg-surface text-base font-extrabold text-ink" (click)="timer.add(15)">{{ 'workout.plus15' | t }}</button>
                   </div>
                 } @else {
                   <div class="flex flex-col gap-2">
-                    <span class="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'workout.startNow' | t }}</span>
+                    <span class="text-xs font-extrabold uppercase tracking-label text-muted">{{ 'workout.startNow' | t }}</span>
                     <div class="grid grid-cols-4 gap-2">
                       @for (sec of quickStart; track sec) {
-                        <button type="button" class="h-14 rounded-[18px] bg-surface font-display text-base font-bold text-ink" (click)="startQuick(sec)">{{ rest(sec) }}</button>
+                        <button type="button" class="h-14 rounded-tile bg-surface font-display text-base font-bold text-ink" (click)="startQuick(sec)">{{ rest(sec) }}</button>
                       }
                     </div>
                   </div>
                 }
                 @if (restCard(); as c) {
-                  <div class="flex flex-col gap-2 rounded-[20px] bg-surface p-4">
+                  <div class="flex flex-col gap-2 rounded-card bg-surface p-4">
                     <span id="rest-for" class="text-sm font-extrabold">{{ 'workout.restAfterSet' | t: { name: lower(c.slot.name) } }}</span>
                     <div role="radiogroup" aria-labelledby="rest-for" class="flex flex-wrap gap-2">
                       @for (sec of restOptions; track sec) {
@@ -144,14 +144,14 @@
                       }
                     </div>
                     @let tipSec = adviceSec(c);
-                    <div class="flex items-center justify-between gap-3 rounded-[14px] bg-soft px-3 py-2">
-                      <p class="text-[13px] font-bold text-accent-text">{{ adviceLine(c) }}</p>
+                    <div class="flex items-center justify-between gap-3 rounded-control bg-soft px-3 py-2">
+                      <p class="text-caption font-bold text-accent-text">{{ adviceLine(c) }}</p>
                       @if (restOf(c) !== tipSec) {
                         <button type="button" class="h-11 shrink-0 rounded-full bg-accent px-3.5 text-sm font-extrabold text-on-accent"
                                 (click)="setRestFor(c, tipSec)">{{ 'restAdvice.apply' | t: { time: rest(tipSec) } }}</button>
                       }
                     </div>
-                    <p class="text-[13px] font-semibold text-muted">
+                    <p class="text-caption font-semibold text-muted">
                       {{ (c.extra ? 'workout.restAutoToday' : 'workout.restAuto') | t }}
                     </p>
                     @if (restError(); as e) { <p role="alert" class="text-sm font-semibold text-red-600">{{ e }}</p> }

@@ -8,11 +8,11 @@
       <p class="text-sm text-muted">{{ 'auth.telegram.pitch' | t }}</p>
     </div>
     @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
-    <button type="button" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent disabled:opacity-50"
+    <button type="button" class="h-14 rounded-tile bg-accent text-base font-extrabold text-on-accent disabled:opacity-50"
             [disabled]="pending()" (click)="continue()">
       {{ (pending() ? 'auth.signingIn' : 'auth.telegram.continue') | t }}
     </button>
-    <p class="text-[13px] text-muted">{{ 'auth.telegram.haveEmail' | t }}
+    <p class="text-caption text-muted">{{ 'auth.telegram.haveEmail' | t }}
       <button type="button" class="font-bold text-ink underline underline-offset-4" [disabled]="pending()" (click)="useEmail.emit()">
         {{ 'auth.telegram.signInEmail' | t }}</button> — {{ 'auth.telegram.willLink' | t }}</p>
   </section>
