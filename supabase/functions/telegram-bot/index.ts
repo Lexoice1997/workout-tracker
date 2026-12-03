@@ -1,5 +1,6 @@
 // supabase/functions/telegram-bot/index.ts — Supabase Edge Function (Deno 2): вебхук Telegram-бота.
 //  • /start <код> — привязать чат к аккаунту (код выдаёт приложение, живёт 15 минут); /stop — отвязать.
+//  • /start login_<id> — вход в приложение через Telegram: показать код и кнопку «Войти» (запрос создаёт tg-auth).
 //  • Фото еды или текст «плов 300 г, чай» от привязанного чата → estimate-meal (те же лимиты) → карточка КБЖУ
 //    с кнопками «Записать» / «✕»; «Записать» кладёт приём пищи в meals на сегодня по поясу пользователя.
 // Telegram подписывает запросы заголовком X-Telegram-Bot-Api-Secret-Token — секрет из Vault (telegram_webhook_secret).
@@ -7,6 +8,7 @@
 //
 // Настройка вебхука: POST ?action=setup с заголовком x-setup-secret: <тот же секрет>; ?action=info — getWebhookInfo.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
+import { createTelegramUser, linkedUser } from '../_shared/telegram-account.ts';
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
@@ -27,6 +29,10 @@ interface Texts {
   check: string;
   weight: (kg: string, diff: string | null) => string;
   water: (ml: number, total: string, target: string) => string;
+  loginAsk: (code: string) => string;
+  loginButton: string;
+  loginDone: string;
+  loginExpired: string;
 }
 
 const TEXT: Readonly<Record<Lang, Texts>> = {
@@ -45,6 +51,10 @@ const TEXT: Readonly<Record<Lang, Texts>> = {
     check: 'Граммы можно поправить в приложении после записи.',
     weight: (kg, diff) => `⚖️ Записал вес ${kg} кг${diff ? ` (${diff} с прошлого замера)` : ''}.`,
     water: (ml, total, target) => `💧 +${ml} мл · сегодня ${total} из ${target} л`,
+    loginAsk: (code) => `🔐 Вход в приложение\n\nКод: ${code}\n\nНажимай «Войти», только если ты сам сейчас входишь и такой же код на экране. Если нет — просто игнорируй.`,
+    loginButton: '✅ Войти',
+    loginDone: '✅ Готово — вернись в приложение.',
+    loginExpired: 'Запрос на вход устарел. Нажми «Войти через Telegram» в приложении ещё раз.',
   },
   en: {
     linked: 'Done ✅ I’ll remind you about workouts and food. You can also send a food photo here or type “plov 300 g, tea” — I’ll count the macros and log it. Also: “weight 78.4”, “water 500”.',
@@ -61,6 +71,10 @@ const TEXT: Readonly<Record<Lang, Texts>> = {
     check: 'You can fix the grams in the app after logging.',
     weight: (kg, diff) => `⚖️ Weight logged: ${kg} kg${diff ? ` (${diff} since last time)` : ''}.`,
     water: (ml, total, target) => `💧 +${ml} ml · today ${total} of ${target} L`,
+    loginAsk: (code) => `🔐 Sign in to the app\n\nCode: ${code}\n\nTap “Sign in” only if you are signing in right now and the same code is on the screen. Otherwise just ignore this.`,
+    loginButton: '✅ Sign in',
+    loginDone: '✅ Done — go back to the app.',
+    loginExpired: 'This sign-in request has expired. Tap “Sign in with Telegram” in the app again.',
   },
   uz: {
     linked: 'Tayyor ✅ Mashgʻulot va ovqat haqida eslatib turaman. Bu yerga ovqat rasmini yuboring yoki «osh 300 g, choy» deb yozing — KBJUni hisoblab, kundalikka yozaman. Yana: «vazn 78.4», «suv 500».',
@@ -77,6 +91,10 @@ const TEXT: Readonly<Record<Lang, Texts>> = {
     check: 'Grammni yozgandan keyin ilovada tuzatish mumkin.',
     weight: (kg, diff) => `⚖️ Vazn yozildi: ${kg} kg${diff ? ` (oxirgi oʻlchovdan ${diff})` : ''}.`,
     water: (ml, total, target) => `💧 +${ml} ml · bugun ${total} / ${target} l`,
+    loginAsk: (code) => `🔐 Ilovaga kirish\n\nKod: ${code}\n\n«Kirish»ni faqat hozir oʻzingiz kirayotgan boʻlsangiz va ekranda xuddi shu kod boʻlsa bosing. Aks holda eʼtibor bermang.`,
+    loginButton: '✅ Kirish',
+    loginDone: '✅ Tayyor — ilovaga qayting.',
+    loginExpired: 'Kirish soʻrovi eskirgan. Ilovada «Telegram orqali kirish»ni yana bosing.',
   },
   kaa: {
     linked: 'Tayın ✅ Trenirovka hám awqat haqqında esletip turaman. Bul jerge awqat súwretin jiberiń yamasa «palaw 300 g, shay» dep jazıń — KBJU esaplap, kúndelikke jazaman. Jáne: «salmaq 78.4», «suw 500».',
@@ -93,6 +111,10 @@ const TEXT: Readonly<Record<Lang, Texts>> = {
     check: 'Grammdı jazǵannan keyin qosımshada dúzetiwge boladı.',
     weight: (kg, diff) => `⚖️ Salmaq jazıldı: ${kg} kg${diff ? ` (sońǵı ólshewden ${diff})` : ''}.`,
     water: (ml, total, target) => `💧 +${ml} ml · búgin ${total} / ${target} l`,
+    loginAsk: (code) => `🔐 Qosımshaǵa kiriw\n\nKod: ${code}\n\n«Kiriw»di tek házir ózińiz kirip atırǵan bolsańız hám ekranda tap usınday kod bolsa basıń. Bolmasa itibar bermeń.`,
+    loginButton: '✅ Kiriw',
+    loginDone: '✅ Tayın — qosımshaǵa qaytıń.',
+    loginExpired: 'Kiriw sorawınıń múddeti ótken. Qosımshada «Telegram arqalı kiriw»di jáne basıń.',
   },
 };
 
@@ -107,12 +129,17 @@ const MACRO_LABELS: Readonly<Record<Lang, readonly [string, string, string, stri
 const langOf = (code: unknown): Lang =>
   code === 'en' || code === 'uz' || code === 'kaa' ? code : typeof code === 'string' && code.startsWith('en') ? 'en' : 'ru';
 
+interface TgFrom { readonly id: number; readonly first_name?: string; readonly username?: string; readonly language_code?: string }
+const LOGIN_RE = /^login_([a-f0-9]{32})$/;
+/** 32 hex из ссылки → uuid с дефисами */
+const toUuid = (h: string) => `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+
 interface PhotoSize { readonly file_id: string; readonly width: number; readonly height: number }
 interface Update {
   readonly message?: {
     readonly message_id?: number;
     readonly chat?: { readonly id?: number; readonly type?: string };
-    readonly from?: { readonly language_code?: string };
+    readonly from?: TgFrom;
     readonly text?: string;
     readonly caption?: string;
     readonly photo?: readonly PhotoSize[];
@@ -120,7 +147,7 @@ interface Update {
   readonly callback_query?: {
     readonly id: string;
     readonly data?: string;
-    readonly from?: { readonly language_code?: string };
+    readonly from?: TgFrom;
     readonly message?: { readonly message_id: number; readonly chat: { readonly id: number } };
   };
 }
@@ -290,6 +317,26 @@ type Tg = (method: string, body: unknown) => Promise<Response>;
 async function handle(update: Update, admin: SupabaseClient, tg: Tg, token: string, url: string, secret: string): Promise<void> {
   // ---- кнопки под карточкой еды
   const cb = update.callback_query;
+  if (cb?.data?.startsWith('lg:') && cb.message && cb.from) {
+    // ---- «Войти»: одобряем запрос входа; сессию заберёт приложение опросом tg-auth
+    const chatId = cb.message.chat.id;
+    const T = TEXT[langOf(cb.from.language_code)];
+    await tg('answerCallbackQuery', { callback_query_id: cb.id });
+    const id = cb.data.slice(3);
+    const { data: r } = await admin.from('telegram_login_requests').select('status, expires_at').eq('id', id).maybeSingle();
+    const done = (text: string) => tg('editMessageText', { chat_id: chatId, message_id: cb.message?.message_id, text });
+    if (!r || r.status !== 'pending' || r.expires_at < new Date().toISOString()) return void (await done(T.loginExpired));
+    const userId = (await linkedUser(admin, cb.from)) ?? (await createTelegramUser(admin, cb.from));
+    const { data: ok } = await admin
+      .from('telegram_login_requests')
+      .update({ status: 'approved', user_id: userId, telegram_id: cb.from.id })
+      .eq('id', id)
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle();
+    await done(ok ? T.loginDone : T.loginExpired);
+    return;
+  }
   if (cb?.data && cb.message) {
     const [act, id] = cb.data.split(':');
     const chatId = cb.message.chat.id;
@@ -351,7 +398,21 @@ async function handle(update: Update, admin: SupabaseClient, tg: Tg, token: stri
 
   if (text.startsWith('/')) {
     const [command, payload] = text.split(/\s+/, 2);
-    if (command === '/start' && payload && /^[a-f0-9]{24}$/.test(payload)) {
+    const login = command === '/start' && payload ? LOGIN_RE.exec(payload) : null;
+    if (login) {
+      const T = TEXT[fallbackLang];
+      const { data: r } = await admin
+        .from('telegram_login_requests')
+        .select('id, code, status, expires_at')
+        .eq('id', toUuid(login[1] ?? ''))
+        .maybeSingle();
+      if (!r || r.status !== 'pending' || r.expires_at < new Date().toISOString()) return void (await reply(T.loginExpired));
+      await tg('sendMessage', {
+        chat_id: chatId,
+        text: T.loginAsk(r.code),
+        reply_markup: { inline_keyboard: [[{ text: T.loginButton, callback_data: `lg:${r.id}` }]] },
+      });
+    } else if (command === '/start' && payload && /^[a-f0-9]{24}$/.test(payload)) {
       // код гасим сразу: одна ссылка — одна привязка
       const { data: code } = await admin
         .from('telegram_link_codes')
