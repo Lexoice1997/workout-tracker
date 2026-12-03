@@ -37,6 +37,7 @@ export const health: Translation<typeof source> = {
     repeatHint: 'yaqindagilardan',
     recent: 'Yaqindagi taomlar',
     proteinShort: 'oqsil {grams} g',
+    macrosShort: 'O {protein} · Y {fat} · U {carbs} g',
     nothingToRepeat: 'Hozircha takrorlash uchun hech narsa yoʻq — birinchi taomni qoʻlda qoʻshing.',
     photoHint:
       'Likopcha rasmini Claude ilovasiga «yozib qoʻy» izohi bilan yuboring: ovqatlanish kundaligi konnektori kaloriya, oqsil, yogʻ va uglevodni hisoblab, yozuvni shu yerga qoʻshadi.',

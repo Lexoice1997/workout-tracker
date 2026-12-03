@@ -37,6 +37,7 @@ export const health: Translation<typeof source> = {
     repeatHint: 'from recent',
     recent: 'Recent meals',
     proteinShort: 'protein {grams} g',
+    macrosShort: 'P {protein} · F {fat} · C {carbs} g',
     nothingToRepeat: 'Nothing to repeat yet — add your first meal manually.',
     photoHint:
       'Send a photo of your plate to the Claude app with the caption “log it”: the food diary connector will work out calories and macros and add the entry here.',

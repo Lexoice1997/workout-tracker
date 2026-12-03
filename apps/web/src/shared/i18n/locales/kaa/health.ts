@@ -37,6 +37,7 @@ export const health: Translation<typeof source> = {
     repeatHint: 'sońǵılardan',
     recent: 'Sońǵı awqatlar',
     proteinShort: 'belok {grams} g',
+    macrosShort: 'B {protein} · M {fat} · U {carbs} g',
     nothingToRepeat: 'Házirshe qaytalaytuǵın hesh nárse joq — birinshi awqattı qolda qosıń.',
     photoHint:
       'Tarelka súwretin Claude qosımshasına «jazıp qoy» degen sóz benen jiberiń: awqatlanıw kúndeligi konnektorı kaloriya, belok, may hám uglevod muǵdarın esaplap, jazıwdı usı jerge qosadı.',
