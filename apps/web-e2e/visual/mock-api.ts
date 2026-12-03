@@ -1,6 +1,6 @@
 // apps/web-e2e/visual/mock-api.ts — заглушки Supabase для скриншот-тестов: вход, программа, история, еда.
 // Живой бэкенд не нужен: всё, что уходит на *.supabase.co, отвечаем отсюда. Данные — правдоподобные, но выдуманные.
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
 /** Фиксированный «сейчас»: четверг, Ташкент. От него считаются «сегодня», недели и подписи дат */
 export const NOW = new Date('2026-12-03T10:00:00+05:00');
@@ -106,4 +106,10 @@ export async function mockApp(ctx: BrowserContext, theme: 'light' | 'dark'): Pro
     const single = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(respond(req.url(), single)) });
   });
+}
+
+/** Дождаться миниатюр и шрифтов: они догружаются после разметки — без них снимок «мигает» */
+export async function settle(page: Page): Promise<void> {
+  await page.waitForFunction(() => Array.from(document.images).every((i) => i.complete));
+  await page.evaluate(() => document.fonts.ready);
 }

@@ -2,7 +2,7 @@
 // Эталоны снимаются только в CI (docker Playwright): шрифты и сглаживание на Mac/Windows отличаются.
 // Осознанно поменял вид — обнови эталоны: см. docs/design-system.md, раздел «Скриншот-тесты».
 import { expect, test } from '@playwright/test';
-import { mockApp, NOW } from './mock-api';
+import { mockApp, NOW, settle } from './mock-api';
 
 const SCREENS = [
   { name: 'today', url: '/today', ready: 'main h1, main h2' },
@@ -25,9 +25,7 @@ for (const theme of ['light', 'dark'] as const) {
       test(s.name, async ({ page }) => {
         await page.goto(s.url);
         await page.locator(s.ready).first().waitFor();
-        // миниатюры и шрифты догружаются после разметки — без них снимок «мигает»
-        await page.waitForFunction(() => Array.from(document.images).every((i) => i.complete));
-        await page.evaluate(() => document.fonts.ready);
+        await settle(page);
         await expect(page).toHaveScreenshot(`${s.name}-${theme}.png`);
       });
     }

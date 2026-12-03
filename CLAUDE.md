@@ -134,10 +134,10 @@ supabase/functions/    Edge Functions, по папке на функцию
 
 - Любая новая логика в `libs/domain` — со spec (vitest), по одному `it` на правило, названия по-русски.
 - UI-компоненты проверяем глазами (Playwright-скриншот на 390 px) — юнит-тесты разметки не пишем.
-- **Скриншот-тесты** (`apps/web-e2e/visual`, job `visual` в CI): 7 экранов × 2 темы на заглушках API. Эталоны снимает только CI
+- **Скриншот-тесты** (`apps/web-e2e/visual`, job `visual` в CI): 7 экранов и 6 шторок × 2 темы на заглушках API. Эталоны снимает только CI
   (docker Playwright) — локальные снимки не коммитить. Поменял вид осознанно → запусти workflow `visual-baselines.yml`
   (`gh api -X POST repos/lexoice1997/workout-tracker/actions/workflows/visual-baselines.yml/dispatches -f ref=main`),
-  он закоммитит новые PNG в ветку; потом `git pull`. Новый экран → строка в `SCREENS`, данные — в `mock-api.ts`. Подробно — `docs/design-system.md`.
+  он закоммитит новые PNG в ветку; потом `git pull`. Новый экран → строка в `SCREENS` (шторка — в `SHEETS`), данные — в `mock-api.ts`. Подробно — `docs/design-system.md`.
 
 ## Git и CI/CD
 
