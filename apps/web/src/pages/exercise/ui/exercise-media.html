@@ -1,5 +1,5 @@
 <!-- apps/web/src/pages/exercise/ui/exercise-media.html — шаблон exercise-media.ts -->
-<div class="relative aspect-[3/2] w-full overflow-hidden rounded-3xl bg-white" [class.paused]="paused()">
+<div class="relative aspect-[3/2] w-full overflow-hidden rounded-3xl bg-surface" [class.paused]="paused()">
   @if (videoUrl(); as src) {
     <!-- playsinline: iOS/Telegram не разворачивает на весь экран; muted — иначе автозапуск запрещён -->
     <video [src]="src" class="size-full object-cover" autoplay muted loop playsinline preload="metadata" [attr.aria-label]="alt()"></video>

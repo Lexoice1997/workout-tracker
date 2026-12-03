@@ -7,7 +7,7 @@
       <h2 class="font-display text-xl font-bold">{{ (name ? 'auth.telegram.helloName' : 'auth.telegram.hello') | t: { name } }}</h2>
       <p class="text-sm text-muted">{{ 'auth.telegram.pitch' | t }}</p>
     </div>
-    @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+    @if (error(); as e) { <p role="alert" class="text-sm text-danger">{{ e }}</p> }
     <button type="button" class="h-14 rounded-tile bg-accent text-base font-extrabold text-on-accent disabled:opacity-50"
             [disabled]="pending()" (click)="continue()">
       {{ (pending() ? 'auth.signingIn' : 'auth.telegram.continue') | t }}

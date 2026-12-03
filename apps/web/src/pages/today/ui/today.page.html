@@ -21,13 +21,13 @@
     @case ('error') {
       <section class="flex flex-col gap-3 rounded-3xl bg-surface p-5">
         <h2 class="font-display text-xl font-bold">{{ 'today.loadFailed' | t }}</h2>
-        <p class="text-sm text-red-600">{{ store.error() }}</p>
+        <p class="text-sm text-danger">{{ store.error() }}</p>
         <button uiButton="secondary" size="md" type="button" class="self-start" (click)="store.retry()">{{ 'common.retry' | t }}</button>
       </section>
     }
     @case ('ready') {
       @if (store.isPastDate()) {
-        <p class="rounded-2xl bg-amber-100 px-4 py-3 text-sm text-amber-950">
+        <p class="rounded-2xl bg-warm-soft px-4 py-3 text-sm text-warm-text">
           {{ 'today.editingPast' | t: { date: store.date() } }} <a routerLink="/today" class="font-bold underline">{{ 'today.backToToday' | t }}</a>
         </p>
       } @else if (store.streak(); as s) {
@@ -79,7 +79,7 @@
             <div class="h-24 animate-pulse rounded-tile bg-surface-2"></div>
           }
           @case ('error') {
-            <p class="text-sm text-red-600">{{ store.error() }}</p>
+            <p class="text-sm text-danger">{{ store.error() }}</p>
             <button uiButton="secondary" size="md" type="button" class="self-start" (click)="store.retry()">{{ 'common.retry' | t }}</button>
           }
           @case ('ready') {
@@ -122,9 +122,8 @@
           <div class="flex gap-2">
             @for (d of store.program()?.days ?? []; track d.id) {
               <button type="button" (click)="store.selectDay(d.id)" [attr.aria-pressed]="d.id === store.dayId()"
-                      [attr.aria-label]="d.title"
                       class="h-11 flex-1 rounded-full bg-surface text-sm font-bold text-ink aria-pressed:bg-ink aria-pressed:text-bg">
-                {{ weekday(d.weekday) }}
+                {{ weekday(d.weekday) }}<span class="sr-only">, {{ d.title }}</span>
               </button>
             }
           </div>

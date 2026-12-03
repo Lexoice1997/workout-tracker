@@ -111,7 +111,7 @@ export class WorkoutPage implements OnInit {
   });
 
   protected readonly timerLabel = computed(() => {
-    if (this.timer.running()) return t('workout.timerRunning', { time: formatRest(this.timer.remainingSec()) });
+    if (this.timer.running()) return t('workout.timerRunning'); // время уже видно на кнопке
     return t(this.timer.finished() ? 'workout.timerDone' : 'workout.timerIdle');
   });
 

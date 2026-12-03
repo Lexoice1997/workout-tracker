@@ -6,7 +6,7 @@
     <p class="text-sm text-muted">{{ 'auth.telegram.codeHint' | t }}</p>
     <!-- бренд Telegram — единственный разрешённый хардкод цвета -->
     <a [href]="botUrl(r)" target="_blank" rel="noopener"
-       class="flex h-12 items-center justify-center gap-2 rounded-inset bg-[#2AABEE] text-base font-extrabold text-white">
+       class="flex h-12 items-center justify-center gap-2 rounded-inset bg-[#1478B8] text-base font-extrabold text-white">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path [attr.d]="icon" /></svg>
       {{ 'auth.telegram.openBot' | t }}
     </a>
@@ -16,10 +16,10 @@
     <button type="button" class="h-11 self-start text-sm font-bold text-muted" (click)="cancel()">{{ 'common.cancel' | t }}</button>
   </section>
 } @else {
-  <button type="button" class="flex h-12 w-full items-center justify-center gap-2 rounded-inset bg-[#2AABEE] text-base font-extrabold text-white disabled:opacity-60"
+  <button type="button" class="flex h-12 w-full items-center justify-center gap-2 rounded-inset bg-[#1478B8] text-base font-extrabold text-white disabled:opacity-60"
           [disabled]="starting()" (click)="start()">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path [attr.d]="icon" /></svg>
     {{ (starting() ? 'auth.signingIn' : 'auth.telegram.signInTelegram') | t }}
   </button>
 }
-@if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+@if (error(); as e) { <p role="alert" class="text-sm text-danger">{{ e }}</p> }

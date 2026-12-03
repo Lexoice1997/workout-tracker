@@ -15,7 +15,7 @@
           <span class="text-caption text-muted">{{ 'notify.pitch' | t }}</span>
         </div>
       </div>
-      <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-control bg-[#2AABEE] text-body font-extrabold text-white disabled:opacity-60"
+      <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-control bg-[#1478B8] text-body font-extrabold text-white disabled:opacity-60"
               [disabled]="busy()" (click)="connect()">
         @if (waiting()) {
           <span class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
@@ -32,7 +32,7 @@
       <div class="flex min-h-14 items-center gap-3 px-4 py-2">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-good-bg text-good-label" aria-hidden="true">✓</span>
         <span class="flex-1 text-body font-semibold">{{ 'notify.connected' | t }}</span>
-        <button type="button" class="h-10 rounded-full px-3 text-sm font-bold text-red-600" [disabled]="busy()" (click)="disconnect()">{{ 'notify.disconnect' | t }}</button>
+        <button type="button" class="h-10 rounded-full px-3 text-sm font-bold text-danger" [disabled]="busy()" (click)="disconnect()">{{ 'notify.disconnect' | t }}</button>
       </div>
       <div class="flex min-h-14 items-center gap-3 px-4 py-2">
         <span class="flex min-w-0 flex-1 flex-col">
@@ -47,7 +47,7 @@
         }
         <button type="button" role="switch" aria-labelledby="nt-workout" [attr.aria-checked]="s.notifyWorkout" (click)="save({ notifyWorkout: !s.notifyWorkout })"
                 class="relative h-8 w-[52px] shrink-0 rounded-full transition-colors" [class]="s.notifyWorkout ? 'bg-accent' : 'bg-track'">
-          <span class="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform" [class.translate-x-5]="s.notifyWorkout"></span>
+          <span class="absolute top-1 left-1 size-6 rounded-full bg-surface shadow transition-transform" [class.translate-x-5]="s.notifyWorkout"></span>
         </button>
       </div>
       <div class="flex min-h-14 items-center gap-3 px-4 py-2">
@@ -63,7 +63,7 @@
         }
         <button type="button" role="switch" aria-labelledby="nt-food" [attr.aria-checked]="s.notifyFood" (click)="save({ notifyFood: !s.notifyFood })"
                 class="relative h-8 w-[52px] shrink-0 rounded-full transition-colors" [class]="s.notifyFood ? 'bg-accent' : 'bg-track'">
-          <span class="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform" [class.translate-x-5]="s.notifyFood"></span>
+          <span class="absolute top-1 left-1 size-6 rounded-full bg-surface shadow transition-transform" [class.translate-x-5]="s.notifyFood"></span>
         </button>
       </div>
       <div class="flex min-h-14 items-center gap-3 px-4 py-2">
@@ -73,11 +73,11 @@
         </span>
         <button type="button" role="switch" aria-labelledby="nt-weekly" [attr.aria-checked]="s.notifyWeekly" (click)="save({ notifyWeekly: !s.notifyWeekly })"
                 class="relative h-8 w-[52px] shrink-0 rounded-full transition-colors" [class]="s.notifyWeekly ? 'bg-accent' : 'bg-track'">
-          <span class="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform" [class.translate-x-5]="s.notifyWeekly"></span>
+          <span class="absolute top-1 left-1 size-6 rounded-full bg-surface shadow transition-transform" [class.translate-x-5]="s.notifyWeekly"></span>
         </button>
       </div>
       <p class="px-4 py-3 text-caption text-muted">{{ 'notify.botTip' | t }}</p>
     </div>
   }
 }
-@if (error(); as e) { <p role="alert" class="px-1 text-caption text-red-600">{{ e }}</p> }
+@if (error(); as e) { <p role="alert" class="px-1 text-caption text-danger">{{ e }}</p> }

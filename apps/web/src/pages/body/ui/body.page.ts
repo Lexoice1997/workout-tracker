@@ -49,9 +49,9 @@ export class BodyPage {
 
   protected deltaClass(f: FieldChange): string {
     switch (f.verdict) {
-      case 'better': return 'text-green-700';
-      case 'worse': return 'text-red-700';
-      default: return 'text-stone-500';
+      case 'better': return 'text-good-label';
+      case 'worse': return 'text-danger';
+      default: return 'text-muted';
     }
   }
 

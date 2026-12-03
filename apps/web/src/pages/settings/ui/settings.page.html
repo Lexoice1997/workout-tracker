@@ -33,7 +33,7 @@
             <label class="sr-only" for="set-pass2">{{ 'settings.repeatPassword' | t }}</label>
             <input id="set-pass2" type="password" autocomplete="new-password" class="h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-base outline-none focus:border-accent"
                    [placeholder]="'settings.repeatPlaceholder' | t" [value]="password2()" (input)="password2.set($any($event.target).value)" />
-            @if (passwordError(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+            @if (passwordError(); as e) { <p role="alert" class="text-sm text-danger">{{ e }}</p> }
             <div class="flex gap-2">
               <button uiButton size="md" type="submit" class="flex-1" [disabled]="passwordBusy()">{{ (passwordBusy() ? 'common.saving' : 'common.save') | t }}</button>
               <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="passwordOpen.set(false)">{{ 'common.cancel' | t }}</button>
@@ -119,12 +119,12 @@
         <span id="set-vibrate" class="flex-1 text-body font-semibold">{{ 'settings.vibrate' | t }}</span>
         <button type="button" role="switch" aria-labelledby="set-vibrate" [attr.aria-checked]="s.restVibrate" (click)="saveVibrate(!s.restVibrate)"
                 class="relative h-8 w-[52px] shrink-0 rounded-full transition-colors" [class]="s.restVibrate ? 'bg-accent' : 'bg-track'">
-          <span class="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform" [class.translate-x-5]="s.restVibrate"></span>
+          <span class="absolute top-1 left-1 size-6 rounded-full bg-surface shadow transition-transform" [class.translate-x-5]="s.restVibrate"></span>
         </button>
       </div>
     </div>
     <p class="px-1 text-caption text-muted">{{ 'settings.restHint' | t }}</p>
-    @if (trainingError(); as e) { <p role="alert" class="px-1 text-caption text-red-600">{{ e }}</p> }
+    @if (trainingError(); as e) { <p role="alert" class="px-1 text-caption text-danger">{{ e }}</p> }
   </section>
 
   <!-- Напоминания в Telegram -->
@@ -148,8 +148,8 @@
   <!-- Выход и удаление -->
   <section class="flex flex-col gap-3" [attr.aria-label]="'settings.exit' | t">
     @if (confirmLeave()) {
-      <div role="alert" class="flex flex-col gap-2 rounded-card bg-amber-50 p-4">
-        <p class="text-sm text-amber-950">{{ 'settings.pendingWarning' | t: { n: pendingCount() } }}</p>
+      <div role="alert" class="flex flex-col gap-2 rounded-card bg-warm-soft p-4">
+        <p class="text-sm text-warm-text">{{ 'settings.pendingWarning' | t: { n: pendingCount() } }}</p>
         <div class="flex gap-2">
           <button uiButton="danger" size="md" type="button" class="flex-1" (click)="signOut(true)">{{ 'settings.signOutAnyway' | t }}</button>
           <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="confirmLeave.set(false)">{{ 'settings.stay' | t }}</button>
@@ -160,14 +160,14 @@
     }
 
     @if (deleteOpen()) {
-      <form class="flex flex-col gap-3 rounded-card border border-red-300 bg-surface p-4" aria-labelledby="set-delete"
+      <form class="flex flex-col gap-3 rounded-card border border-danger bg-surface p-4" aria-labelledby="set-delete"
             (submit)="$event.preventDefault(); deleteAccount()">
-        <h2 id="set-delete" class="text-body font-bold text-red-600">{{ 'settings.deleteTitle' | t }}</h2>
+        <h2 id="set-delete" class="text-body font-bold text-danger">{{ 'settings.deleteTitle' | t }}</h2>
         <p class="text-sm text-muted">{{ 'settings.deleteText' | t }}</p>
         <label for="set-delete-word" class="text-sm font-semibold">{{ 'settings.deletePrompt' | t: { word: deleteWord() } }}</label>
         <input id="set-delete-word" type="text" autocomplete="off" autocapitalize="characters" class="h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-base outline-none focus:border-accent"
                [value]="deleteText()" (input)="deleteText.set($any($event.target).value)" />
-        @if (deleteError(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+        @if (deleteError(); as e) { <p role="alert" class="text-sm text-danger">{{ e }}</p> }
         <div class="flex gap-2">
           <button uiButton="danger" size="md" type="submit" class="flex-1" [disabled]="!deleteReady() || deleting()">
             {{ (deleting() ? 'settings.deleting' : 'settings.deleteForever') | t }}
@@ -176,7 +176,7 @@
         </div>
       </form>
     } @else {
-      <button type="button" class="h-11 self-center rounded-full px-4 text-body font-bold text-red-600" (click)="deleteOpen.set(true)">{{ 'settings.deleteAccount' | t }}</button>
+      <button type="button" class="h-11 self-center rounded-full px-4 text-body font-bold text-danger" (click)="deleteOpen.set(true)">{{ 'settings.deleteAccount' | t }}</button>
     }
   </section>
 </div>

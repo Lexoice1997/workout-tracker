@@ -3,7 +3,7 @@
   @if (!item()) {
     <div class="flex flex-col gap-2">
       <label for="goal-exercise" class="text-sm font-medium">{{ 'goal.exercise' | t }}</label>
-      <select id="goal-exercise" class="h-12 rounded-xl border border-stone-300 bg-white px-3 text-base"
+      <select id="goal-exercise" class="h-12 rounded-xl border border-track bg-surface px-3 text-base"
               [value]="exerciseId()" (change)="exerciseId.set($any($event.target).value)">
         <option value="" disabled>{{ 'goal.pickExercise' | t }}</option>
         @for (e of exercises(); track e.id) { <option [value]="e.id">{{ e.name }}</option> }
@@ -11,19 +11,19 @@
     </div>
   }
   <div class="flex items-center justify-between gap-3">
-    <label for="goal-kg" class="text-sm text-stone-600">{{ 'goal.weightKg' | t }}</label>
+    <label for="goal-kg" class="text-sm text-muted">{{ 'goal.weightKg' | t }}</label>
     <ui-number-input inputId="goal-kg" [label]="'goal.weightLabel' | t" [step]="2.5" [value]="kg()" (valueChange)="kg.set($event)" />
   </div>
   <div class="flex items-center justify-between gap-3">
-    <span class="text-sm text-stone-600">{{ 'goal.reps' | t }}</span>
+    <span class="text-sm text-muted">{{ 'goal.reps' | t }}</span>
     <ui-stepper [label]="'goal.repsLabel' | t" [min]="1" [max]="15" [value]="reps()" (valueChange)="reps.set($event)" />
   </div>
   <div class="flex items-center justify-between gap-3">
-    <label for="goal-deadline" class="text-sm text-stone-600">{{ 'goal.byDate' | t }}</label>
+    <label for="goal-deadline" class="text-sm text-muted">{{ 'goal.byDate' | t }}</label>
     <ui-date-picker inputId="goal-deadline" [label]="'goal.deadlineLabel' | t" [min]="tomorrow" [presets]="presets" [(value)]="deadline" />
   </div>
 
-  @if (error()) { <p role="alert" class="text-sm text-red-700">{{ error() }}</p> }
+  @if (error()) { <p role="alert" class="text-sm text-danger">{{ error() }}</p> }
 
   <div class="flex gap-2">
     <button uiButton size="md" type="submit" class="flex-1" [disabled]="!valid() || pending()">
@@ -32,6 +32,6 @@
     <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="dismiss.emit()">{{ 'common.cancel' | t }}</button>
   </div>
   @if (item()) {
-    <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">{{ 'goal.remove' | t }}</button>
+    <button type="button" class="self-start text-sm font-medium text-danger" (click)="remove.emit()">{{ 'goal.remove' | t }}</button>
   }
 </form>

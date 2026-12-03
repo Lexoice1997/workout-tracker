@@ -11,6 +11,6 @@
       </button>
     }
   </div>
-  @if (done()) { <p class="text-caption text-green-700" role="status">{{ done() }}</p> }
-  @if (error()) { <p class="text-caption text-red-700" role="alert">{{ error() }}</p> }
+  @if (done()) { <p class="text-caption text-good-label" role="status">{{ done() }}</p> }
+  @if (error()) { <p class="text-caption text-danger" role="alert">{{ error() }}</p> }
 </div>

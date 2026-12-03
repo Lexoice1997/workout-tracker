@@ -71,11 +71,11 @@ export class ProgressPage {
     switch (card.forecast.status) {
       case 'on-track':
       case 'reached':
-        return 'text-green-700';
+        return 'text-good-label';
       case 'behind':
-        return 'text-amber-700';
+        return 'text-warm-text';
       default:
-        return 'text-stone-600';
+        return 'text-muted';
     }
   }
 }

@@ -11,9 +11,9 @@ const BASE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-on-accent font-extrabold hover:brightness-95 active:brightness-90',
-  secondary: 'border border-stone-300 bg-surface text-ink hover:bg-surface-2', // рамка: кнопка видна и на карточке, и на фоне
+  secondary: 'border border-track bg-surface text-ink hover:bg-surface-2', // рамка: кнопка видна и на карточке, и на фоне
   ghost: 'text-ink hover:bg-surface-2',
-  danger: 'border border-stone-300 bg-surface text-red-600 hover:bg-surface-2',
+  danger: 'border border-track bg-surface text-danger hover:bg-surface-2',
 };
 
 const SIZES: Record<ButtonSize, string> = {

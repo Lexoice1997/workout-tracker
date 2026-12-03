@@ -5,8 +5,8 @@
       <svg viewBox="14 2 72 176" class="h-40 w-auto" aria-hidden="true">
         @for (s of base; track $index) {
           @switch (s.kind) {
-            @case ('ellipse') { <ellipse [attr.cx]="s.cx" [attr.cy]="s.cy" [attr.rx]="s.rx" [attr.ry]="s.ry" class="fill-stone-300" /> }
-            @case ('rect') { <rect [attr.x]="s.x" [attr.y]="s.y" [attr.width]="s.w" [attr.height]="s.h" [attr.rx]="s.r" class="fill-stone-300" /> }
+            @case ('ellipse') { <ellipse [attr.cx]="s.cx" [attr.cy]="s.cy" [attr.rx]="s.rx" [attr.ry]="s.ry" class="fill-track" /> }
+            @case ('rect') { <rect [attr.x]="s.x" [attr.y]="s.y" [attr.width]="s.w" [attr.height]="s.h" [attr.rx]="s.r" class="fill-track" /> }
           }
         }
         @for (reg of side.regions; track reg.part) {

@@ -6,44 +6,11 @@
 @import "../../../libs/design-tokens/generated/tokens.css"; /* цвета тем, скругления, шрифты — из libs/design-tokens */
 
 /*
- * Тема «личный тренер». Значения — в libs/design-tokens/src/tokens.ts (общие с будущим React Native).
+ * Тема «личный тренер». Значения — в libs/design-tokens (tokens.ts, palettes.ts), общие с будущим React Native.
  * Светлая — по умолчанию, тёмная — по системе или html[data-theme] (app/telegram-chrome.ts, настройки).
  * Основной и дополнительный цвет меняет shared/lib/palette.ts: --pl-* (светлая) и --pd-* (тёмная) на <html>.
- * Ниже — только устаревшие псевдонимы для старой разметки. В новом коде — семантические токены.
+ * Здесь цветов нет: только семантические токены. stone-*, white как фон и прочие палитры Tailwind в разметке не используем.
  */
-:root {
-  /* шкала «stone» из прежней разметки — на те же токены, чтобы старые экраны тоже переключались темой */
-  --s50: #f8f9fb; --s100: var(--bg); --s200: var(--line); --s300: #d9dae3; --s400: #a3a5b3;
-  --s500: #7a7c8c; --s600: var(--muted); --s700: #3f414d; --s800: #2a2b33; --s900: var(--ink);
-}
-
-:root[data-theme='dark'] {
-  --s50: #16181a; --s300: #3a3d42; --s400: #6b6f75; --s500: #8a8e94; --s700: #c9ccd0; --s800: #e0e2e5;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --s50: #16181a; --s300: #3a3d42; --s400: #6b6f75; --s500: #8a8e94; --s700: #c9ccd0; --s800: #e0e2e5;
-  }
-}
-
-@theme {
-  --color-accent-strong: var(--accent-text); /* прежнее имя: hover и текст на мягком фоне */
-  --color-accent-soft: var(--soft);           /* прежнее имя */
-
-  /* прежние экраны: stone-* и white → токены темы */
-  --color-white: var(--surface);
-  --color-stone-50: var(--s50);
-  --color-stone-100: var(--s100);
-  --color-stone-200: var(--s200);
-  --color-stone-300: var(--s300);
-  --color-stone-400: var(--s400);
-  --color-stone-500: var(--s500);
-  --color-stone-600: var(--s600);
-  --color-stone-700: var(--s700);
-  --color-stone-800: var(--s800);
-  --color-stone-900: var(--s900);
-}
 
 @layer base {
   /* touch-action: manipulation — без зума по двойному тапу: быстрые тапы по ± больше не увеличивают страницу.

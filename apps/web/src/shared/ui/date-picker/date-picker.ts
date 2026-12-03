@@ -91,8 +91,8 @@ export class UiDatePicker {
 
   protected dayClass(d: Iso): string {
     if (d === this.value()) return 'bg-accent font-semibold text-white';
-    if (d === this.today) return 'font-semibold text-accent ring-1 ring-inset ring-accent/40 hover:bg-stone-100';
-    return 'text-stone-900 hover:bg-stone-100';
+    if (d === this.today) return 'font-semibold text-accent ring-1 ring-inset ring-accent/40 hover:bg-bg';
+    return 'text-ink hover:bg-bg';
   }
 
   protected toggle(): void {

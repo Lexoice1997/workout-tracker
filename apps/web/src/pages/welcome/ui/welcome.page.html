@@ -137,7 +137,7 @@
           </div>
           <a routerLink="/program" class="self-start text-sm font-semibold text-muted underline underline-offset-4">{{ 'welcome.otherProgram' | t }}</a>
         } @else if (loadError(); as e) {
-          <p role="alert" class="text-sm text-red-600">{{ e }}</p>
+          <p role="alert" class="text-sm text-danger">{{ e }}</p>
         } @else {
           <div class="h-64 animate-pulse rounded-card bg-surface" [attr.aria-label]="'welcome.loading' | t"></div>
         }
@@ -146,7 +146,7 @@
   }
 
   <div class="mt-auto flex flex-col gap-2">
-    @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+    @if (error(); as e) { <p role="alert" class="text-sm text-danger">{{ e }}</p> }
     <button type="button" (click)="next()" [disabled]="!canNext() || pending()"
             class="h-[60px] rounded-tile bg-accent text-lg font-extrabold text-on-accent disabled:opacity-40">
       {{ (step() === 3 && !norm() ? 'welcome.skip' : step() < last ? 'welcome.next' : pending() ? 'welcome.creating' : 'welcome.start') | t }}

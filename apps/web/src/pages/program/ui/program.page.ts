@@ -16,8 +16,8 @@ import { ProgramStore } from '../model/program.store';
 import { ExerciseThumb } from '@web/entities/exercise';
 
 const LONG = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', timeZone: 'UTC' });
-const LINK = 'h-9 shrink-0 text-sm font-medium text-stone-700 underline-offset-4 hover:underline disabled:opacity-40';
-const ARROW = 'flex size-11 items-center justify-center rounded-xl border border-stone-300 bg-white text-stone-700 disabled:opacity-30';
+const LINK = 'h-9 shrink-0 text-sm font-medium text-ink underline-offset-4 hover:underline disabled:opacity-40';
+const ARROW = 'flex size-11 items-center justify-center rounded-xl border border-track bg-surface text-ink disabled:opacity-30';
 
 @Component({
   selector: 'app-program-page',

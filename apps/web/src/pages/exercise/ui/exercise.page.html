@@ -9,7 +9,7 @@
       <div class="h-40 animate-pulse rounded-3xl bg-surface"></div>
     }
     @case ('error') {
-      <p role="alert" class="text-sm text-red-600">{{ store.error() }}</p>
+      <p role="alert" class="text-sm text-danger">{{ store.error() }}</p>
       <button type="button" class="h-11 self-start rounded-control bg-surface px-4 font-bold" (click)="store.load(id())">{{ 'common.retry' | t }}</button>
     }
     @case ('not-found') {
@@ -104,7 +104,7 @@
                 </section>
               }
             } @else {
-              <p class="rounded-3xl border border-dashed border-stone-300 p-5 text-sm text-muted">{{ 'exercise.noHistory' | t }}</p>
+              <p class="rounded-3xl border border-dashed border-track p-5 text-sm text-muted">{{ 'exercise.noHistory' | t }}</p>
             }
           }
 
@@ -126,7 +126,7 @@
                   }
                 </li>
               } @empty {
-                <li class="rounded-3xl border border-dashed border-stone-300 p-5 text-sm text-muted">{{ 'exercise.noHistory' | t }}</li>
+                <li class="rounded-3xl border border-dashed border-track p-5 text-sm text-muted">{{ 'exercise.noHistory' | t }}</li>
               }
             </ul>
           }
@@ -148,7 +148,7 @@
                 <h2 id="ex-mistakes" class="text-body font-extrabold">{{ 'exercise.mistakes' | t }}</h2>
                 <ul class="flex flex-col gap-2">
                   @for (m of tech.mistakes; track $index) {
-                    <li class="flex gap-2 text-sm leading-snug"><span class="text-red-600" aria-hidden="true">✕</span><span>{{ m }}</span></li>
+                    <li class="flex gap-2 text-sm leading-snug"><span class="text-danger" aria-hidden="true">✕</span><span>{{ m }}</span></li>
                   }
                 </ul>
               </section>
@@ -159,7 +159,7 @@
             }
 
             <a [href]="youtubeUrl()" target="_blank" rel="noopener" (click)="openYoutube($event)"
-               class="flex h-12 items-center justify-center gap-2 rounded-control bg-[#FF0000] px-4 font-extrabold text-white">
+               class="flex h-12 items-center justify-center gap-2 rounded-control bg-[#CC0000] px-4 font-extrabold text-white">
               <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.8 15.1V8.9L15.2 12z" /></svg>
               {{ 'exercise.youtube' | t }}
             </a>

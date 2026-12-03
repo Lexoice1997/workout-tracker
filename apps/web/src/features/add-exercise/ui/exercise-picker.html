@@ -17,7 +17,7 @@
       </div>
     </fieldset>
     @if (problem(); as p) { <p role="alert" class="text-sm font-semibold text-warm">{{ p }}</p> }
-    @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+    @if (error(); as e) { <p role="alert" class="text-sm text-danger">{{ e }}</p> }
     <button type="submit" class="h-14 rounded-tile bg-accent text-base font-extrabold text-on-accent disabled:opacity-50"
             [disabled]="problem() !== null || pending()">{{ (pending() ? 'picker.adding' : submitLabel()) | t }}</button>
     <button type="button" class="h-11 text-sm font-bold text-muted" (click)="creating.set(false)">{{ 'picker.backToList' | t }}</button>
@@ -28,7 +28,7 @@
     <input id="ex-search" type="search" autocomplete="off" enterkeyhint="search" [placeholder]="'picker.search' | t"
            class="h-12 rounded-control bg-surface px-4 text-base text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-accent-text"
            [value]="query()" (input)="query.set($any($event.target).value)" />
-    @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+    @if (error(); as e) { <p role="alert" class="text-sm text-danger">{{ e }}</p> }
     @if (catalog(); as list) {
       @if (suggestedShown().length) {
         <!-- замена: сначала похожие (та же группа мышц), ниже — весь каталог -->

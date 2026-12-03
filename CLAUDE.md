@@ -86,11 +86,12 @@ supabase/functions/    Edge Functions, по папке на функцию
 - **Дизайн-токены** — `libs/design-tokens/src/tokens.ts` (общие с будущим React Native), правила — `docs/design-system.md`.
   Цвета — по роли (`bg-surface`, `text-muted`, `bg-accent`, `text-on-accent`, `bg-good-bg`, `bg-warm-soft`…), темы работают через них.
   Скругления — `rounded-card/tile/inset/control/chip/icon/field`, шрифт — `text-micro/label/caption/body/title/…`.
-  Новых `text-[Npx]`, `rounded-[Npx]`, `stone-*` не добавлять: нужен новый размер — токен в `tokens.ts` + `nx run design-tokens:css`.
-  Хардкод цвета — только бренд чужого сервиса (Telegram `#2AABEE`).
+  Новых `text-[Npx]`, `rounded-[Npx]`, палитр Tailwind (`stone-*`, `red-*`, `amber-*`…) и `bg-white` не добавлять: нужен новый размер — токен в `tokens.ts` + `nx run design-tokens:css`.
+  Хардкод цвета — только бренд чужого сервиса: Telegram `#2AABEE` (иконки), под белым текстом — `#1478B8`; YouTube `#CC0000` (контраст ≥ 4.5).
 - Иконки — inline SVG с `aria-hidden="true"`; у кнопки-иконки — `aria-label`.
 - Переключатель — `role="switch"` + `aria-checked`; выбор из вариантов — `role="radiogroup"` / `role="radio"`.
 - Ошибки — `role="alert"`, прогресс — `role="status"`.
+- `aria-label` не должен прятать видимый текст: имя = видимое + `<span class="sr-only">` с пояснением. Проверяет `a11y.spec.ts` (axe, WCAG AA) в CI.
 
 ## i18n (ru · en · uz · kaa)
 

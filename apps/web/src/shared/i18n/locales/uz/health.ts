@@ -45,7 +45,7 @@ export const health: Translation<typeof source> = {
     deleting: 'Oʻchirilmoqda…',
     yesDelete: 'Ha, oʻchirish',
     no: 'Yoʻq',
-    entryAria: '{title}, {kcal} kkal, tahrirlash',
+    entryEdit: 'tahrirlash', // хвост имени записи для скринридера (видимое — время, название, ккал)
     emptyToday: 'Bugun hali hech narsa yoʻq — ovqat qoʻshing.',
     emptyDay: 'Bu kunda yozuvlar yoʻq.',
   },

@@ -26,21 +26,21 @@
         <div class="grid grid-cols-2 gap-3">
           <label class="flex flex-col gap-1.5">
             <span class="text-caption text-muted">{{ 'nutrition.kcalPerDay' | t }}</span>
-            <input type="text" inputmode="numeric" placeholder="2500" [value]="kcalText()" (input)="kcalText.set($any($event.target).value)" class="h-12 rounded-xl border border-stone-300 bg-surface px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
+            <input type="text" inputmode="numeric" placeholder="2500" [value]="kcalText()" (input)="kcalText.set($any($event.target).value)" class="h-12 rounded-xl border border-track bg-surface px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
           </label>
           <label class="flex flex-col gap-1.5">
             <span class="text-caption text-muted">{{ 'nutrition.proteinGrams' | t }}</span>
-            <input type="text" inputmode="numeric" placeholder="160" [value]="proteinText()" (input)="proteinText.set($any($event.target).value)" class="h-12 rounded-xl border border-stone-300 bg-surface px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
+            <input type="text" inputmode="numeric" placeholder="160" [value]="proteinText()" (input)="proteinText.set($any($event.target).value)" class="h-12 rounded-xl border border-track bg-surface px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
           </label>
         </div>
         <p class="-mt-1 text-caption text-muted">{{ 'nutrition.proteinTip' | t }}</p>
         <label class="flex flex-col gap-1.5">
           <span class="text-caption text-muted">{{ 'water.targetLabel' | t }}</span>
-          <input type="text" inputmode="numeric" [placeholder]="waterAuto()" [value]="waterText()" (input)="waterText.set($any($event.target).value)" class="h-12 rounded-xl border border-stone-300 bg-surface px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
+          <input type="text" inputmode="numeric" [placeholder]="waterAuto()" [value]="waterText()" (input)="waterText.set($any($event.target).value)" class="h-12 rounded-xl border border-track bg-surface px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
         </label>
         <p class="-mt-1 text-caption text-muted">{{ 'water.targetTip' | t }}</p>
-        @if (targetsInvalid()) { <p role="alert" class="text-sm text-red-600">{{ 'nutrition.targetsInvalid' | t }}</p> }
-        @if (store.formError()) { <p role="alert" class="text-sm text-red-600">{{ store.formError() }}</p> }
+        @if (targetsInvalid()) { <p role="alert" class="text-sm text-danger">{{ 'nutrition.targetsInvalid' | t }}</p> }
+        @if (store.formError()) { <p role="alert" class="text-sm text-danger">{{ store.formError() }}</p> }
         <div class="flex gap-2">
           <button uiButton size="md" type="submit" class="flex-1" [disabled]="store.saving()">{{ 'common.save' | t }}</button>
           <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="store.editTargets(false)">{{ 'common.cancel' | t }}</button>
@@ -115,7 +115,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
       </button>
     </div>
-    @if (store.waterError(); as e) { <p role="alert" class="text-sm text-red-600">{{ 'common.notSaved' | t: { error: e } }}</p> }
+    @if (store.waterError(); as e) { <p role="alert" class="text-sm text-danger">{{ 'common.notSaved' | t: { error: e } }}</p> }
   </section>
 
   <!-- Записи -->
@@ -126,7 +126,7 @@
         <div class="h-24 animate-pulse rounded-card bg-surface"></div>
       }
       @case ('error') {
-        <p class="text-sm text-red-600">{{ store.error() }}</p>
+        <p class="text-sm text-danger">{{ store.error() }}</p>
         <button uiButton="secondary" size="md" type="button" class="self-start" (click)="store.reload()">{{ 'common.retry' | t }}</button>
       }
       @case ('ready') {
@@ -142,18 +142,17 @@
             </div>
           } @else {
             <button type="button" class="flex min-h-[52px] items-center gap-3.5 border-b border-line px-1 text-left transition-colors duration-700"
-                    [class.bg-soft]="store.justSavedId() === m.id" (click)="store.edit(m.id)"
-                    [attr.aria-label]="'nutrition.entryAria' | t: { title: m.title, kcal: int(m.totals.kcal) }">
+                    [class.bg-soft]="store.justSavedId() === m.id" (click)="store.edit(m.id)">
               <span class="w-11 font-display text-xs font-medium text-muted">{{ time(m) }}</span>
               <span class="flex min-w-0 flex-1 flex-col gap-px">
                 <span class="truncate text-body font-bold">{{ m.title }}</span>
                 <span class="text-xs font-semibold text-muted">{{ 'nutrition.proteinShort' | t: { grams: int(m.totals.protein) } }}</span>
               </span>
-              <span class="font-display text-sm font-medium">{{ int(m.totals.kcal) }}</span>
+              <span class="font-display text-sm font-medium">{{ int(m.totals.kcal) }}<span class="sr-only"> {{ 'calendar.kcal' | t }}, {{ 'nutrition.entryEdit' | t }}</span></span>
             </button>
           }
         } @empty {
-          <p class="rounded-card border border-dashed border-stone-300 p-4 text-sm text-muted">
+          <p class="rounded-card border border-dashed border-track p-4 text-sm text-muted">
             {{ store.isToday() ? ('nutrition.emptyToday' | t) : ('nutrition.emptyDay' | t) }}
           </p>
         }
@@ -190,7 +189,7 @@
             <span class="font-display text-title font-bold leading-tight">{{ 'mealSheet.photo' | t }}</span>
             <span class="text-sm font-semibold text-on-accent-muted">{{ 'mealSheet.photoHint' | t }}</span>
           </span>
-          <span class="absolute top-3 right-3 rounded-full bg-on-accent/15 px-2 py-0.5 text-micro font-extrabold tracking-wide">AI</span>
+          <span class="absolute top-3 right-3 rounded-full bg-on-accent px-2 py-0.5 text-micro font-extrabold tracking-wide text-accent">AI</span>
         </label>
         <div class="grid grid-cols-3 gap-2.5">
           <button type="button" class="flex min-h-[112px] flex-col items-start gap-1.5 rounded-card bg-surface p-3 text-left text-ink active:scale-[0.98]" (click)="store.openAi('text')">
@@ -251,7 +250,7 @@
         } @else if (!store.formError()) {
           <div class="h-40 animate-pulse rounded-card bg-surface" [attr.aria-label]="'common.loading' | t"></div>
         }
-        @if (store.formError(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+        @if (store.formError(); as e) { <p role="alert" class="text-sm text-danger">{{ e }}</p> }
       }
     }
   </ui-sheet>

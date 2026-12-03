@@ -45,7 +45,7 @@ export const health: Translation<typeof source> = {
     deleting: 'Deleting…',
     yesDelete: 'Yes, delete',
     no: 'No',
-    entryAria: '{title}, {kcal} kcal, edit',
+    entryEdit: 'edit', // хвост имени записи для скринридера (видимое — время, название, ккал)
     emptyToday: 'Nothing yet today — add a meal.',
     emptyDay: 'No entries on this day.',
   },

@@ -66,6 +66,6 @@ export class MuscleMap {
   protected fill(part: BodyPart): string {
     if (part === this.primary()) return 'fill-accent';
     if (this.secondarySet().has(part)) return 'fill-accent opacity-40';
-    return 'fill-stone-200';
+    return 'fill-line';
   }
 }

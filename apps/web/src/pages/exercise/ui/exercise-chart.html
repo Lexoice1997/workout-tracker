@@ -11,23 +11,23 @@
 @if (pts.length >= 2) {
   <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" class="mt-2 block w-full touch-manipulation" aria-hidden="true">
     @for (tk of ticks(); track tk) {
-      <line [attr.x1]="pad.l" [attr.x2]="w - pad.r" [attr.y1]="y(tk)" [attr.y2]="y(tk)" class="stroke-stone-200" stroke-width="1" />
-      <text [attr.x]="pad.l - 6" [attr.y]="y(tk)" text-anchor="end" dominant-baseline="middle" class="fill-stone-500 text-micro tabular-nums">{{ value(tk) }}</text>
+      <line [attr.x1]="pad.l" [attr.x2]="w - pad.r" [attr.y1]="y(tk)" [attr.y2]="y(tk)" class="stroke-line" stroke-width="1" />
+      <text [attr.x]="pad.l - 6" [attr.y]="y(tk)" text-anchor="end" dominant-baseline="middle" class="fill-muted text-micro tabular-nums">{{ value(tk) }}</text>
     }
     <polyline [attr.points]="line()" fill="none" class="stroke-accent" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
     @for (p of pts; track p.date; let i = $index) {
       <circle [attr.cx]="x(p.date)" [attr.cy]="y(p.value)" [attr.r]="i === selected() ? 5 : 3"
-              [class]="i === selected() ? 'fill-accent stroke-white' : 'fill-surface stroke-accent'" stroke-width="2" />
+              [class]="i === selected() ? 'fill-accent stroke-surface' : 'fill-surface stroke-accent'" stroke-width="2" />
     }
     @if (current(); as c) {
-      <line [attr.x1]="x(c.date)" [attr.x2]="x(c.date)" [attr.y1]="pad.t" [attr.y2]="h - pad.b" class="stroke-stone-300" stroke-width="1" stroke-dasharray="3 3" />
+      <line [attr.x1]="x(c.date)" [attr.x2]="x(c.date)" [attr.y1]="pad.t" [attr.y2]="h - pad.b" class="stroke-track" stroke-width="1" stroke-dasharray="3 3" />
     }
     <!-- зоны тапа: полоса от середины до середины соседей — попасть пальцем легко даже в частые точки -->
     @for (z of zones(); track z.i) {
       <rect [attr.x]="z.x" [attr.width]="z.w" [attr.y]="0" [attr.height]="h" fill="transparent" (click)="selected.set(z.i)" />
     }
-    <text [attr.x]="pad.l" [attr.y]="h - 6" class="fill-stone-500 text-micro">{{ date(first()) }}</text>
-    <text [attr.x]="w - pad.r" [attr.y]="h - 6" text-anchor="end" class="fill-stone-500 text-micro">{{ date(last()) }}</text>
+    <text [attr.x]="pad.l" [attr.y]="h - 6" class="fill-muted text-micro">{{ date(first()) }}</text>
+    <text [attr.x]="w - pad.r" [attr.y]="h - 6" text-anchor="end" class="fill-muted text-micro">{{ date(last()) }}</text>
   </svg>
   <!-- скринридеру — те же цифры таблицей -->
   <table class="sr-only">

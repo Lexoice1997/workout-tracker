@@ -3,20 +3,8 @@
 // Ставим как --pl-* (светлая) и --pd-* (тёмная) на <html>: styles.css сам берёт нужные по теме, в том числе «как в системе».
 // Выбор хранится на устройстве, как и тема; скрипт в index.html ставит переменные до отрисовки.
 import { signal } from '@angular/core';
+import { type PaletteSet, primaryPalettes, type PrimaryTokens, secondaryPalettes, type SecondaryTokens } from '@tracker/design-tokens';
 import type { TKey } from '@web/shared/i18n';
-
-/** Что меняет основной цвет — токены из styles.css */
-interface PrimaryTokens {
-  readonly accent: string;
-  readonly onAccent: string;
-  readonly onAccentMuted: string;
-  readonly accentText: string;
-  readonly soft: string;
-}
-interface SecondaryTokens {
-  readonly warm: string;
-  readonly warmSoft: string;
-}
 
 export interface Palette<T> {
   readonly id: string;
@@ -26,60 +14,12 @@ export interface Palette<T> {
   readonly dark: T;
 }
 
-const DARK_INK = '#0e0f10';
+// Сами наборы — в @tracker/design-tokens (общие с React Native, контраст проверен тестом)
+const withLabel = <T>(sets: readonly PaletteSet<T>[]): readonly Palette<T>[] =>
+  sets.map((p) => ({ ...p, label: `colors.${p.id}` as TKey }));
 
-export const PRIMARY: readonly Palette<PrimaryTokens>[] = [
-  {
-    id: 'standard', label: 'colors.standard',
-    light: { accent: '#5b4bff', onAccent: '#ffffff', onAccentMuted: '#e4e1ff', accentText: '#4b3bef', soft: '#eceaff' },
-    dark: { accent: '#c6f432', onAccent: DARK_INK, onAccentMuted: '#3a4a0a', accentText: '#c6f432', soft: '#262f0c' },
-  },
-  {
-    id: 'violet', label: 'colors.violet',
-    light: { accent: '#5b4bff', onAccent: '#ffffff', onAccentMuted: '#e4e1ff', accentText: '#4b3bef', soft: '#eceaff' },
-    dark: { accent: '#a99bff', onAccent: DARK_INK, onAccentMuted: '#3d3470', accentText: '#b9adff', soft: '#221d3f' },
-  },
-  {
-    id: 'blue', label: 'colors.blue',
-    light: { accent: '#2563eb', onAccent: '#ffffff', onAccentMuted: '#dbe6ff', accentText: '#1d4ed8', soft: '#e3ecff' },
-    dark: { accent: '#60a5fa', onAccent: DARK_INK, onAccentMuted: '#1e3a5f', accentText: '#7cb6ff', soft: '#15253d' },
-  },
-  {
-    id: 'teal', label: 'colors.teal',
-    light: { accent: '#0f766e', onAccent: '#ffffff', onAccentMuted: '#c8efe9', accentText: '#0f766e', soft: '#d9f5f0' },
-    dark: { accent: '#2dd4bf', onAccent: DARK_INK, onAccentMuted: '#134e48', accentText: '#5eead4', soft: '#0f2e2b' },
-  },
-  {
-    id: 'green', label: 'colors.green',
-    light: { accent: '#15803d', onAccent: '#ffffff', onAccentMuted: '#cdf3da', accentText: '#166534', soft: '#dcfce7' },
-    dark: { accent: '#4ade80', onAccent: DARK_INK, onAccentMuted: '#14532d', accentText: '#4ade80', soft: '#10291a' },
-  },
-  {
-    id: 'lime', label: 'colors.lime',
-    light: { accent: '#84cc16', onAccent: '#17171c', onAccentMuted: '#3b5a07', accentText: '#4d7c0f', soft: '#ecfccb' },
-    dark: { accent: '#c6f432', onAccent: DARK_INK, onAccentMuted: '#3a4a0a', accentText: '#c6f432', soft: '#262f0c' },
-  },
-  {
-    id: 'orange', label: 'colors.orange',
-    light: { accent: '#c2410c', onAccent: '#ffffff', onAccentMuted: '#ffe4cc', accentText: '#c2410c', soft: '#ffedd5' },
-    dark: { accent: '#fb923c', onAccent: DARK_INK, onAccentMuted: '#5a2e10', accentText: '#fdba74', soft: '#3a2214' },
-  },
-  {
-    id: 'pink', label: 'colors.pink',
-    light: { accent: '#be185d', onAccent: '#ffffff', onAccentMuted: '#fbd5e8', accentText: '#be185d', soft: '#fce7f3' },
-    dark: { accent: '#f472b6', onAccent: DARK_INK, onAccentMuted: '#5c1f3f', accentText: '#f9a8d4', soft: '#3a1428' },
-  },
-];
-
-export const SECONDARY: readonly Palette<SecondaryTokens>[] = [
-  { id: 'orange', label: 'colors.orange', light: { warm: '#d9541e', warmSoft: '#ffe9de' }, dark: { warm: '#ff8a50', warmSoft: '#3a2216' } },
-  { id: 'amber', label: 'colors.amber', light: { warm: '#a16207', warmSoft: '#fef3c7' }, dark: { warm: '#fbbf24', warmSoft: '#3a2c0c' } },
-  { id: 'red', label: 'colors.red', light: { warm: '#dc2626', warmSoft: '#fee2e2' }, dark: { warm: '#f87171', warmSoft: '#3b1717' } },
-  { id: 'pink', label: 'colors.pink', light: { warm: '#be185d', warmSoft: '#fce7f3' }, dark: { warm: '#f472b6', warmSoft: '#3a1428' } },
-  { id: 'violet', label: 'colors.violet', light: { warm: '#7c3aed', warmSoft: '#ede9fe' }, dark: { warm: '#a78bfa', warmSoft: '#221a3d' } },
-  { id: 'blue', label: 'colors.blue', light: { warm: '#2563eb', warmSoft: '#dbeafe' }, dark: { warm: '#60a5fa', warmSoft: '#15253d' } },
-  { id: 'green', label: 'colors.green', light: { warm: '#15803d', warmSoft: '#dcfce7' }, dark: { warm: '#4ade80', warmSoft: '#10291a' } },
-];
+export const PRIMARY: readonly Palette<PrimaryTokens>[] = withLabel<PrimaryTokens>(primaryPalettes);
+export const SECONDARY: readonly Palette<SecondaryTokens>[] = withLabel<SecondaryTokens>(secondaryPalettes);
 
 export interface ColorPrefs {
   readonly primary: string;

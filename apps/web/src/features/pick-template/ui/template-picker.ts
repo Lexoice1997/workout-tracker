@@ -7,9 +7,9 @@ import { UiButton } from '@web/shared/ui';
 
 /** label — ключ словаря, переводится в шаблоне */
 const LEVEL: Readonly<Record<TemplateLevel, { readonly label: TKey; readonly order: number; readonly cls: string }>> = {
-  beginner: { label: 'templates.beginner', order: 0, cls: 'bg-emerald-50 text-emerald-800' },
-  intermediate: { label: 'templates.intermediate', order: 1, cls: 'bg-accent-soft text-accent-strong' },
-  advanced: { label: 'templates.advanced', order: 2, cls: 'bg-amber-50 text-amber-800' },
+  beginner: { label: 'templates.beginner', order: 0, cls: 'bg-good-bg text-good-label' },
+  intermediate: { label: 'templates.intermediate', order: 1, cls: 'bg-soft text-accent-text' },
+  advanced: { label: 'templates.advanced', order: 2, cls: 'bg-warm-soft text-warm-text' },
 };
 
 @Component({

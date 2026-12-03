@@ -2,17 +2,8 @@
 // Эталоны снимаются только в CI (docker Playwright): шрифты и сглаживание на Mac/Windows отличаются.
 // Осознанно поменял вид — обнови эталоны: см. docs/design-system.md, раздел «Скриншот-тесты».
 import { expect, test } from '@playwright/test';
-import { mockApp, NOW, settle } from './mock-api';
-
-const SCREENS = [
-  { name: 'today', url: '/today', ready: 'main h1, main h2' },
-  { name: 'workout', url: '/workout?day=d1', ready: 'app-exercise-log' },
-  { name: 'program', url: '/program', ready: 'app-exercise-thumb' },
-  { name: 'history', url: '/history', ready: 'article' },
-  { name: 'records', url: '/records', ready: 'app-exercise-thumb' },
-  { name: 'nutrition', url: '/nutrition', ready: 'main h1' },
-  { name: 'settings', url: '/settings', ready: 'details' },
-] as const;
+import { mockApp, NOW } from './mock-api';
+import { openScreen, SCREENS } from './scenarios';
 
 for (const theme of ['light', 'dark'] as const) {
   test.describe(theme, () => {
@@ -23,9 +14,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     for (const s of SCREENS) {
       test(s.name, async ({ page }) => {
-        await page.goto(s.url);
-        await page.locator(s.ready).first().waitFor();
-        await settle(page);
+        await openScreen(page, s.url, s.ready);
         await expect(page).toHaveScreenshot(`${s.name}-${theme}.png`);
       });
     }

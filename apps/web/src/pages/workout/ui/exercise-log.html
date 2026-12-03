@@ -112,7 +112,7 @@
             [disabled]="rows().length >= maxSets" (click)="addRow()">{{ 'log.addSet' | t }}</button>
   </div>
 
-  @if (error(); as e) { <p role="alert" class="px-1 text-sm font-semibold text-red-600">{{ e }}</p> }
+  @if (error(); as e) { <p role="alert" class="px-1 text-sm font-semibold text-danger">{{ e }}</p> }
   @if (record(); as rec) {
     <p role="status" class="rounded-control bg-good-bg px-3 py-2 text-sm font-bold text-good-text">
       {{ 'log.record' | t: { e1rm: kg(round1(rec.e1rm)), delta: kg(roundHalf(rec.delta)) } }}

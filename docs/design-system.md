@@ -4,7 +4,7 @@
 
 ## Токены
 
-Источник правды — `libs/design-tokens/src/tokens.ts` (`@tracker/design-tokens`): чистые данные, без фреймворков.
+Источник правды — `libs/design-tokens/src/tokens.ts` и `palettes.ts` (`@tracker/design-tokens`): чистые данные, без фреймворков.
 
 ```
 tokens.ts ──► nx run design-tokens:css ──► generated/tokens.css ──► apps/web/src/styles.css (Tailwind @theme)
@@ -24,13 +24,20 @@ tokens.ts ──► nx run design-tokens:css ──► generated/tokens.css ─�
 | `accent` + `onAccent` | `bg-accent text-on-accent` | главная кнопка, активное |
 | `accentText` | `text-accent-text` | акцентный текст на surface |
 | `soft` | `bg-soft` | выбранный вариант |
-| `warm` / `warmSoft` | `text-warm` / `bg-warm-soft` | второй цвет: рекорды, предупреждения |
+| `warm` / `warmSoft` / `warmText` | `bg-warm` / `bg-warm-soft` / `text-warm-text` | второй цвет: заливки / фон предупреждения / текст |
+| `danger` / `dangerSoft` | `text-danger` / `bg-danger-soft` | удаление, ошибки |
 | `goodBg` / `goodLabel` / `goodText` | `bg-good-bg` … | успех |
 | `track`, `scrim`, `water` | `bg-track`, `bg-scrim`, `text-water` | дорожка прогресса, затемнение, вода |
 
-Каждый — пара `light` / `dark`. `accent`, `onAccent`, `onAccentMuted`, `accentText`, `soft`, `warm`, `warmSoft` пользователь меняет
-в настройках (`shared/lib/palette.ts`). Хардкод цвета — только бренд чужого сервиса (Telegram `#2AABEE`).
-`stone-*`, `white`, `accent-strong`, `accent-soft` — устаревшие псевдонимы, в новом коде не использовать.
+Каждый — пара `light` / `dark`. Основной (`accent`…`soft`) и дополнительный (`warm`, `warmSoft`, `warmText`) цвет пользователь
+выбирает из наборов `palettes.ts`; веб ставит их через `shared/lib/palette.ts`.
+
+**Контраст.** Текст — только «текстовыми» токенами: `ink`, `muted`, `accent-text`, `warm-text`, `danger`, `on-accent(-muted)`,
+`good-label`. Заливочные (`accent`, `warm`, `water`) под текст не ставим без пары `on-*`. Каждая пара во всех наборах и обеих
+темах держит ≥ 4.5:1 — проверяет `palettes.spec.ts`; новый набор с плохим контрастом не пройдёт CI. Посчитать: `contrast(a, b)`.
+
+Палитры Tailwind (`stone-*`, `red-*`, `amber-*`…) и `bg-white` не используем: они не знают про тёмную тему.
+Хардкод цвета — только бренд чужого сервиса: Telegram `#2AABEE` (иконки), под белым текстом `#1478B8`; YouTube `#CC0000`.
 
 ### Скругления
 
@@ -73,8 +80,8 @@ Manrope — текст, Unbounded (`font-display`) — крупные цифры
 
 `import { colors, radius, fontSize } from '@tracker/design-tokens'` → тема через `useColorScheme()`:
 `colors.surface[scheme]`. Числа — уже в dp, `tracking` умножить на `fontSize` (`letterSpacing` в RN абсолютный).
-Шрифты — те же Manrope и Unbounded (expo-font). Палитры пользователя пока в `apps/web/src/shared/lib/palette.ts` —
-перенести в токены вместе с приложением.
+Шрифты — те же Manrope и Unbounded (expo-font). Палитры пользователя — `primaryPalettes` / `secondaryPalettes`:
+выбранный набор подменяет соответствующие ключи `colors` (как `--pl-*` / `--pd-*` в вебе).
 
 
 ## Скриншот-тесты
@@ -109,6 +116,17 @@ gh api -X POST repos/lexoice1997/workout-tracker/actions/workflows/visual-baseli
    Коммит бота CI не запускает — следующий push проверит, или вручную: `gh api -X POST repos/lexoice1997/workout-tracker/actions/workflows/ci.yml/dispatches -f ref=main`.
 
 Перед запуском посмотри diff в артефакте `visual-diff` упавшего job — убедись, что поменялось только то, что хотел.
+
+### Доступность
+
+`a11y.spec.ts` прогоняет axe-core (WCAG 2.1 A/AA) по тем же экранам и шторкам в обеих темах — в той же job `visual`.
+Типичные ошибки и как чинить:
+
+| Правило | Что значит | Как чинить |
+|---|---|---|
+| `color-contrast` | текст < 4.5:1 | текстовый токен вместо заливочного; новый цвет — через `palettes.ts` |
+| `label-content-name-mismatch` | `aria-label` не содержит видимый текст | убрать `aria-label`, пояснение — `<span class="sr-only">` после видимого текста |
+| `button-name` / `link-name` | у кнопки-иконки нет имени | `aria-label` |
 
 Тест упал без намерения что-то менять — смотри артефакт `visual-diff` (HTML-отчёт с diff-картинками).
 

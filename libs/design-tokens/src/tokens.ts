@@ -1,6 +1,10 @@
 // libs/design-tokens/src/tokens.ts — единый источник дизайн-токенов: веб (через сгенерированный CSS) и React Native (импорт как есть).
 // Меняешь значение здесь → `pnpm exec nx run design-tokens:css` → CSS обновится; тест не даст забыть.
 // Цвета — семантика («поверхность», «акцент»), а не «синий»: тема и палитра пользователя меняют значения, не имена.
+import { primaryPalettes, secondaryPalettes } from './palettes.ts';
+
+const [primary] = primaryPalettes; // наборы по умолчанию: настраиваемые цвета берутся из них
+const [secondary] = secondaryPalettes;
 
 /** Пара значений для светлой и тёмной темы */
 export interface ThemePair {
@@ -16,19 +20,22 @@ export const colors = {
   ink: { light: '#17171c', dark: '#f2f2f2' }, // основной текст
   muted: { light: '#5e6070', dark: '#a0a4a9' }, // вторичный текст
   line: { light: '#e6e7ee', dark: '#2a2d31' }, // разделители и рамки
-  accent: { light: '#5b4bff', dark: '#c6f432' }, // главная кнопка, активное
-  onAccent: { light: '#ffffff', dark: '#0e0f10' }, // текст на accent
-  onAccentMuted: { light: '#e4e1ff', dark: '#3a4a0a' }, // вторичный текст на accent
-  accentText: { light: '#4b3bef', dark: '#c6f432' }, // акцентный текст на surface
-  soft: { light: '#eceaff', dark: '#262f0c' }, // мягкий фон акцента (выбранный вариант)
+  accent: { light: primary.light.accent, dark: primary.dark.accent }, // главная кнопка, активное
+  onAccent: { light: primary.light.onAccent, dark: primary.dark.onAccent }, // текст на accent
+  onAccentMuted: { light: primary.light.onAccentMuted, dark: primary.dark.onAccentMuted }, // вторичный текст на accent
+  accentText: { light: primary.light.accentText, dark: primary.dark.accentText }, // акцентный текст на surface
+  soft: { light: primary.light.soft, dark: primary.dark.soft }, // мягкий фон акцента (выбранный вариант)
   track: { light: '#d5d6de', dark: '#3a3d42' }, // дорожка прогресса
   scrim: { light: 'rgba(23, 23, 28, 0.45)', dark: 'rgba(0, 0, 0, 0.6)' }, // затемнение под шторкой
-  warm: { light: '#d9541e', dark: '#ff8a50' }, // второй цвет: рекорды, предупреждения
-  warmSoft: { light: '#ffe9de', dark: '#3a2216' },
+  warm: { light: secondary.light.warm, dark: secondary.dark.warm }, // второй цвет: заливки (серия, разгрузка)
+  warmSoft: { light: secondary.light.warmSoft, dark: secondary.dark.warmSoft }, // фон предупреждения
+  warmText: { light: secondary.light.warmText, dark: secondary.dark.warmText }, // текст цветом warm
   goodBg: { light: '#e3f5ea', dark: '#16301f' }, // успех
   goodLabel: { light: '#1d6b3a', dark: '#7fe0a2' },
   goodText: { light: '#123d22', dark: '#e3f8ea' },
   water: { light: '#2f86f6', dark: '#5aaeff' }, // вода — голубая в любой палитре
+  danger: { light: '#c81e1e', dark: '#ff7a7a' }, // удаление, ошибки
+  dangerSoft: { light: '#fdecec', dark: '#3a1717' },
 } as const satisfies Record<string, ThemePair>;
 
 export type ColorToken = keyof typeof colors;
@@ -38,7 +45,7 @@ export type ColorToken = keyof typeof colors;
  * В вебе — `var(--pl-<имя>, значение)` / `var(--pd-<имя>, значение)`, их ставит `shared/lib/palette.ts`.
  */
 export const customizableColors = [
-  'accent', 'onAccent', 'onAccentMuted', 'accentText', 'soft', 'warm', 'warmSoft',
+  'accent', 'onAccent', 'onAccentMuted', 'accentText', 'soft', 'warm', 'warmSoft', 'warmText',
 ] as const satisfies readonly ColorToken[];
 
 /** Скругления, px. Имя — роль элемента: `rounded-card`, `rounded-control` */

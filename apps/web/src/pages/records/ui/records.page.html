@@ -10,7 +10,7 @@
       @for (i of [1, 2, 3]; track i) { <div class="h-28 animate-pulse rounded-3xl bg-surface"></div> }
     }
     @case ('error') {
-      <p role="alert" class="text-sm text-red-600">{{ error() }}</p>
+      <p role="alert" class="text-sm text-danger">{{ error() }}</p>
       <button type="button" class="h-11 self-start rounded-control bg-surface px-4 font-bold" (click)="load()">{{ 'common.retry' | t }}</button>
     }
     @case ('ready') {
@@ -62,7 +62,7 @@
             }
           </li>
         } @empty {
-          <li class="rounded-3xl border border-dashed border-stone-300 p-5 text-sm text-muted">{{ 'records.empty' | t }}</li>
+          <li class="rounded-3xl border border-dashed border-track p-5 text-sm text-muted">{{ 'records.empty' | t }}</li>
         }
       </ul>
     }

@@ -6,7 +6,7 @@
            stroke-linecap="round" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12" /></svg>
     </div>
     <h1 class="mt-2 font-display text-display font-bold">{{ 'app.name' | t }}</h1>
-    <p class="text-body text-stone-600">{{ subtitle() }}</p>
+    <p class="text-body text-muted">{{ subtitle() }}</p>
   </header>
 
   @if (linkError(); as e) {
@@ -21,28 +21,28 @@
   } @else if (telegram) {
     <app-login-form mode="sign-in" (signedIn)="linkTelegram()" />
     @if (linking()) { <p role="status" class="text-sm text-muted">{{ 'auth.telegram.linking' | t }}</p> }
-    <button type="button" class="font-medium text-stone-900 underline underline-offset-4 self-start text-caption" (click)="emailInTelegram.set(false)">← {{ 'auth.telegram.back' | t }}</button>
+    <button type="button" class="font-medium text-ink underline underline-offset-4 self-start text-caption" (click)="emailInTelegram.set(false)">← {{ 'auth.telegram.back' | t }}</button>
   } @else if (sentTo(); as email) {
-    <section role="status" class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4">
+    <section role="status" class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
       <h2 class="text-body font-semibold">{{ 'auth.checkMail' | t }}</h2>
-      <p class="text-sm text-stone-600">{{ 'auth.sentLinkBefore' | t }} <b class="text-stone-900">{{ email }}</b>. {{ 'auth.sentLinkAfter' | t }}</p>
-      <button type="button" class="font-medium text-stone-900 underline underline-offset-4 self-start text-sm" (click)="switchTo('sign-in')">{{ 'auth.alreadyConfirmed' | t }}</button>
+      <p class="text-sm text-muted">{{ 'auth.sentLinkBefore' | t }} <b class="text-ink">{{ email }}</b>. {{ 'auth.sentLinkAfter' | t }}</p>
+      <button type="button" class="font-medium text-ink underline underline-offset-4 self-start text-sm" (click)="switchTo('sign-in')">{{ 'auth.alreadyConfirmed' | t }}</button>
     </section>
   } @else {
     @switch (mode()) {
       @case ('sign-in') {
         <app-telegram-bot-login (signedIn)="goHome()" />
         <div class="flex items-center gap-3 text-xs font-bold uppercase tracking-label text-muted" aria-hidden="true">
-          <span class="h-px flex-1 bg-stone-200"></span>{{ 'auth.telegram.or' | t }}<span class="h-px flex-1 bg-stone-200"></span>
+          <span class="h-px flex-1 bg-line"></span>{{ 'auth.telegram.or' | t }}<span class="h-px flex-1 bg-line"></span>
         </div>
         <app-login-form mode="sign-in" (signedIn)="goHome()" />
-        <p class="text-caption text-stone-600">{{ 'auth.noAccount' | t }}
-          <button type="button" class="font-medium text-stone-900 underline underline-offset-4" (click)="switchTo('sign-up')">{{ 'auth.signUp' | t }}</button></p>
+        <p class="text-caption text-muted">{{ 'auth.noAccount' | t }}
+          <button type="button" class="font-medium text-ink underline underline-offset-4" (click)="switchTo('sign-up')">{{ 'auth.signUp' | t }}</button></p>
       }
       @case ('sign-up') {
         <app-login-form mode="sign-up" (signedIn)="goHome()" (confirmEmail)="sentTo.set($event)" />
-        <p class="text-caption text-stone-600">{{ 'auth.haveAccount' | t }}
-          <button type="button" class="font-medium text-stone-900 underline underline-offset-4" (click)="switchTo('sign-in')">{{ 'auth.signIn' | t }}</button></p>
+        <p class="text-caption text-muted">{{ 'auth.haveAccount' | t }}
+          <button type="button" class="font-medium text-ink underline underline-offset-4" (click)="switchTo('sign-in')">{{ 'auth.signIn' | t }}</button></p>
       }
     }
   }

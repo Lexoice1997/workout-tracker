@@ -40,7 +40,7 @@ jobs:
       - run: pnpm exec nx build web
 
       - name: Снять эталоны
-        run: pnpm exec playwright test -c apps/web-e2e/playwright.visual.config.mts --update-snapshots=${{ inputs.mode }}
+        run: pnpm exec playwright test -c apps/web-e2e/playwright.visual.config.mts screens sheets --update-snapshots=${{ inputs.mode }}
 
       - name: Закоммитить
         shell: bash

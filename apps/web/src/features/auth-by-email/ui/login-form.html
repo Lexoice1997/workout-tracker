@@ -3,7 +3,7 @@
   <div class="flex flex-col gap-2">
     <label for="email" class="text-sm font-medium">{{ 'auth.email' | t }}</label>
     <input id="email" type="email" formControlName="email" autocomplete="email"
-           inputmode="email" autocapitalize="none" class="h-12 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-base text-stone-900 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
+           inputmode="email" autocapitalize="none" class="h-12 w-full rounded-xl border border-track bg-surface px-3.5 text-base text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
   </div>
 
   <div class="flex flex-col gap-2">
@@ -11,8 +11,8 @@
     <div class="relative">
       <input id="password" formControlName="password"
              [attr.autocomplete]="mode() === 'sign-up' ? 'new-password' : 'current-password'"
-             [type]="showPassword() ? 'text' : 'password'" class="h-12 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-base text-stone-900 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 pr-12" />
-      <button type="button" class="absolute top-0.5 right-0.5 flex size-11 items-center justify-center text-stone-600"
+             [type]="showPassword() ? 'text' : 'password'" class="h-12 w-full rounded-xl border border-track bg-surface px-3.5 text-base text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 pr-12" />
+      <button type="button" class="absolute top-0.5 right-0.5 flex size-11 items-center justify-center text-muted"
               [attr.aria-label]="(showPassword() ? 'auth.hidePassword' : 'auth.showPassword') | t"
               [attr.aria-pressed]="showPassword()" (click)="showPassword.update((v) => !v)">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -22,10 +22,10 @@
       </button>
     </div>
     @if (mode() === 'sign-up') {
-      <p class="text-caption text-stone-600">{{ 'auth.passwordHint' | t }}</p>
+      <p class="text-caption text-muted">{{ 'auth.passwordHint' | t }}</p>
     }
     @if (error(); as message) {
-      <p role="alert" class="text-sm text-red-700">{{ message }}</p>
+      <p role="alert" class="text-sm text-danger">{{ message }}</p>
     }
   </div>
 

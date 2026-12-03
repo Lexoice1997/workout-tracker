@@ -37,7 +37,7 @@
     @switch (store.status()) {
       @case ('loading') { <div class="mx-1 h-[288px] animate-pulse rounded-2xl bg-surface-2"></div> }
       @case ('error') {
-        <p role="alert" class="px-2 py-6 text-sm text-red-600">{{ store.error() }}</p>
+        <p role="alert" class="px-2 py-6 text-sm text-danger">{{ store.error() }}</p>
         <button type="button" class="mx-2 h-11 self-start rounded-control bg-surface-2 px-4 font-bold" (click)="store.loadMonth(store.month())">{{ 'common.retry' | t }}</button>
       }
       @case ('ready') {
