@@ -2,6 +2,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { EQUIPMENT_OPTIONS, type CatalogExercise, type Equipment, type NewExercise } from '@web/entities/program';
 import { LOCALE, t, TPipe, type TKey } from '@web/shared/i18n';
+import { ExerciseThumb } from '@web/entities/exercise';
 
 /** «Жим Гантелей» и «жим гантелеи» — одно и то же для поиска */
 const norm = (s: string) => s.trim().toLocaleLowerCase(LOCALE).replace(/ё/g, 'е');
@@ -16,7 +17,7 @@ const EQUIPMENT_LABELS: Readonly<Record<Equipment, TKey>> = {
 
 @Component({
   selector: 'app-exercise-picker',
-  imports: [TPipe],
+  imports: [TPipe, ExerciseThumb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './exercise-picker.html',
 })

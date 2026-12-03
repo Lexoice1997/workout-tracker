@@ -8,7 +8,7 @@ import { ExerciseRepository } from './exercise.repository';
 /** Годы тренировок — это ~1000 логов одного упражнения; дальше не тянем */
 const LOGS_LIMIT = 1500;
 
-@Injectable()
+@Injectable({ providedIn: 'root' }) // root: миниатюры нужны на многих экранах (ExerciseMediaStore)
 export class SupabaseExerciseRepository extends ExerciseRepository {
   private readonly sb = inject(SUPABASE);
 
@@ -31,5 +31,11 @@ export class SupabaseExerciseRepository extends ExerciseRepository {
       .limit(LOGS_LIMIT);
     if (error) throw new Error(error.message);
     return toSessions(data ?? []);
+  }
+
+  override async mediaSlugs(): Promise<ReadonlyMap<string, string>> {
+    const { data, error } = await this.sb.from('exercises').select('id, media_slug').not('media_slug', 'is', null);
+    if (error) throw new Error(error.message);
+    return new Map((data ?? []).flatMap((r) => (r.media_slug ? [[r.id, r.media_slug] as const] : [])));
   }
 }

@@ -46,8 +46,11 @@
                 <div class="flex flex-col gap-3 border-t border-stone-100 px-4 pt-3 pb-4">
                   <ul class="flex flex-col gap-2 text-sm">
                     @for (item of entry.logs; track item.log.id) {
-                      <li class="flex justify-between gap-3">
-                        <a [routerLink]="['/exercise', item.log.exerciseId]" class="-my-2 min-w-0 py-2 underline decoration-stone-300 underline-offset-4">{{ item.name }}</a>
+                      <li class="flex items-center justify-between gap-3">
+                        <span class="flex min-w-0 items-center gap-2.5">
+                          <app-exercise-thumb [exerciseId]="item.log.exerciseId" [name]="item.name" size="sm" />
+                          <a [routerLink]="['/exercise', item.log.exerciseId]" class="-my-2 min-w-0 py-2 underline decoration-stone-300 underline-offset-4">{{ item.name }}</a>
+                        </span>
                         <span class="shrink-0 font-medium tabular-nums">
                           {{ sets(item.log) }}
                         </span>

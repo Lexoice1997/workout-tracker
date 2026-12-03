@@ -7,6 +7,7 @@ import { formatDateLabel, formatSets, formatWeekRange } from '@web/shared/lib/fo
 import { UiButton } from '@web/shared/ui';
 import { HistoryStore } from '../model/history.store';
 import { HistoryCalendar } from './history-calendar';
+import { ExerciseThumb } from '@web/entities/exercise';
 
 type View = 'list' | 'calendar';
 const VIEW_KEY = 'history-view';
@@ -26,7 +27,7 @@ function savedView(): View {
 
 @Component({
   selector: 'app-history-page',
-  imports: [HistoryCalendar, RouterLink, UiButton, TPipe],
+  imports: [HistoryCalendar, RouterLink, UiButton, TPipe, ExerciseThumb],
   providers: [HistoryStore, { provide: WorkoutRepository, useClass: SupabaseWorkoutRepository }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './history.page.html',

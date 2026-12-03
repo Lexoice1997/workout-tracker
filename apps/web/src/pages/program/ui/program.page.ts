@@ -12,6 +12,7 @@ import { formatKg, formatScheme, weekdayShort } from '@web/shared/lib/format';
 import { todayLocal } from '@web/shared/lib/local-date';
 import { UiButton } from '@web/shared/ui';
 import { ProgramStore } from '../model/program.store';
+import { ExerciseThumb } from '@web/entities/exercise';
 
 const LONG = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const LINK = 'h-9 shrink-0 text-sm font-medium text-stone-700 underline-offset-4 hover:underline disabled:opacity-40';
@@ -19,7 +20,7 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
 
 @Component({
   selector: 'app-program-page',
-  imports: [CycleForm, DayForm, RouterLink, SlotForm, TemplatePicker, TPipe, UiButton],
+  imports: [CycleForm, DayForm, RouterLink, SlotForm, TemplatePicker, TPipe, UiButton, ExerciseThumb],
   providers: [ProgramStore, { provide: ProgramRepository, useClass: SupabaseProgramRepository }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './program.page.html',

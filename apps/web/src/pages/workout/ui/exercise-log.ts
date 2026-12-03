@@ -8,6 +8,7 @@ import { formatKg, formatRest } from '@web/shared/lib/format';
 import { hapticSelection, hapticSuccess } from '@web/shared/lib/telegram';
 import { uuid } from '@web/shared/lib/uuid';
 import { parseDecimal } from '@web/shared/ui';
+import { ExerciseThumb } from '@web/entities/exercise';
 
 const MAX_SETS = 10; // столько помещается в set_logs.reps
 
@@ -50,7 +51,7 @@ interface RowView extends RowState {
 
 @Component({
   selector: 'app-exercise-log',
-  imports: [RouterLink, TPipe],
+  imports: [RouterLink, TPipe, ExerciseThumb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block scroll-mt-24' },
   templateUrl: './exercise-log.html',

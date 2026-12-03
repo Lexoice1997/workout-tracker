@@ -6,4 +6,6 @@ export abstract class ExerciseRepository {
   abstract detail(id: string): Promise<ExerciseDetail | null>;
   /** Все тренировки с упражнением, свежие сверху (с разгрузками — фильтрует потребитель) */
   abstract sessions(id: string): Promise<ExerciseSession[]>;
+  /** exerciseId → media_slug: только упражнения с фото (каталог); для миниатюр в списках */
+  abstract mediaSlugs(): Promise<ReadonlyMap<string, string>>;
 }

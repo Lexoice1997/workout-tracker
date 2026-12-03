@@ -2,6 +2,7 @@
 import { type ApplicationConfig, inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
+import { ExerciseRepository, SupabaseExerciseRepository } from '@web/entities/exercise';
 import { MealSync } from '@web/entities/meal';
 import { WaterSync } from '@web/entities/water';
 import { provideSupabase } from '@web/shared/api';
@@ -15,6 +16,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(appRoutes, withComponentInputBinding()),
     { provide: TitleStrategy, useClass: I18nTitleStrategy },
     provideSupabase(),
+    // root, а не в странице: миниатюры упражнений (ExerciseMediaStore) нужны во многих списках
+    { provide: ExerciseRepository, useExisting: SupabaseExerciseRepository },
     provideAppInitializer(setupTelegramChrome), // в Telegram Mini App: цвета, разворот, «Назад»
     // досылка офлайн-очереди еды и воды — с первого экрана, а не когда откроют «Питание»
     provideAppInitializer(() => void [inject(MealSync), inject(WaterSync)]),

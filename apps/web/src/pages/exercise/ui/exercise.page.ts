@@ -1,7 +1,7 @@
 // apps/web/src/pages/exercise/ui/exercise.page.ts — экран упражнения: медиа, мышцы, график и рекорды, история, техника + YouTube
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import type { SeriesMetric } from '@tracker/domain';
-import { ExerciseRepository, SupabaseExerciseRepository, type BodyPart } from '@web/entities/exercise';
+import type { BodyPart } from '@web/entities/exercise';
 import { lang, TPipe, t, type TKey } from '@web/shared/i18n';
 import { formatDateLabel, formatInt, formatKg, formatSets } from '@web/shared/lib/format';
 import { openExternalLink } from '@web/shared/lib/telegram';
@@ -20,7 +20,7 @@ const PERIODS: readonly Period[] = ['m3', 'm6', 'y1', 'all'];
 @Component({
   selector: 'app-exercise-page',
   imports: [ExerciseChart, ExerciseMedia, MuscleMap, TPipe],
-  providers: [ExerciseStore, { provide: ExerciseRepository, useClass: SupabaseExerciseRepository }],
+  providers: [ExerciseStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './exercise.page.html',
 })

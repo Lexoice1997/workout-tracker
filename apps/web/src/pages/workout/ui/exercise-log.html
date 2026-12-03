@@ -1,7 +1,10 @@
 <!-- apps/web/src/pages/workout/ui/exercise-log.html — шаблон exercise-log.ts -->
 @let c = card();
 <section class="flex flex-col gap-2 rounded-3xl bg-surface p-3" [attr.aria-labelledby]="'ex-title-' + c.slot.id">
-  <div class="flex items-start gap-2 px-1 pt-1">
+  <div class="flex items-start gap-3 px-1 pt-1">
+    <a [routerLink]="['/exercise', c.slot.exerciseId]" tabindex="-1" aria-hidden="true" class="shrink-0">
+      <app-exercise-thumb [exerciseId]="c.slot.exerciseId" [name]="c.slot.name" size="lg" />
+    </a>
     <div class="flex min-w-0 flex-1 flex-col gap-1">
       <h2 [id]="'ex-title-' + c.slot.id" class="font-display text-[17px] font-bold leading-tight">
         <!-- карточка упражнения: техника, история, рекорды; таймер отдыха переживёт переход (sessionStorage) -->

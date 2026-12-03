@@ -6,13 +6,14 @@ import { personalRecords, type ExerciseRecords } from '@tracker/domain';
 import { SupabaseWorkoutRepository, WorkoutRepository } from '@web/entities/workout';
 import { TPipe, t } from '@web/shared/i18n';
 import { formatDateLabel, formatInt, formatKg } from '@web/shared/lib/format';
+import { ExerciseThumb } from '@web/entities/exercise';
 
 /** История для рекордов: «всё», но с потолком — дальше это годы тренировок */
 const HISTORY_LIMIT = 2000;
 
 @Component({
   selector: 'app-records-page',
-  imports: [RouterLink, TPipe],
+  imports: [RouterLink, TPipe, ExerciseThumb],
   providers: [{ provide: WorkoutRepository, useClass: SupabaseWorkoutRepository }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './records.page.html',

@@ -38,6 +38,7 @@
             <li class="border-b border-line last:border-b-0">
               <button type="button" class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-ink disabled:opacity-45"
                       [disabled]="pending()" (click)="pick.emit(e)">
+                <app-exercise-thumb [exerciseId]="e.id" [name]="e.name" />
                 <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span class="text-[15px] font-extrabold">{{ e.name }}</span>
                   <span class="text-[13px] font-semibold text-muted">{{ label(e.equipment) }}</span>
@@ -51,7 +52,7 @@
       <ul class="overflow-hidden rounded-[20px] bg-surface">
         <li class="border-b border-line">
           <button type="button" class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left font-extrabold text-accent-text" (click)="startNew()">
-            <span class="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-accent-text text-lg" aria-hidden="true">+</span>
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-accent-text text-lg" aria-hidden="true">+</span>
             <span class="min-w-0 truncate">{{ query().trim() && !exact() ? ('picker.customNamed' | t: { name: query().trim() }) : ('picker.custom' | t) }}</span>
           </button>
         </li>
@@ -59,6 +60,7 @@
           <li class="border-b border-line last:border-b-0">
             <button type="button" class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-ink disabled:opacity-45"
                     [disabled]="taken().has(e.id) || pending()" (click)="pick.emit(e)">
+              <app-exercise-thumb [exerciseId]="e.id" [name]="e.name" />
               <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span class="text-[15px] font-extrabold">{{ e.name }}</span>
                 <span class="text-[13px] font-semibold text-muted">{{ taken().has(e.id) ? ('picker.taken' | t) : label(e.equipment) }}</span>
