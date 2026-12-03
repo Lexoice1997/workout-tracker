@@ -1,11 +1,12 @@
 // apps/web/src/app/app.config.ts — Angular 22 (zoneless по умолчанию)
-import { type ApplicationConfig, inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { type ApplicationConfig, ErrorHandler, inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { ExerciseRepository, SupabaseExerciseRepository } from '@web/entities/exercise';
 import { MealSync } from '@web/entities/meal';
 import { WaterSync } from '@web/entities/water';
 import { provideSupabase } from '@web/shared/api';
+import { sentryErrorHandler } from '@web/shared/lib/sentry';
 import { appRoutes } from './app.routes';
 import { setupScrollRestoration } from './scroll-restoration';
 import { setupTelegramChrome } from './telegram-chrome';
@@ -14,6 +15,7 @@ import { I18nTitleStrategy } from './title.strategy';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    { provide: ErrorHandler, useFactory: sentryErrorHandler }, // необработанные ошибки → Sentry (+ консоль)
     provideRouter(appRoutes, withComponentInputBinding()),
     { provide: TitleStrategy, useClass: I18nTitleStrategy },
     provideSupabase(),

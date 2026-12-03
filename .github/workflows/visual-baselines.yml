@@ -53,4 +53,6 @@ jobs:
           git add apps/web-e2e/visual/__screenshots__ > /tmp/git.log 2>&1 || fail add
           if git diff --cached --quiet; then echo 'Эталоны не изменились'; exit 0; fi
           git commit -q -m "test(visual): обновить эталоны скриншотов" -m "Сняты в CI (${{ inputs.mode }}), запуск ${{ github.run_id }}" > /tmp/git.log 2>&1 || fail commit
+          # пока снимали, в ветку могли запушить — эталоны лежат отдельно, rebase без конфликтов
+          git pull -q --rebase origin "${GITHUB_REF_NAME}" > /tmp/git.log 2>&1 || fail pull
           git push origin "HEAD:${GITHUB_REF_NAME}" > /tmp/git.log 2>&1 || fail push
