@@ -2,6 +2,7 @@
 import { inject, Injectable } from '@angular/core';
 import type { Tables, TablesUpdate } from '@tracker/db-types';
 import { SUPABASE } from '@web/shared/api';
+import { invalidateCaches } from '@web/shared/lib/memory-cache';
 import { LOCALE, t, tc } from '@web/shared/i18n';
 import type {
   CatalogExercise, CyclePatch, DayPatch, Equipment, NewExercise, ProgramDay, ProgramSlot, ProgramTemplate, ProgramTree, SlotPatch,
@@ -82,6 +83,7 @@ export class SupabaseProgramRepository extends ProgramRepository {
   override async create(title: string, cycleStart: string): Promise<void> {
     const { error } = await this.sb.from('programs').insert({ title, is_active: true, cycle_start: cycleStart });
     if (error) throw new Error(error.message);
+    invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
   }
 
   override async templates(): Promise<ProgramTemplate[]> {
@@ -112,6 +114,7 @@ export class SupabaseProgramRepository extends ProgramRepository {
   override async createFromTemplate(templateId: string, cycleStart: string): Promise<void> {
     const { error } = await this.sb.rpc('create_program_from_template', { template_id: templateId, start_date: cycleStart });
     if (error) throw new Error(error.message);
+    invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
   }
 
   override async savePreferences(prefs: TrainingPreferences): Promise<void> {
@@ -139,6 +142,7 @@ export class SupabaseProgramRepository extends ProgramRepository {
     const row: TablesUpdate<'program_exercises'> = slotRow(patch);
     const { data, error } = await this.sb.from('program_exercises').update(row).eq('id', id).select(SLOT_COLUMNS).single();
     if (error) throw new Error(error.message);
+    invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
     return toSlot(data);
   }
 
@@ -150,12 +154,14 @@ export class SupabaseProgramRepository extends ProgramRepository {
       .select(SLOT_COLUMNS)
       .single();
     if (error) throw new Error(error.message);
+    invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
     return toSlot(data);
   }
 
   override async removeSlot(id: string): Promise<void> {
     const { error } = await this.sb.from('program_exercises').delete().eq('id', id);
     if (error) throw new Error(error.message);
+    invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
   }
 
   override async reorder(items: readonly { readonly id: string; readonly sort: number }[]): Promise<void> {
@@ -163,6 +169,7 @@ export class SupabaseProgramRepository extends ProgramRepository {
     const results = await Promise.all(items.map((i) => this.sb.from('program_exercises').update({ sort: i.sort }).eq('id', i.id)));
     const failed = results.find((r) => r.error);
     if (failed?.error) throw new Error(failed.error.message);
+    invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
   }
 
   override async createExercise(input: NewExercise): Promise<CatalogExercise> {
@@ -183,6 +190,7 @@ export class SupabaseProgramRepository extends ProgramRepository {
       .select(DAY_COLUMNS)
       .single();
     if (error) throw new Error(error.message);
+    invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
     return toDay(data);
   }
 
@@ -194,12 +202,14 @@ export class SupabaseProgramRepository extends ProgramRepository {
       .select(DAY_COLUMNS)
       .single();
     if (error) throw new Error(error.message);
+    invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
     return toDay(data);
   }
 
   override async removeDay(id: string): Promise<void> {
     const { error } = await this.sb.from('program_days').delete().eq('id', id);
     if (error) throw new Error(error.message);
+    invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
   }
 
   override async updateCycle(programId: string, patch: CyclePatch): Promise<void> {
@@ -208,5 +218,6 @@ export class SupabaseProgramRepository extends ProgramRepository {
       .update({ cycle_start: patch.cycleStart, deload_every: patch.deloadEvery })
       .eq('id', programId);
     if (error) throw new Error(error.message);
+    invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
   }
 }

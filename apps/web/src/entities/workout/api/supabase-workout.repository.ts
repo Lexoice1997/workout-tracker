@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { bestE1rm, type ActiveProgram, type Exercise, type IsoDate, type PlanSlot, type SetLog, type Workout } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
 import { LOCALE } from '@web/shared/i18n';
+import { invalidateCaches, MemoryCache } from '@web/shared/lib/memory-cache';
 import {
   logRowToSetLog, toActiveProgram, toExercise, toHistoryEntry, toPlanSlot, toSetLog, toSetLogInsert, toWorkout, toWorkoutInsert,
   type HistoryEntry,
@@ -12,11 +13,19 @@ import { WorkoutRepository, type DayWorkout } from './workout.repository';
 const LOG_COLUMNS = 'id, workout_id, program_exercise_id, exercise_id, rep_min, rep_max, weight_kg, reps, weights';
 const WORKOUT_COLUMNS = 'id, day_id, day_title, date, is_deload, cardio_min, note, finished_at';
 
+// Программа и слоты меняются редко и только явной правкой (invalidateCaches('program')) — не ходим за ними на каждый вход в тренировку.
+// Подходы, «прошлый раз» и сама тренировка не кэшируются: от них зависит прогрессия.
+const PROGRAM_TTL = 10 * 60_000;
+const programCache = new MemoryCache<ActiveProgram | null>(PROGRAM_TTL, 'program');
+const slotsCache = new MemoryCache<PlanSlot[]>(PROGRAM_TTL, 'program');
+
 @Injectable({ providedIn: 'root' }) // root: им пользуется и очередь досылки (WorkoutOutbox)
 export class SupabaseWorkoutRepository extends WorkoutRepository {
   private readonly sb = inject(SUPABASE);
 
   override async activeProgram(): Promise<ActiveProgram | null> {
+    const hit = programCache.get('active');
+    if (hit !== null) return hit;
     const { data, error } = await this.sb
       .from('programs')
       .select('id, title, cycle_start, deload_every, program_days(id, code, title, weekday, sort)')
@@ -24,17 +33,23 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
       .not('user_id', 'is', null) // шаблоны (user_id = null) RLS тоже отдаёт — их не берём
       .maybeSingle();
     if (error) throw new Error(error.message);
-    return data ? toActiveProgram(data) : null;
+    const program = data ? toActiveProgram(data) : null;
+    if (program) programCache.set('active', program); // «программы нет» не кэшируем: её вот-вот создадут в знакомстве
+    return program;
   }
 
   override async slotsByDay(dayId: string): Promise<PlanSlot[]> {
+    const hit = slotsCache.get(dayId);
+    if (hit) return hit;
     const { data, error } = await this.sb
       .from('program_exercises')
       .select('id, day_id, exercise_id, sets, rep_min, rep_max, step_kg, start_kg, is_main, rest_sec, exercises(name, default_step_kg, equipment)')
       .eq('day_id', dayId)
       .order('sort');
     if (error) throw new Error(error.message);
-    return (data ?? []).map(toPlanSlot);
+    const slots = (data ?? []).map(toPlanSlot);
+    slotsCache.set(dayId, slots);
+    return slots;
   }
 
   override async lastNormalLogs(slotIds: readonly string[]): Promise<SetLog[]> {
@@ -76,6 +91,7 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
   override async setSlotRest(slotId: string, restSec: number | null): Promise<void> {
     const { error } = await this.sb.from('program_exercises').update({ rest_sec: restSec }).eq('id', slotId);
     if (error) throw new Error(error.message);
+    invalidateCaches('program');
   }
 
   override async replaceSlotExercise(slotId: string, exerciseId: string): Promise<void> {
@@ -85,6 +101,7 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
       .update({ exercise_id: exerciseId, start_kg: null, step_kg: null })
       .eq('id', slotId);
     if (error) throw new Error(error.message);
+    invalidateCaches('program');
   }
 
   override async deleteSetLog(logId: string): Promise<void> {

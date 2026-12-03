@@ -1,7 +1,7 @@
 // apps/web/src/entities/workout/model/day-plan.store.ts — план дня: программа, слоты, прошлые и сегодняшние подходы
 // @ngrx/signals 22, Angular 22, RxJS 7. Общий для экранов «Сегодня» и «Тренировка»: у каждого свой экземпляр.
 import { computed, inject } from '@angular/core';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { patchState, signalStore, watchState, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import {
   cycleWeek, decide, isDeloadWeek, isoWeekday, nextPlan, pickDay, relevantLast, trainingStreak,
@@ -9,6 +9,7 @@ import {
 } from '@tracker/domain';
 import { LOCALE, t } from '@web/shared/i18n';
 import { formatKg } from '@web/shared/lib/format';
+import { MemoryCache } from '@web/shared/lib/memory-cache';
 import { todayLocal } from '@web/shared/lib/local-date';
 import { uuid } from '@web/shared/lib/uuid';
 import { catchError, EMPTY, from, pipe, switchMap, tap } from 'rxjs';
@@ -34,7 +35,15 @@ interface DayPlanState {
   readonly dayStatus: Status;
   readonly error: string | null;
   readonly workoutDates: readonly IsoDate[] | null;      // для серии недель; null — ещё не загрузили
+  readonly cacheKey: string | null;                      // под каким ключом снимок экрана лежит в dayCache
 }
+
+/**
+ * Снимок дня на время сессии: вернулся с карточки упражнения — экран сразу готов, а свежие данные
+ * подтягиваются тихо (stale-while-revalidate). Ключ — запрошенный день и дата: тренировка до полуночи не всплывёт завтра.
+ * Правка программы сбрасывает снимки (группа 'program'), выход из аккаунта — все кэши.
+ */
+const dayCache = new MemoryCache<DayPlanState>(10 * 60_000, 'program');
 
 export interface ExerciseCardVm {
   readonly slot: PlanSlot;
@@ -146,6 +155,7 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
     dayStatus: 'loading',
     error: null,
     workoutDates: null,
+    cacheKey: null,
   }),
   withComputed(({ date, program, dayId, slots, lastNormal, todayLogs, workoutDates, extras, extraLast, swaps }) => {
     const day = computed(() => program()?.days.find((d) => d.id === dayId()) ?? null);
@@ -235,7 +245,10 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
       // замены на сегодня: только те, чья карточка восстановилась (незаписанная замена после перезагрузки пропадает)
       const ids = new Set(extras.map((e) => e.id));
       const swaps = Object.fromEntries(Object.entries(readSwaps(workout.id)).filter(([s, e]) => ids.has(e) && slots.some((x) => x.id === s)));
-      return { slots, lastNormal, workout, todayLogs, extras, extraLast, swaps, activeSlotId: firstOpen(slots, todayLogs) };
+      return {
+        data: { slots, lastNormal, workout, todayLogs, extras, extraLast, swaps, activeSlotId: firstOpen(slots, todayLogs) },
+        fromDb: existing !== null, // нет — id тренировки свежесгенерирован и в базе его ещё нет
+      };
     };
 
     /**
@@ -354,7 +367,7 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
         tap((dayId) => patchState(store, { dayId, dayStatus: 'loading', error: null })), // tap — сайд-эффект: показать лоадер
         switchMap((dayId) => // switchMap: быстрый тап по другому дню — ответ предыдущего запроса отбрасывается
           from(fetchDay(dayId)).pipe(
-            tap((data) => patchState(store, { ...data, dayStatus: 'ready' })),
+            tap(({ data }) => patchState(store, { ...data, dayStatus: 'ready' })),
             catchError((e: unknown) => { // ловим ВНУТРИ switchMap, иначе одна ошибка убьёт весь поток
               patchState(store, { dayStatus: 'error', error: message(e) });
               return EMPTY;
@@ -370,14 +383,18 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
      * @param opts.streak — загрузить даты тренировок для серии недель (экран «Сегодня»)
      */
     async function load(opts: { date?: string; dayId?: string; streak?: boolean } = {}): Promise<void> {
-      patchState(store, { programStatus: 'loading', error: null, date: opts.date ?? todayLocal() });
-      if (opts.streak) {
-        // серия — украшение: не ждём и не роняем экран, если не загрузилась
-        repo.workoutDates(weeksAgo(todayLocal(), 26)).then(
-          (workoutDates) => patchState(store, { workoutDates }),
-          () => undefined,
-        );
+      const date = opts.date ?? todayLocal();
+      const key = `${opts.dayId ?? 'auto'}|${date}`;
+      const snapshot = dayCache.get(key);
+      if (snapshot) {
+        // сразу — как было, без лоадера; серия недель от снимка не зависит
+        patchState(store, { ...snapshot, error: null, cacheKey: key, workoutDates: store.workoutDates() ?? snapshot.workoutDates });
+        if (opts.streak) loadStreak();
+        void revalidate(opts.dayId, key);
+        return;
       }
+      patchState(store, { programStatus: 'loading', error: null, date, cacheKey: key });
+      if (opts.streak) loadStreak();
       try {
         const program = await repo.activeProgram();
         const requested = program?.days.find((d) => d.id === opts.dayId);
@@ -390,6 +407,51 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
         selectDay(pick.day.id);
       } catch (e) {
         patchState(store, { programStatus: 'error', error: message(e) });
+      }
+    }
+
+    /** Серия — украшение: не ждём и не роняем экран, если не загрузилась */
+    function loadStreak(): void {
+      repo.workoutDates(weeksAgo(todayLocal(), 26)).then(
+        (workoutDates) => patchState(store, { workoutDates }),
+        () => undefined,
+      );
+    }
+
+    /**
+     * Фоновое обновление после показа снимка. Ошибки молча: на экране уже есть данные, без сети — так и останутся.
+     * Сегодняшние подходы сливаем, а не заменяем: отмеченный за эту секунду подход (ответ мог уйти раньше) не должен «мигнуть».
+     */
+    async function revalidate(requestedDayId: string | undefined, key: string): Promise<void> {
+      try {
+        const program = await repo.activeProgram();
+        if (store.cacheKey() !== key) return; // уже другой экран или день
+        const current = store.dayId();
+        const day = program?.days.find((d) => d.id === requestedDayId)
+          ?? program?.days.find((d) => d.id === current) // выбранный вручную день оставляем, пока он есть в программе
+          ?? (program ? pickDay(program.days, store.date())?.day : undefined);
+        if (!program || !day) {
+          patchState(store, { program, programStatus: 'empty' });
+          return;
+        }
+        patchState(store, { program, programStatus: 'ready' });
+        if (day.id !== current) {
+          selectDay(day.id); // программу поменяли так, что дня больше нет — грузим честно, с лоадером
+          return;
+        }
+        const { data, fromDb } = await fetchDay(day.id);
+        if (store.cacheKey() !== key || store.dayId() !== day.id) return;
+        const extras = store.extras();
+        patchState(store, {
+          slots: data.slots,
+          lastNormal: data.lastNormal,
+          workout: fromDb ? data.workout : (store.workout() ?? data.workout), // своего id не теряем: подходы уже пишутся в него
+          todayLogs: { ...store.todayLogs(), ...data.todayLogs }, // база важнее; локальное — только чего в ответе ещё нет
+          extras: [...extras, ...data.extras.filter((e) => !extras.some((x) => x.id === e.id))],
+          extraLast: { ...data.extraLast, ...store.extraLast() },
+        });
+      } catch {
+        /* без сети или сбой — остаёмся на снимке */
       }
     }
 
@@ -425,5 +487,13 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
     }
 
     return { load, selectDay, retry, activate, onSaved, onRemoved, onFinished, loadCatalog, addExtra, removeExtra, swapToday, swapForever, setRest };
+  }),
+  withHooks({
+    onInit(store) {
+      // в снимок — только готовый экран: лоадер или ошибку при возврате показывать незачем
+      watchState(store, (state) => {
+        if (state.cacheKey && state.programStatus === 'ready' && state.dayStatus === 'ready') dayCache.set(state.cacheKey, state);
+      });
+    },
   }),
 );
