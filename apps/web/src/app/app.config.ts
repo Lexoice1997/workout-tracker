@@ -7,6 +7,7 @@ import { MealSync } from '@web/entities/meal';
 import { WaterSync } from '@web/entities/water';
 import { provideSupabase } from '@web/shared/api';
 import { appRoutes } from './app.routes';
+import { setupScrollRestoration } from './scroll-restoration';
 import { setupTelegramChrome } from './telegram-chrome';
 import { I18nTitleStrategy } from './title.strategy';
 
@@ -18,6 +19,7 @@ export const appConfig: ApplicationConfig = {
     provideSupabase(),
     // root, а не в странице: миниатюры упражнений (ExerciseMediaStore) нужны во многих списках
     { provide: ExerciseRepository, useExisting: SupabaseExerciseRepository },
+    provideAppInitializer(setupScrollRestoration), // «назад» — туда же, где был, даже если данные экрана грузятся
     provideAppInitializer(setupTelegramChrome), // в Telegram Mini App: цвета, разворот, «Назад»
     // досылка офлайн-очереди еды и воды — с первого экрана, а не когда откроют «Питание»
     provideAppInitializer(() => void [inject(MealSync), inject(WaterSync)]),
