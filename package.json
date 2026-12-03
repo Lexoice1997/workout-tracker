@@ -42,6 +42,7 @@
     "@nx/workspace": "24.0.3",
     "@playwright/test": "^1.37.0",
     "@schematics/angular": "~22.2.0",
+    "@sentry/cli": "^3.8.2",
     "@swc/helpers": "~0.5.18",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^22.0.0",

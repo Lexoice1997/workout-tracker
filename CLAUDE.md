@@ -145,5 +145,7 @@ supabase/functions/    Edge Functions, по папке на функцию
 - Работа в ветке → fast-forward в `main` → CI проверяет. Упал — чинишь сразу, следующим коммитом.
 - **CI** (`.github/workflows/ci.yml`, push в `main` и PR; ветки сами не проверяются — они сразу уходят в `main`): lint · test · build · steiger, `deno check` функций.
 - **CD фронтенда**: Cloudflare Workers Builds собирает и выкатывает каждый push в `main` (настроено в Cloudflare).
+  Команда сборки — `pnpm exec nx run web:deploy-build` (`apps/web/scripts/deploy-build.sh`): прод-сборка + source maps в Sentry
+  (переменная `SENTRY_AUTH_TOKEN` в Cloudflare Builds; без неё карты пропускаются). Карты в `dist` не остаются.
 - **CD функций** (`deploy-functions.yml`): push в `main` с изменениями в `supabase/functions/**` → `supabase functions deploy`. Нужен секрет репозитория `SUPABASE_ACCESS_TOKEN`.
 - Миграции — вручную (см. «База»).

@@ -6,3 +6,4 @@ allowBuilds:
   msgpackr-extract: false
   '@parcel/watcher': false
   workerd: false
+  '@sentry/cli': false # бинарник приходит optional-пакетом @sentry/cli-<os>-<arch>, postinstall-загрузка не нужна
