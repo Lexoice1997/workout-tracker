@@ -44,6 +44,9 @@ importers:
       '@ngrx/signals':
         specifier: ^22.0.1
         version: 22.0.1(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@sentry/angular':
+        specifier: ^11.22.0
+        version: 11.22.0(@angular/common@22.2.4(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(@angular/router@22.2.4(@angular/common@22.2.4(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(@angular/platform-browser@22.2.4(@angular/common@22.2.4(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2)))(rxjs@7.8.2))(rxjs@7.8.2)
       '@supabase/supabase-js':
         specifier: ^2.118.0
         version: 2.118.0
@@ -2469,6 +2472,43 @@ packages:
     resolution: {integrity: sha512-wP4pzkm1lwrC1UxaGqq6/4sEAHeBNsg/vyyKy4y94C6B0YzDQbMnvPBFvVsv1sD7ORhiQe5n2DBr8gzgr6mAYg==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0, npm: ^6.11.0 || ^7.5.6 || >=8.0.0, yarn: '>= 1.13.0'}
 
+  '@sentry/angular@11.22.0':
+    resolution: {integrity: sha512-JpBuHfXSJUarCR0XvuGNZONXV5Ek4uH6gsaQk4yOSlrr9NzELN4r8IDHTD8BuGN/0H6NE3hCAGPQf3qoIN3rJw==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+    peerDependencies:
+      '@angular/common': '>= 14.x <= 22.x'
+      '@angular/core': '>= 14.x <= 22.x'
+      '@angular/router': '>= 14.x <= 22.x'
+      rxjs: ^6.5.5 || ^7.x
+
+  '@sentry/browser-utils@11.22.0':
+    resolution: {integrity: sha512-V8wYH5hm1oLKLOQDUGUQ99e0A73Y1HF366stJSOpx6rXf6FsYlMjHzmCEA06kwMbnLZ7TWX74dNaBB5PIp1HfQ==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+
+  '@sentry/browser@11.22.0':
+    resolution: {integrity: sha512-r3AwiuKyfCax7ryO6Mg9NBtTOz6qwBNzRQEHHAimGs7DCxCYN3H/2la0pOk2sHtXUEGh40UyIjpDjpVNhREQeA==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+
+  '@sentry/conventions@0.37.0':
+    resolution: {integrity: sha512-5bJK79u1g3ATUn9pbv7v5DrBSBjc30Ae9NkjSj6YhR6PlZO80gHyppXnl7O6hsujwuRHhb9hVWIUA1dlkD1YFQ==}
+    engines: {node: '>=14'}
+
+  '@sentry/core@11.22.0':
+    resolution: {integrity: sha512-geC4ZSe/hcSTZ1VhxOVjzny/zDOyHWBy55pr1RqYTufVdw5RNxtyA4SJoRV0ADZmTU+StF9gvkC9v1wXagL1ow==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+
+  '@sentry/feedback@11.22.0':
+    resolution: {integrity: sha512-6Z/T/ut7TXNE54U+D1DI3T9Ip7+eF3dClbilNL3DMPD6gJXuiMgC8i9MkWnVcrbMSsyT7fMoLIep7L5YeTXUiw==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+
+  '@sentry/replay-canvas@11.22.0':
+    resolution: {integrity: sha512-QOnx8bcaRlEFoQLLfYqRAVIBJPpa3pyH3dZfcb4tcCPg5ZjF9gaU2AcYsQzcJwn2KRQaQx+qDqQoOw7t/8cEQg==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+
+  '@sentry/replay@11.22.0':
+    resolution: {integrity: sha512-Wt7xpEjAwbl0hSRObre0cpUdF7a8BYj0aHqeLHa0wnQ/WZyGfSTjFho2tYDsPUBnM3tZqQmwyPMI3koOz6eRMg==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+
   '@sindresorhus/is@7.2.0':
     resolution: {integrity: sha512-P1Cz1dWaFfR4IR+U13mqqiGsLFf1KbayybWwdd2vfctdV6hDpUkgCY0nKOLLTMSoRd/jJNjtbqzf13K8DCCXQw==}
     engines: {node: '>=18'}
@@ -4640,6 +4680,7 @@ packages:
 
   tldts-core@7.4.20:
     resolution: {integrity: sha512-C630TWXZCZmLq0F2bW4QqwnaaxCQ/svpAqvJwnC4JvgEM5ohhBnGsEzTLSOXcN+xjz+kEaHS5uoWIw2klnqd0A==}
+    deprecated: Partial release, see https://github.com/remusao/tldts/issues/2735. Use >=7.4.22.
 
   tldts@7.4.19:
     resolution: {integrity: sha512-48dH6aSpQnpbzDUc4vIQZ1VjB8tkK+e8c1yx05/SZK+rkssgjEOlxDd/yU8/a4vGYQ9vRgJr9dwMq9TJ0b3X2Q==}
@@ -4873,6 +4914,9 @@ packages:
 
   web-tree-sitter@0.26.13:
     resolution: {integrity: sha512-5bUZ7vbQ1kcondet96wzP974+JfCZDeQ7bTpacICm2nnvHpa5cO0ByRsoMcAhUP+743vpkb4m0BFlVSm+Ye9VA==}
+
+  web-vitals@6.2.3:
+    resolution: {integrity: sha512-Dmy+vdO1UPMqXiAtZSNayhl4f794Bxfd94W4HIj2HlYtczEQfEOon969memlcpcHrTuOKLa5baFjX7WbgmOq+A==}
 
   webidl-conversions@8.0.1:
     resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
@@ -7287,6 +7331,52 @@ snapshots:
       typescript: 6.0.3
     transitivePeerDependencies:
       - chokidar
+
+  '@sentry/angular@11.22.0(@angular/common@22.2.4(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(@angular/router@22.2.4(@angular/common@22.2.4(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(@angular/platform-browser@22.2.4(@angular/common@22.2.4(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2)))(rxjs@7.8.2))(rxjs@7.8.2)':
+    dependencies:
+      '@angular/common': 22.2.4(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2)
+      '@angular/router': 22.2.4(@angular/common@22.2.4(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(@angular/platform-browser@22.2.4(@angular/common@22.2.4(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2)))(rxjs@7.8.2)
+      '@sentry/browser': 11.22.0
+      '@sentry/conventions': 0.37.0
+      '@sentry/core': 11.22.0
+      rxjs: 7.8.2
+      tslib: 2.9.1
+
+  '@sentry/browser-utils@11.22.0':
+    dependencies:
+      '@sentry/conventions': 0.37.0
+      '@sentry/core': 11.22.0
+      web-vitals: 6.2.3
+
+  '@sentry/browser@11.22.0':
+    dependencies:
+      '@sentry/browser-utils': 11.22.0
+      '@sentry/conventions': 0.37.0
+      '@sentry/core': 11.22.0
+      '@sentry/feedback': 11.22.0
+      '@sentry/replay': 11.22.0
+      '@sentry/replay-canvas': 11.22.0
+
+  '@sentry/conventions@0.37.0': {}
+
+  '@sentry/core@11.22.0':
+    dependencies:
+      '@sentry/conventions': 0.37.0
+
+  '@sentry/feedback@11.22.0':
+    dependencies:
+      '@sentry/core': 11.22.0
+
+  '@sentry/replay-canvas@11.22.0':
+    dependencies:
+      '@sentry/core': 11.22.0
+      '@sentry/replay': 11.22.0
+
+  '@sentry/replay@11.22.0':
+    dependencies:
+      '@sentry/browser-utils': 11.22.0
+      '@sentry/core': 11.22.0
 
   '@sindresorhus/is@7.2.0': {}
 
@@ -9706,6 +9796,8 @@ snapshots:
     optional: true
 
   web-tree-sitter@0.26.13: {}
+
+  web-vitals@6.2.3: {}
 
   webidl-conversions@8.0.1: {}
 
