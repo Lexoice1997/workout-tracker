@@ -17,6 +17,24 @@ function paintChrome(app: TelegramWebApp, scheme: Scheme): void {
   if (app.isVersionAtLeast('7.10')) app.setBottomBarColor?.(THEME_BG[scheme]);
 }
 
+/** Телефон: на весь экран, как нативное приложение. Десктоп Telegram — нет: развернулось бы на весь монитор */
+const MOBILE = new Set(['ios', 'android', 'android_x']);
+
+function goFullscreen(app: TelegramWebApp): void {
+  // --app-top: сколько сверху занято статус-баром и кнопками Telegram; без полноэкранного режима — 0
+  const paintInsets = (): void => {
+    // не в полноэкранном — шапка Telegram сама держит место, свой отступ не нужен
+    const top = app.isFullscreen ? (app.safeAreaInset?.top ?? 0) + (app.contentSafeAreaInset?.top ?? 0) : 0;
+    document.documentElement.style.setProperty('--app-top', `${top}px`);
+  };
+  app.onEvent?.('safeAreaChanged', paintInsets);
+  app.onEvent?.('contentSafeAreaChanged', paintInsets);
+  app.onEvent?.('fullscreenChanged', paintInsets);
+  paintInsets();
+  // старый клиент (до 8.0) метода не знает — остаёмся в expand()
+  if (MOBILE.has(app.platform) && app.isVersionAtLeast('8.0') && !app.isFullscreen) app.requestFullscreen?.();
+}
+
 /** provideAppInitializer: вне Telegram ничего не делает */
 export function setupTelegramChrome(): void {
   const app = telegramWebApp();
@@ -26,6 +44,7 @@ export function setupTelegramChrome(): void {
 
   app.ready();
   app.expand();
+  goFullscreen(app);
   if (app.isVersionAtLeast('7.7')) app.disableVerticalSwipes?.(); // свайп вниз по списку подходов не должен закрывать приложение
   // тема: выбор в настройках, а «как в системе» — как в Telegram
   onSchemeChange((scheme) => paintChrome(app, scheme));

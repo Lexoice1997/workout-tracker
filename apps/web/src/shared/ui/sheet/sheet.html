@@ -2,7 +2,7 @@
 <div class="fixed inset-0 z-50 flex flex-col justify-end">
   <button type="button" class="sheet-scrim absolute inset-0 bg-scrim" [attr.aria-label]="'common.close' | t" tabindex="-1" (click)="closed.emit()"></button>
   <section role="dialog" aria-modal="true" [attr.aria-labelledby]="titleId"
-           class="sheet-panel relative mx-auto flex max-h-[90dvh] w-full max-w-md flex-col gap-3.5 overflow-y-auto overscroll-contain rounded-t-[28px] bg-bg px-5 pt-2.5
+           class="sheet-panel relative mx-auto flex max-h-[min(90dvh,calc(100dvh-var(--app-top,0px)-12px))] w-full max-w-md flex-col gap-3.5 overflow-y-auto overscroll-contain rounded-t-[28px] bg-bg px-5 pt-2.5
                   pb-[max(24px,env(safe-area-inset-bottom))]">
     <span class="h-[5px] w-10 shrink-0 self-center rounded-full bg-track" aria-hidden="true"></span>
     <div class="flex items-center justify-between gap-3">

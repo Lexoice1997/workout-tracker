@@ -1,6 +1,8 @@
 // apps/web/src/shared/lib/telegram.ts — Telegram Mini App: загрузка SDK и типизированный доступ к WebApp
 // https://core.telegram.org/bots/webapps
 
+interface Insets { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number }
+
 /** Только то, чем пользуемся. Полный API — в документации */
 export interface TelegramWebApp {
   readonly initData: string;
@@ -8,7 +10,7 @@ export interface TelegramWebApp {
   readonly version: string;
   readonly platform: string;
   readonly colorScheme: 'light' | 'dark';
-  onEvent?(event: 'themeChanged', cb: () => void): void;
+  onEvent?(event: 'themeChanged' | 'safeAreaChanged' | 'contentSafeAreaChanged' | 'fullscreenChanged', cb: () => void): void;
   isVersionAtLeast(version: string): boolean;
   ready(): void;
   /** Открыть t.me-ссылку внутри Telegram (Mini App при этом сворачивается в чат) */
@@ -16,6 +18,13 @@ export interface TelegramWebApp {
   /** Открыть внешнюю ссылку во встроенном/системном браузере, не закрывая Mini App */
   openLink?(url: string): void;
   expand(): void;
+  /** Bot API 8.0: на весь экран, шапки Telegram нет — его кнопки поверх контента */
+  requestFullscreen?(): void;
+  readonly isFullscreen?: boolean;
+  /** Bot API 8.0: вырез и статус-бар устройства */
+  readonly safeAreaInset?: Insets;
+  /** Bot API 8.0: кнопки Telegram («Закрыть», «⋯») поверх контента в полноэкранном режиме */
+  readonly contentSafeAreaInset?: Insets;
   disableVerticalSwipes?(): void;
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;

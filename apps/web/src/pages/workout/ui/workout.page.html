@@ -12,7 +12,8 @@
     }
     @case ('ready') {
       <!-- шапка прилипает: таймер и «Завершить» всегда под рукой -->
-      <header class="sticky top-0 z-20 -mx-4 flex items-center gap-2 bg-bg/95 px-4 pt-3 pb-2.5 backdrop-blur">
+      <!-- pt с --app-top: в полноэкранном Telegram шапка не уходит под его кнопки и статус-бар -->
+      <header class="sticky top-0 z-20 -mx-4 flex items-center gap-2 bg-bg/95 px-4 pt-[calc(0.75rem+var(--app-top,0px))] pb-2.5 backdrop-blur">
         @if (!inTelegram) {
           <a routerLink="/today" [attr.aria-label]="'workout.back' | t" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>

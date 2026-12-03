@@ -1,5 +1,5 @@
 <!-- apps/web/src/pages/welcome/ui/welcome.page.html — шаблон welcome.page.ts -->
-<main class="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-5 pt-5 pb-[max(24px,env(safe-area-inset-bottom))]">
+<main class="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-5 pt-[calc(1.25rem+var(--app-top,0px))] pb-[max(24px,env(safe-area-inset-bottom))]">
   <header class="flex items-center gap-3">
     @if (step() > 0) {
       <button type="button" [attr.aria-label]="'common.back' | t" (click)="back()"
