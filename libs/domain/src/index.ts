@@ -4,6 +4,7 @@ export * from './progression/progression';
 export * from './goals/goal-forecast';
 export * from './schedule/pick-day';
 export * from './schedule/week';
+export * from './schedule/month-calendar';
 export * from './goals/weekly-best';
 export * from './body/body-metrics';
 export * from './goals/goal-chart';

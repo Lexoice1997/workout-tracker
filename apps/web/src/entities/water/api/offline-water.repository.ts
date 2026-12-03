@@ -68,6 +68,10 @@ export class OfflineWaterRepository extends WaterRepository {
     }
   }
 
+  override since(from: IsoDate): Promise<WaterLog[]> {
+    return this.remote.since(from);
+  }
+
   override settings(): Promise<WaterSettings> {
     return this.remote.settings();
   }

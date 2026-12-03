@@ -113,6 +113,17 @@ export class SupabaseWorkoutRepository extends WorkoutRepository {
     return (data ?? []).map(toHistoryEntry);
   }
 
+  override async historyBetween(from: IsoDate, to: IsoDate): Promise<HistoryEntry[]> {
+    const { data, error } = await this.sb
+      .from('workouts')
+      .select(`${WORKOUT_COLUMNS}, set_logs(${LOG_COLUMNS}, exercises(name), program_exercises(sort))`)
+      .gte('date', from)
+      .lte('date', to)
+      .order('date');
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(toHistoryEntry);
+  }
+
   override async deleteWorkout(workoutId: string): Promise<void> {
     const { error } = await this.sb.from('workouts').delete().eq('id', workoutId);
     if (error) throw new Error(error.message);

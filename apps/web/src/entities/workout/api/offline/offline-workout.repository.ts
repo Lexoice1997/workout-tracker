@@ -96,6 +96,10 @@ export class OfflineWorkoutRepository extends WorkoutRepository {
     }
   }
 
+  override historyBetween(from: IsoDate, to: IsoDate): Promise<HistoryEntry[]> {
+    return this.remote.historyBetween(from, to);
+  }
+
   override history(limit?: number): Promise<HistoryEntry[]> {
     return this.remote.history(limit);
   }

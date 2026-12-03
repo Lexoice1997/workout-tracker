@@ -28,6 +28,8 @@ export abstract class WorkoutRepository {
   abstract finishWorkout(workoutId: string, finish: { cardioMin: number | null; note: string | null }): Promise<Workout>;
   /** Последние тренировки, новые сверху, с подходами и названиями упражнений */
   abstract history(limit?: number): Promise<HistoryEntry[]>;
+  /** Тренировки за период (включительно) с подходами — для календаря */
+  abstract historyBetween(from: IsoDate, to: IsoDate): Promise<HistoryEntry[]>;
   /** Удаляет тренировку; подходы удаляются каскадом */
   abstract deleteWorkout(workoutId: string): Promise<void>;
   /** Даты тренировок начиная с since — для серии недель */

@@ -29,6 +29,12 @@ export class SupabaseWaterRepository extends WaterRepository {
     return toModel(data);
   }
 
+  override async since(from: IsoDate): Promise<WaterLog[]> {
+    const { data, error } = await this.sb.from('water_logs').select(COLUMNS).gte('date', from).order('date');
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(toModel);
+  }
+
   override async remove(id: string): Promise<void> {
     const { error } = await this.sb.from('water_logs').delete().eq('id', id);
     if (error) throw new Error(error.message);
