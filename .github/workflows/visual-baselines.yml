@@ -43,11 +43,14 @@ jobs:
         run: pnpm exec playwright test -c apps/web-e2e/playwright.visual.config.mts --update-snapshots=${{ inputs.mode }}
 
       - name: Закоммитить
+        shell: bash
         run: |
+          # ошибка git — в аннотацию: её видно в сводке запуска без скачивания логов
+          fail() { echo "::error title=$1::$(tr '\n' ' ' < /tmp/git.log | cut -c1-900)"; exit 1; }
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add apps/web-e2e/visual/__screenshots__
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apps/web-e2e/visual/__screenshots__ > /tmp/git.log 2>&1 || fail add
           if git diff --cached --quiet; then echo 'Эталоны не изменились'; exit 0; fi
-          git commit -m "test(visual): обновить эталоны скриншотов" -m "Сняты в CI (${{ inputs.mode }}), запуск ${{ github.run_id }}"
-          git push
+          git commit -q -m "test(visual): обновить эталоны скриншотов" -m "Сняты в CI (${{ inputs.mode }}), запуск ${{ github.run_id }}" > /tmp/git.log 2>&1 || fail commit
+          git push origin "HEAD:${GITHUB_REF_NAME}" > /tmp/git.log 2>&1 || fail push
