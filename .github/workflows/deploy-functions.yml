@@ -38,9 +38,10 @@ jobs:
       - name: Type-check
         run: deno check --node-modules-dir=none supabase/functions/*/index.ts
 
+      # точная версия: `latest` резолвится через GitHub API и падает на его лимите
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0
 
       - name: Deploy
         env:
