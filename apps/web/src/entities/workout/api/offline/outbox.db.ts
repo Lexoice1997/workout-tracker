@@ -1,5 +1,5 @@
 // apps/web/src/entities/workout/api/offline/outbox.db.ts — dexie 4.4.x: очередь неотправленных записей
-import Dexie, { type EntityTable } from 'dexie';
+import type { Dexie, EntityTable } from 'dexie';
 import type { SetLog, Workout } from '@tracker/domain';
 
 interface Base {
@@ -22,13 +22,16 @@ export interface QueuedFinish extends Base {
 
 export type OutboxItem = QueuedLog | QueuedFinish;
 
-class OutboxDb extends Dexie {
-  outbox!: EntityTable<OutboxItem, 'seq'>;
+export type OutboxDb = Dexie & { outbox: EntityTable<OutboxItem, 'seq'> };
 
-  constructor() {
-    super('workout-tracker');
-    this.version(1).stores({ outbox: '++seq, key, kind' }); // индексы: seq (PK), key, kind
-  }
+let db: Promise<OutboxDb> | null = null;
+
+/** База очереди. Dexie (~130 kB) грузится при первом обращении, а не в стартовом бандле */
+export function outboxDb(): Promise<OutboxDb> {
+  db ??= import('dexie').then(({ default: DexieClass }) => {
+    const d = new DexieClass('workout-tracker') as OutboxDb;
+    d.version(1).stores({ outbox: '++seq, key, kind' }); // индексы: seq (PK), key, kind
+    return d;
+  });
+  return db;
 }
-
-export const outboxDb = new OutboxDb();

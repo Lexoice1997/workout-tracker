@@ -3,7 +3,7 @@
 // и досылает по порядку, когда есть сеть. Подходы тренировки живут в своей очереди (WorkoutOutbox) — там связи между записями.
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import Dexie, { type EntityTable } from 'dexie';
+import type { Dexie, EntityTable } from 'dexie';
 import { exhaustMap, filter, from, fromEvent, interval, merge } from 'rxjs';
 import { isNetworkError } from '../network-error';
 
@@ -15,20 +15,25 @@ interface Entry {
   createdAt: number;
 }
 
-class OutboxDb extends Dexie {
-  items!: EntityTable<Entry, 'seq'>;
+type OutboxDb = Dexie & { items: EntityTable<Entry, 'seq'> };
 
-  constructor() {
-    super('tracker-outbox'); // не 'workout-tracker': у той базы своя схема версий
-    this.version(1).stores({ items: '++seq, kind, key, [kind+key]' });
-  }
+/** Dexie (~130 kB) — отдельным чанком при первом обращении к очереди, не в стартовом бандле */
+async function openDb(): Promise<OutboxDb> {
+  const { default: DexieClass } = await import('dexie');
+  const db = new DexieClass('tracker-outbox') as OutboxDb; // не 'workout-tracker': у той базы своя схема версий
+  db.version(1).stores({ items: '++seq, kind, key, [kind+key]' });
+  return db;
 }
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 @Injectable({ providedIn: 'root' })
 export class Outbox {
-  private readonly db = new OutboxDb();
+  private dbPromise: Promise<OutboxDb> | null = null;
+  private db(): Promise<OutboxDb> {
+    this.dbPromise ??= openDb();
+    return this.dbPromise;
+  }
   private readonly handlers = new Map<string, (payload: unknown) => Promise<void>>();
 
   readonly pending = signal(0);
@@ -59,18 +64,19 @@ export class Outbox {
   }
 
   async enqueue<P>(kind: string, key: string, payload: P): Promise<void> {
-    await this.db.transaction('rw', this.db.items, async () => {
-      const existing = await this.db.items.where('[kind+key]').equals([kind, key]).first();
+    const db = await this.db(); // до транзакции: внутри неё ждать посторонний промис нельзя
+    await db.transaction('rw', db.items, async () => {
+      const existing = await db.items.where('[kind+key]').equals([kind, key]).first();
       const item: Entry = { kind, key, payload, createdAt: Date.now() };
-      if (existing?.seq !== undefined) await this.db.items.update(existing.seq, item);
-      else await this.db.items.add(item);
+      if (existing?.seq !== undefined) await db.items.update(existing.seq, item);
+      else await db.items.add(item);
     });
     await this.refreshCount();
   }
 
   /** Убрать из очереди; true — элемент был */
   async drop(kind: string, key: string): Promise<boolean> {
-    const n = await this.db.items.where('[kind+key]').equals([kind, key]).delete();
+    const n = await (await this.db()).items.where('[kind+key]').equals([kind, key]).delete();
     await this.refreshCount();
     return n > 0;
   }
@@ -78,7 +84,7 @@ export class Outbox {
   /** Неотправленные payload'ы вида — чтобы экран показывал их до синхронизации */
   async list<P>(kind: string): Promise<P[]> {
     try {
-      return (await this.db.items.where('kind').equals(kind).sortBy('seq')).map((i) => i.payload as P);
+      return (await (await this.db()).items.where('kind').equals(kind).sortBy('seq')).map((i) => i.payload as P);
     } catch {
       return []; // IndexedDB недоступна — офлайна нет, показываем только серверное
     }
@@ -92,7 +98,7 @@ export class Outbox {
   /** Выход из аккаунта: чужие записи не должны уйти под следующим входом */
   async clear(): Promise<void> {
     try {
-      await this.db.items.clear();
+      await (await this.db()).items.clear();
     } catch {
       /* IndexedDB недоступна — и очереди не было */
     }
@@ -105,14 +111,15 @@ export class Outbox {
     this.syncing.set(true);
     try {
       // виды без обработчика пропускаем (их сущность ещё не зарегистрировалась), порядок остальных сохраняем
-      for (const item of await this.db.items.orderBy('seq').toArray()) {
+      const db = await this.db();
+      for (const item of await db.items.orderBy('seq').toArray()) {
         const handler = this.handlers.get(item.kind);
         if (!handler) continue;
         try {
-          const fresh = await this.db.items.get(item.seq as number); // пока слали прошлые — могли поправить или удалить
+          const fresh = await db.items.get(item.seq as number); // пока слали прошлые — могли поправить или удалить
           if (!fresh) continue;
           await handler(fresh.payload);
-          await this.db.items.delete(item.seq as number);
+          await db.items.delete(item.seq as number);
           await this.refreshCount();
         } catch (e) {
           if (!isNetworkError(e)) this.lastError.set(message(e)); // сеть — тихо ждём следующего повода
@@ -126,7 +133,7 @@ export class Outbox {
 
   private async refreshCount(): Promise<void> {
     try {
-      this.pending.set(await this.db.items.count());
+      this.pending.set(await (await this.db()).items.count());
     } catch {
       this.pending.set(0); // приватный режим старого Safari — живём без офлайна
     }

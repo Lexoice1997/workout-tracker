@@ -6,7 +6,7 @@ import { ExerciseRepository, SupabaseExerciseRepository } from '@web/entities/ex
 import { MealSync } from '@web/entities/meal';
 import { WaterSync } from '@web/entities/water';
 import { provideSupabase } from '@web/shared/api';
-import { sentryErrorHandler } from '@web/shared/lib/sentry';
+import { SentryErrorHandler } from '@web/shared/lib/sentry';
 import { appRoutes } from './app.routes';
 import { setupScrollRestoration } from './scroll-restoration';
 import { setupTelegramChrome } from './telegram-chrome';
@@ -15,7 +15,7 @@ import { I18nTitleStrategy } from './title.strategy';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    { provide: ErrorHandler, useFactory: sentryErrorHandler }, // необработанные ошибки → Sentry (+ консоль)
+    { provide: ErrorHandler, useClass: SentryErrorHandler }, // необработанные ошибки → Sentry (+ консоль)
     provideRouter(appRoutes, withComponentInputBinding()),
     { provide: TitleStrategy, useClass: I18nTitleStrategy },
     provideSupabase(),

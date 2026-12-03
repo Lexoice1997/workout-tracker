@@ -1,14 +1,13 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import * as Sentry from '@sentry/angular';
 import { loadLanguage } from '@web/shared/i18n';
 import { loadTelegramSdk } from '@web/shared/lib/telegram';
 import { applyColors } from '@web/shared/lib/palette';
 import { applyTheme } from '@web/shared/lib/theme';
-import { initSentry } from '@web/shared/lib/sentry';
+import { captureError, initSentry, loadSentry } from '@web/shared/lib/sentry';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
 
-initSentry(); // первым: ловит и ошибки загрузки словаря/SDK
+initSentry(); // первым: ловит и ошибки загрузки словаря/SDK (в буфер, сам SDK грузится позже)
 applyTheme(); // ручная тема и цвет статус-бара — сразу
 applyColors(); // свои основной и дополнительный цвета
 
@@ -17,5 +16,6 @@ Promise.all([loadLanguage(), loadTelegramSdk()])
   .then(() => bootstrapApplication(App, appConfig))
   .catch((err: unknown) => {
     console.error(err);
-    Sentry.captureException(err); // приложение не стартовало — ErrorHandler Angular ещё не работает
-  });
+    captureError(err); // приложение не стартовало — ErrorHandler Angular ещё не работает
+  })
+  .finally(() => void loadSentry()); // после первого кадра: SDK не в стартовом бандле

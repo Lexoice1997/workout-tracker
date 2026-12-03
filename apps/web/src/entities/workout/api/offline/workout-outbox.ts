@@ -49,22 +49,25 @@ export class WorkoutOutbox {
 
   /** Отправлено напрямую — старая версия из очереди уже не нужна (иначе досылка перезапишет новое старым) */
   async drop(kind: OutboxItem['kind'], key: string): Promise<void> {
-    await outboxDb.outbox.where('key').equals(key).filter((i) => i.kind === kind).delete();
+    const db = await outboxDb();
+    await db.outbox.where('key').equals(key).filter((i) => i.kind === kind).delete();
     await this.refreshCount();
   }
 
   async queuedLogs(workoutId: string): Promise<QueuedLog[]> {
-    const all = await outboxDb.outbox.where('kind').equals('set-log').toArray();
+    const db = await outboxDb();
+    const all = await db.outbox.where('kind').equals('set-log').toArray();
     return all.filter((i): i is QueuedLog => i.kind === 'set-log' && i.workout.id === workoutId);
   }
 
   async queuedWorkouts(dayId: string, date: string): Promise<Workout[]> {
-    const all = await outboxDb.outbox.toArray();
+    const all = await (await outboxDb()).outbox.toArray();
     return all.filter((i) => i.workout.dayId === dayId && i.workout.date === date).map((i) => i.workout);
   }
 
   async queuedFinish(workoutId: string): Promise<QueuedFinish | null> {
-    const item = await outboxDb.outbox.where('key').equals(workoutId).filter((i) => i.kind === 'finish').first();
+    const db = await outboxDb();
+    const item = await db.outbox.where('key').equals(workoutId).filter((i) => i.kind === 'finish').first();
     return (item as QueuedFinish | undefined) ?? null;
   }
 
@@ -72,7 +75,7 @@ export class WorkoutOutbox {
   /** Выход и удаление аккаунта: чужие подходы не должны досылаться под следующим входом */
   async clear(): Promise<void> {
     try {
-      await outboxDb.outbox.clear();
+      await (await outboxDb()).outbox.clear();
     } catch {
       /* IndexedDB недоступна — и очереди не было */
     }
@@ -90,13 +93,14 @@ export class WorkoutOutbox {
     if (this.syncing()) return;
     this.syncing.set(true);
     try {
+      const db = await outboxDb();
       for (;;) {
-        const item = await outboxDb.outbox.orderBy('seq').first();
+        const item = await db.outbox.orderBy('seq').first();
         if (!item) break;
         try {
           if (item.kind === 'set-log') await this.remote.saveSetLog(item.workout, item.log);
           else await this.remote.finishWorkout(item.workout.id, item.finish);
-          await outboxDb.outbox.delete(item.seq!);
+          await db.outbox.delete(item.seq as number); // из базы — seq всегда есть
           await this.refreshCount();
         } catch (e) {
           if (!isNetworkError(e)) this.lastError.set(message(e)); // сеть — тихо ждём следующего повода
@@ -109,17 +113,18 @@ export class WorkoutOutbox {
   }
 
   private async put(item: OutboxItem): Promise<void> {
-    await outboxDb.transaction('rw', outboxDb.outbox, async () => {
-      const existing = await outboxDb.outbox.where('key').equals(item.key).filter((i) => i.kind === item.kind).first();
-      if (existing?.seq !== undefined) await outboxDb.outbox.update(existing.seq, item); // правка того же подхода — на месте
-      else await outboxDb.outbox.add(item);
+    const db = await outboxDb(); // до транзакции: внутри неё ждать посторонний промис нельзя
+    await db.transaction('rw', db.outbox, async () => {
+      const existing = await db.outbox.where('key').equals(item.key).filter((i) => i.kind === item.kind).first();
+      if (existing?.seq !== undefined) await db.outbox.update(existing.seq, item); // правка того же подхода — на месте
+      else await db.outbox.add(item);
     });
     await this.refreshCount();
   }
 
   private async refreshCount(): Promise<void> {
     try {
-      this.pending.set(await outboxDb.outbox.count());
+      this.pending.set(await (await outboxDb()).outbox.count());
     } catch {
       this.pending.set(0); // IndexedDB недоступна (приватный режим старого Safari) — живём без офлайна
     }

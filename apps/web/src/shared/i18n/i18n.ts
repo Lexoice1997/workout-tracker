@@ -2,7 +2,8 @@
 // Язык выбирается один раз при загрузке и не меняется без перезагрузки: поэтому t() — простая функция, без сигналов.
 // ВАЖНО: не звать t() на верхнем уровне модуля — словарь en/uz подгружается в main.ts уже после импорта модулей.
 // В константах держать ключи (TKey), переводить при показе.
-import { ru } from './locales/ru';
+import type { ru } from './locales/ru'; // только тип: сам словарь — отдельным чанком, как остальные
+import { loadContent } from './content';
 import type { Lang, Params, Paths, Plural, Translation } from './types';
 
 export type { Lang, Params, Plural, Translation } from './types';
@@ -31,15 +32,19 @@ export const lang: Lang = detect();
 /** Для Intl: даты, числа, дни недели */
 export const LOCALE = LOCALES[lang];
 
-let dict: Dictionary = ru;
+// до loadLanguage() пусто: t() вернёт ключ (так и задумано — t() не зовут до старта Angular)
+let dict = {} as Dictionary;
 const plurals = new Intl.PluralRules(LOCALE);
 
-/** main.ts: до старта Angular подгрузить словарь (русский уже в бандле) и выставить <html lang> */
+/** main.ts: до старта Angular подгрузить словарь и выставить <html lang>. Все языки — отдельные чанки: никто не качает чужой */
 export async function loadLanguage(): Promise<void> {
   document.documentElement.lang = lang;
-  if (lang === 'en') dict = (await import('./locales/en')).en;
+  const content = loadContent(lang); // переводы каталога — параллельно со словарём
+  if (lang === 'ru') dict = (await import('./locales/ru')).ru;
+  else if (lang === 'en') dict = (await import('./locales/en')).en;
   else if (lang === 'uz') dict = (await import('./locales/uz')).uz;
   else if (lang === 'kaa') dict = (await import('./locales/kaa')).kaa;
+  await content;
 }
 
 /** Сменить язык: запоминаем и перезагружаем — все строки и форматы дат сразу на новом языке */

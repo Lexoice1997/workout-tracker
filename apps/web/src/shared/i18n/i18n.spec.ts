@@ -1,6 +1,6 @@
 // apps/web/src/shared/i18n/i18n.spec.ts — vitest: t() и словари
-import { describe, expect, it } from 'vitest';
-import { t } from './i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadLanguage, t } from './i18n';
 import { en } from './locales/en';
 import { kaa } from './locales/kaa';
 import { ru } from './locales/ru';
@@ -23,6 +23,8 @@ function placeholders(dict: unknown, path: string): string[] {
 }
 
 describe('t()', () => {
+  beforeAll(() => loadLanguage()); // словари — отдельные чанки, русский тоже
+
   it('подставляет параметры', () =>
     expect(t('nutrition.proteinLeft', { grams: 40 })).toBe('Добери 40 г: творог, курица или протеин'));
 
