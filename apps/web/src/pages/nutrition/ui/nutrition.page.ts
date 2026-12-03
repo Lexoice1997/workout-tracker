@@ -2,8 +2,8 @@
 // Еду можно записать по фото или текстом (ИИ считает черновик КБЖУ), вручную или повтором недавнего.
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { waterTarget, type Meal } from '@tracker/domain';
-import { MealRepository, SupabaseMealRepository } from '@web/entities/meal';
-import { SupabaseWaterRepository, WaterRepository } from '@web/entities/water';
+import { MealRepository, OfflineMealRepository } from '@web/entities/meal';
+import { OfflineWaterRepository, WaterRepository } from '@web/entities/water';
 import { TargetsCalculator } from '@web/features/calc-targets';
 import { MealAi, MealForm } from '@web/features/log-meal';
 import { LOCALE, TPipe, t } from '@web/shared/i18n';
@@ -24,8 +24,8 @@ const TILE_ICON = 'mb-1 flex size-10 items-center justify-center rounded-[12px] 
   imports: [MealAi, MealForm, TargetsCalculator, TPipe, UiButton, UiSheet],
   providers: [
     NutritionStore,
-    { provide: MealRepository, useClass: SupabaseMealRepository },
-    { provide: WaterRepository, useClass: SupabaseWaterRepository },
+    { provide: MealRepository, useClass: OfflineMealRepository },
+    { provide: WaterRepository, useClass: OfflineWaterRepository },
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

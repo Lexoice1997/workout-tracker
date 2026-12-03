@@ -45,7 +45,7 @@ const toModel = (r: Row): Meal => ({
   createdAt: r.created_at,
 });
 
-@Injectable()
+@Injectable({ providedIn: 'root' }) // root: им досылает очередь (MealSync)
 export class SupabaseMealRepository extends MealRepository {
   private readonly sb = inject(SUPABASE);
 
@@ -69,8 +69,9 @@ export class SupabaseMealRepository extends MealRepository {
       source: input.source,
       note: input.note,
     };
+    // id есть — upsert: так же досылается и запись, созданная офлайн (id сгенерировал клиент)
     const query = input.id
-      ? this.sb.from('meals').update(row).eq('id', input.id)
+      ? this.sb.from('meals').upsert({ id: input.id, ...row }, { onConflict: 'id' })
       : this.sb.from('meals').insert(row);
     const { data, error } = await query.select(COLUMNS).single();
     if (error) throw new Error(error.message);

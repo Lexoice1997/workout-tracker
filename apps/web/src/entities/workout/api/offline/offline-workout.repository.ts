@@ -6,7 +6,7 @@ import { t } from '@web/shared/i18n';
 import type { HistoryEntry } from '../../lib/workout.mapper';
 import { SupabaseWorkoutRepository } from '../supabase-workout.repository';
 import { WorkoutRepository, type DayWorkout } from '../workout.repository';
-import { isNetworkError } from './network-error';
+import { isNetworkError } from '@web/shared/lib/network-error';
 import { WorkoutOutbox } from './workout-outbox';
 
 @Injectable()

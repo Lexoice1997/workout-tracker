@@ -1,4 +1,4 @@
-// apps/web/src/entities/workout/api/offline/network-error.ts
+// apps/web/src/shared/lib/network-error.ts — «нет связи» или «сервер отказал»: в очередь ставим только первое
 /**
  * Ошибка «нет связи», а не «сервер отказал». Только такие ставим в очередь:
  * ошибку RLS или constraint повторять бессмысленно — её надо показать.

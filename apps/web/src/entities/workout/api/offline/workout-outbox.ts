@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { SetLog, Workout } from '@tracker/domain';
 import { exhaustMap, filter, from, fromEvent, interval, merge } from 'rxjs';
 import { SupabaseWorkoutRepository } from '../supabase-workout.repository';
-import { isNetworkError } from './network-error';
+import { isNetworkError } from '@web/shared/lib/network-error';
 import { outboxDb, type OutboxItem, type QueuedFinish, type QueuedLog } from './outbox.db';
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));

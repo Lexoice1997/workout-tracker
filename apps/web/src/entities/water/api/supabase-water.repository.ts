@@ -2,6 +2,7 @@
 import { inject, Injectable } from '@angular/core';
 import type { IsoDate } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
+import { uuid } from '@web/shared/lib/uuid';
 import type { WaterLog, WaterSettings } from '../model/water.types';
 import { WaterRepository } from './water.repository';
 
@@ -11,7 +12,7 @@ const toModel = (r: { id: string; date: string; ml: number; created_at: string }
   id: r.id, date: r.date, ml: r.ml, createdAt: r.created_at,
 });
 
-@Injectable()
+@Injectable({ providedIn: 'root' }) // root: им досылает очередь (WaterSync)
 export class SupabaseWaterRepository extends WaterRepository {
   private readonly sb = inject(SUPABASE);
 
@@ -21,8 +22,9 @@ export class SupabaseWaterRepository extends WaterRepository {
     return (data ?? []).map(toModel);
   }
 
-  override async add(date: IsoDate, ml: number): Promise<WaterLog> {
-    const { data, error } = await this.sb.from('water_logs').insert({ date, ml }).select(COLUMNS).single();
+  /** id — от клиента, когда стакан выпит офлайн: повторная досылка не задвоит запись */
+  override async add(date: IsoDate, ml: number, id?: string): Promise<WaterLog> {
+    const { data, error } = await this.sb.from('water_logs').upsert({ id: id ?? uuid(), date, ml }, { onConflict: 'id' }).select(COLUMNS).single();
     if (error) throw new Error(error.message);
     return toModel(data);
   }

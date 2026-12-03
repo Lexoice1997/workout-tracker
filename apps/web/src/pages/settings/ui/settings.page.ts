@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AppearanceSync, ProfileSettings, REST_CHOICES } from '@web/entities/profile';
 import { SessionStore } from '@web/entities/session';
 import { WorkoutOutbox } from '@web/entities/workout';
+import { Outbox } from '@web/shared/lib/outbox';
 import { ExportButtons } from '@web/features/export-data';
 import { TelegramNotify } from './telegram-notify';
 import { lang, LANG_NAMES, LANGS, LOCALE, setLanguage, t, TPipe, type Lang, type TKey } from '@web/shared/i18n';
@@ -183,7 +184,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
       <section class="flex flex-col gap-3" [attr.aria-label]="'settings.exit' | t">
         @if (confirmLeave()) {
           <div role="alert" class="flex flex-col gap-2 rounded-[20px] bg-amber-50 p-4">
-            <p class="text-sm text-amber-950">{{ 'settings.pendingWarning' | t: { n: outbox.pending() } }}</p>
+            <p class="text-sm text-amber-950">{{ 'settings.pendingWarning' | t: { n: pendingCount() } }}</p>
             <div class="flex gap-2">
               <button uiButton="danger" size="md" type="button" class="flex-1" (click)="signOut(true)">{{ 'settings.signOutAnyway' | t }}</button>
               <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="confirmLeave.set(false)">{{ 'settings.stay' | t }}</button>
@@ -220,7 +221,9 @@ export class SettingsPage implements OnInit {
   protected readonly session = inject(SessionStore);
   protected readonly profile = inject(ProfileSettings);
   private readonly appearance = inject(AppearanceSync);
-  protected readonly outbox = inject(WorkoutOutbox);
+  private readonly outbox = inject(WorkoutOutbox);
+  private readonly otherOutbox = inject(Outbox); // еда и вода
+  protected readonly pendingCount = computed(() => this.outbox.pending() + this.otherOutbox.pending());
   private readonly router = inject(Router);
 
   protected readonly rest = formatRest;
@@ -338,10 +341,10 @@ export class SettingsPage implements OnInit {
   }
 
   protected async signOut(force = false): Promise<void> {
-    if (!force && this.outbox.pending() > 0) return this.confirmLeave.set(true); // не терять подходы молча
+    if (!force && this.pendingCount() > 0) return this.confirmLeave.set(true); // не терять подходы молча
     this.leaving.set(true);
     await clearDataCaches(); // ответы API в кэше SW — данные этого пользователя
-    await this.outbox.clear(); // предупредили выше: неотправленное пропадает
+    await Promise.all([this.outbox.clear(), this.otherOutbox.clear()]); // предупредили выше: неотправленное пропадает
     await this.session.signOut();
     this.profile.reset();
     await this.router.navigateByUrl('/login');
@@ -362,7 +365,7 @@ export class SettingsPage implements OnInit {
       this.deleting.set(false);
       return this.deleteError.set(error);
     }
-    await Promise.all([clearDataCaches(), this.outbox.clear()]);
+    await Promise.all([clearDataCaches(), this.outbox.clear(), this.otherOutbox.clear()]);
     this.profile.reset();
     await this.router.navigateByUrl('/login', { replaceUrl: true });
   }

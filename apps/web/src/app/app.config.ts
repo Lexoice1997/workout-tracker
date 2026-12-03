@@ -1,7 +1,9 @@
 // apps/web/src/app/app.config.ts — Angular 22 (zoneless по умолчанию)
-import { type ApplicationConfig, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { type ApplicationConfig, inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
+import { MealSync } from '@web/entities/meal';
+import { WaterSync } from '@web/entities/water';
 import { provideSupabase } from '@web/shared/api';
 import { appRoutes } from './app.routes';
 import { setupTelegramChrome } from './telegram-chrome';
@@ -14,6 +16,8 @@ export const appConfig: ApplicationConfig = {
     { provide: TitleStrategy, useClass: I18nTitleStrategy },
     provideSupabase(),
     provideAppInitializer(setupTelegramChrome), // в Telegram Mini App: цвета, разворот, «Назад»
+    // досылка офлайн-очереди еды и воды — с первого экрана, а не когда откроют «Питание»
+    provideAppInitializer(() => void [inject(MealSync), inject(WaterSync)]),
     // Кэш оболочки: приложение открывается без сети. В dev выключен, чтобы не мешал hot reload.
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
