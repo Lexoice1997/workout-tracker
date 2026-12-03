@@ -48,7 +48,7 @@
         <p role="alert" class="text-sm text-red-700">{{ store.formError() }}</p>
       }
 
-      <div class="grid items-start gap-4 lg:grid-cols-2">
+      <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         @for (d of p.days; track d.day.id) {
           @let reorder = store.reorderDay() === d.day.id;
           <section class="flex flex-col rounded-2xl border border-stone-200 bg-white" [attr.aria-labelledby]="'day-' + d.day.id">
@@ -95,8 +95,8 @@
                     </div>
                   } @else if (store.editing() === s.id) {
                     <h3 class="mb-3 text-[15px] font-semibold">{{ s.name }}</h3>
-                    <app-slot-form [slot]="s" [catalog]="store.catalog()" [pending]="store.saving()" [error]="store.formError()"
-                                   (save)="store.saveSlot(s.id, $event)" (dismiss)="store.edit(null)" (remove)="store.askConfirm('slot:' + s.id)" />
+                    <app-slot-form #form [slot]="s" [catalog]="store.catalog()" [pending]="store.saving()" [error]="store.formError()"
+                                   (save)="store.saveSlot(s.id, $event)" (dismiss)="store.edit(null)" (remove)="store.askConfirm('slot:' + s.id)" (choose)="picking.set(form)" />
                   } @else {
                     <div class="flex items-center justify-between gap-3">
                       @if (reorder) {
@@ -136,8 +136,8 @@
               <div class="border-t border-stone-100 px-4 py-3">
                 @if (store.editing() === 'new:' + d.day.id) {
                   <h3 class="mb-3 text-[15px] font-semibold">{{ 'program.newExercise' | t }}</h3>
-                  <app-slot-form [catalog]="store.catalog()" [pending]="store.saving()" [error]="store.formError()"
-                                 (save)="store.addSlot(d.day.id, $event)" (dismiss)="store.edit(null)" />
+                  <app-slot-form #newForm [catalog]="store.catalog()" [pending]="store.saving()" [error]="store.formError()"
+                                 (save)="store.addSlot(d.day.id, $event)" (dismiss)="store.edit(null)" (choose)="picking.set(newForm)" />
                 } @else {
                   <button type="button" class="h-9 text-sm font-semibold text-accent" (click)="store.edit('new:' + d.day.id)">{{ 'program.addExercise' | t }}</button>
                 }
@@ -157,5 +157,13 @@
         <button uiButton="secondary" type="button" (click)="store.edit('day:new')">{{ 'program.addDay' | t }}</button>
       }
     }
+  }
+
+  @if (picking(); as form) {
+    <!-- выбор упражнения слота: тот же список с фото и поиском, что при замене в тренировке -->
+    <ui-sheet [title]="'slotForm.chooseExercise' | t" (closed)="picking.set(null)">
+      <app-exercise-picker [catalog]="store.catalog()" submitLabel="picker.choose"
+                           (pick)="form.pick($event); picking.set(null)" (create)="form.pickNew($event); picking.set(null)" />
+    </ui-sheet>
   }
 </div>

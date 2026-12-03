@@ -1,24 +1,21 @@
 <!-- apps/web/src/features/edit-slot/ui/slot-form.html — шаблон slot-form.ts -->
 <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); submit()">
   <div class="flex flex-col gap-2">
-    <label [for]="id('ex')" class="text-sm font-medium">{{ 'slotForm.exercise' | t }}</label>
-    <select [id]="id('ex')" class="h-12 rounded-xl border border-stone-300 bg-white px-3 text-base"
-            (change)="changeExercise($any($event.target).value)">
-      @if (!slot()) { <option value="" disabled [selected]="exerciseId() === ''">{{ 'slotForm.chooseExercise' | t }}</option> }
-      @for (e of catalog(); track e.id) { <option [value]="e.id" [selected]="e.id === exerciseId()">{{ e.name }}</option> }
-      <option [value]="NEW" [selected]="exerciseId() === NEW">{{ 'slotForm.customExercise' | t }}</option>
-    </select>
-    @if (exerciseId() === NEW) {
-      <div class="flex flex-col gap-2 rounded-xl bg-stone-50 p-3">
-        <label [for]="id('new-name')" class="text-[13px] text-stone-600">{{ 'slotForm.name' | t }}</label>
-        <input [id]="id('new-name')" type="text" autocomplete="off" maxlength="80" [placeholder]="'slotForm.namePlaceholder' | t"
-               class="h-11 rounded-xl border border-stone-300 bg-white px-3 text-base" [value]="newName()" (input)="newName.set($any($event.target).value)" />
-        <label [for]="id('new-eq')" class="text-[13px] text-stone-600">{{ 'slotForm.equipment' | t }}</label>
-        <select [id]="id('new-eq')" class="h-11 rounded-xl border border-stone-300 bg-white px-3 text-base" (change)="setEquipment($any($event.target).value)">
-          @for (e of equipmentList; track e.value) { <option [value]="e.value" [selected]="e.value === newEquipment()">{{ e.label | t }}</option> }
-        </select>
-      </div>
-    }
+    <span [id]="id('ex')" class="text-sm font-medium">{{ 'slotForm.exercise' | t }}</span>
+    <!-- список с фото и поиском — шторка страницы (ExercisePicker): нативный <select> картинок не умеет -->
+    <button type="button" class="flex min-h-14 items-center gap-3 rounded-xl border border-stone-300 bg-white px-3 py-2 text-left"
+            aria-haspopup="dialog" [attr.aria-labelledby]="id('ex') + ' ' + id('ex-name')" (click)="choose.emit()">
+      @if (chosenName(); as name) {
+        <app-exercise-thumb [exerciseId]="isNew() ? null : exerciseId()" [name]="name" />
+        <span [id]="id('ex-name')" class="flex min-w-0 flex-1 flex-col">
+          <span class="text-base font-semibold leading-snug [overflow-wrap:anywhere]">{{ name }}</span>
+          @if (isNew()) { <span class="text-[13px] text-stone-500">{{ 'slotForm.customHint' | t }}</span> }
+        </span>
+      } @else {
+        <span [id]="id('ex-name')" class="flex-1 text-base text-stone-500">{{ 'slotForm.chooseExercise' | t }}</span>
+      }
+      <svg viewBox="0 0 24 24" class="size-5 shrink-0 text-stone-500" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+    </button>
     @if (replaced()) {
       <p class="rounded-xl bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
         {{ 'slotForm.replaceWarning' | t: { name: slot()?.name ?? '' } }}

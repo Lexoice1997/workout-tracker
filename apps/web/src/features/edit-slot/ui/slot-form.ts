@@ -1,6 +1,7 @@
 // apps/web/src/features/edit-slot/ui/slot-form.ts — слот программы: новый или правка; упражнение (в т.ч. своё), схема, старт, шаг
 import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
-import { EQUIPMENT_OPTIONS, type CatalogExercise, type Equipment, type ProgramSlot, type SlotPatch } from '@web/entities/program';
+import { ExerciseThumb } from '@web/entities/exercise';
+import { EQUIPMENT_OPTIONS, type CatalogExercise, type Equipment, type NewExercise, type ProgramSlot, type SlotPatch } from '@web/entities/program';
 import { t, TPipe } from '@web/shared/i18n';
 import { formatKg } from '@web/shared/lib/format';
 import { UiButton, UiNumberInput, UiStepper } from '@web/shared/ui';
@@ -11,7 +12,7 @@ const EQUIPMENT = EQUIPMENT_OPTIONS;
 
 @Component({
   selector: 'app-slot-form',
-  imports: [TPipe, UiButton, UiNumberInput, UiStepper],
+  imports: [ExerciseThumb, TPipe, UiButton, UiNumberInput, UiStepper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './slot-form.html',
 })
@@ -25,9 +26,9 @@ export class SlotForm implements OnInit {
   readonly save = output<SlotPatch>();
   readonly dismiss = output<void>(); // не «cancel»: так называется DOM-событие
   readonly remove = output<void>();
+  /** Открыть выбор упражнения: шторку держит страница, ответ — через pick() / pickNew() */
+  readonly choose = output<void>();
 
-  protected readonly NEW = NEW;
-  protected readonly equipmentList = EQUIPMENT;
   protected readonly newName = signal('');
   protected readonly newEquipment = signal<Equipment>('machine');
   protected readonly kg = formatKg;
@@ -44,7 +45,8 @@ export class SlotForm implements OnInit {
     const s = this.slot();
     return s !== null && this.exerciseId() !== '' && this.exerciseId() !== s.exerciseId;
   });
-  private readonly isNew = computed(() => this.exerciseId() === NEW);
+  protected readonly isNew = computed(() => this.exerciseId() === NEW);
+  protected readonly chosenName = computed(() => (this.isNew() ? this.newName().trim() : (this.exercise()?.name ?? '')) || null);
   protected readonly isBodyweight = computed(() =>
     this.isNew() ? this.newEquipment() === 'bodyweight' : this.exercise()?.equipment === 'bodyweight');
   /** Шаг «по каталогу»: у своего упражнения — по снаряду */
@@ -96,12 +98,19 @@ export class SlotForm implements OnInit {
     return `slot-${this.slot()?.id ?? 'new'}-${name}`;
   }
 
-  protected setEquipment(v: Equipment): void {
-    this.newEquipment.set(v);
-    this.stepKg.set(null); // шаг — по новому снаряду
+  /** Выбор из каталога (шторка страницы) */
+  pick(e: CatalogExercise): void {
+    this.changeExercise(e.id);
   }
 
-  protected changeExercise(id: string): void {
+  /** Своё упражнение: создастся при сохранении слота (SlotPatch.newExercise) */
+  pickNew(n: NewExercise): void {
+    this.newName.set(n.name);
+    this.newEquipment.set(n.equipment);
+    this.changeExercise(NEW);
+  }
+
+  private changeExercise(id: string): void {
     this.exerciseId.set(id);
     const s = this.slot();
     if (s && id === s.exerciseId) {

@@ -19,7 +19,7 @@
     @if (problem(); as p) { <p role="alert" class="text-sm font-semibold text-warm">{{ p }}</p> }
     @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
     <button type="submit" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent disabled:opacity-50"
-            [disabled]="problem() !== null || pending()">{{ (pending() ? 'picker.adding' : 'picker.addToWorkout') | t }}</button>
+            [disabled]="problem() !== null || pending()">{{ (pending() ? 'picker.adding' : submitLabel()) | t }}</button>
     <button type="button" class="h-11 text-sm font-bold text-muted" (click)="creating.set(false)">{{ 'picker.backToList' | t }}</button>
   </form>
 } @else {

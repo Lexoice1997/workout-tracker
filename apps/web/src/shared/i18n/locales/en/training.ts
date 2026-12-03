@@ -120,6 +120,7 @@ export const training: Translation<typeof source> = {
     },
     adding: 'Adding…',
     addToWorkout: 'Add to workout',
+    choose: 'Choose',
     backToList: 'Back to list',
     search: 'Find an exercise',
     customNamed: 'Custom: “{name}”',

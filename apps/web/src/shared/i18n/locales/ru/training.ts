@@ -129,6 +129,7 @@ export const training = {
     },
     adding: 'Добавляю…',
     addToWorkout: 'Добавить в тренировку',
+    choose: 'Выбрать',
     backToList: 'Назад к списку',
     search: 'Найти упражнение',
     customNamed: 'Своё: «{name}»',

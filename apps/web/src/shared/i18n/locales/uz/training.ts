@@ -120,6 +120,7 @@ export const training: Translation<typeof source> = {
     },
     adding: 'Qoʻshilmoqda…',
     addToWorkout: 'Mashgʻulotga qoʻshish',
+    choose: 'Tanlash',
     backToList: 'Roʻyxatga qaytish',
     search: 'Mashq qidirish',
     customNamed: 'Oʻz mashqingiz: «{name}»',

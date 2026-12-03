@@ -95,10 +95,7 @@ export const programs: Translation<typeof source> = {
   slotForm: {
     exercise: 'Mashq',
     chooseExercise: 'Mashqni tanlang',
-    customExercise: '＋ Oʻz mashqingiz…',
-    name: 'Nomi',
-    namePlaceholder: 'Masalan, Gakk oʻtirib-turish',
-    equipment: 'Jihoz',
+    customHint: 'oʻzingizniki, saqlaganda yaratiladi',
     replaceWarning: 'Almashtirish: progressiya boshlangʻich vazndan qaytadan boshlanadi. «{name}» yozuvlari tarixda saqlanib qoladi.',
     sets: 'Yondashuvlar',
     setsAria: 'yondashuvlar',

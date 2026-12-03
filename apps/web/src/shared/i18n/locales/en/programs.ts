@@ -95,10 +95,7 @@ export const programs: Translation<typeof source> = {
   slotForm: {
     exercise: 'Exercise',
     chooseExercise: 'Choose an exercise',
-    customExercise: '＋ Custom exercise…',
-    name: 'Name',
-    namePlaceholder: 'E.g. Hack squat',
-    equipment: 'Equipment',
+    customHint: 'custom, created on save',
     replaceWarning: 'Replacing it restarts progression from the starting weight. Logs for “{name}” will stay in history.',
     sets: 'Sets',
     setsAria: 'sets',

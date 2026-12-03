@@ -1,8 +1,9 @@
 // apps/web/src/pages/program/ui/program.page.ts — полный редактор: цикл, дни, упражнения, порядок
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, Injector, input, type OnInit } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, Injector, input, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { cycleWeek } from '@tracker/domain';
 import { ProgramRepository, SupabaseProgramRepository, type ProgramSlot } from '@web/entities/program';
+import { ExercisePicker } from '@web/features/add-exercise';
 import { CycleForm } from '@web/features/edit-cycle';
 import { DayForm } from '@web/features/edit-day';
 import { SlotForm } from '@web/features/edit-slot';
@@ -10,7 +11,7 @@ import { TemplatePicker } from '@web/features/pick-template';
 import { LOCALE, t, TPipe } from '@web/shared/i18n';
 import { formatKg, formatScheme, weekdayShort } from '@web/shared/lib/format';
 import { todayLocal } from '@web/shared/lib/local-date';
-import { UiButton } from '@web/shared/ui';
+import { UiButton, UiSheet } from '@web/shared/ui';
 import { ProgramStore } from '../model/program.store';
 import { ExerciseThumb } from '@web/entities/exercise';
 
@@ -20,7 +21,7 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
 
 @Component({
   selector: 'app-program-page',
-  imports: [CycleForm, DayForm, RouterLink, SlotForm, TemplatePicker, TPipe, UiButton, ExerciseThumb],
+  imports: [CycleForm, DayForm, ExercisePicker, RouterLink, SlotForm, TemplatePicker, TPipe, UiButton, UiSheet, ExerciseThumb],
   providers: [ProgramStore, { provide: ProgramRepository, useClass: SupabaseProgramRepository }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './program.page.html',
@@ -28,6 +29,8 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
 export class ProgramPage implements OnInit {
   protected readonly store = inject(ProgramStore);
   private readonly injector = inject(Injector);
+  /** Форма слота, для которой открыт выбор упражнения (шторка одна на страницу) */
+  protected readonly picking = signal<SlotForm | null>(null);
   /** Старт цикла новой программы — сегодня */
   protected readonly today = todayLocal();
 

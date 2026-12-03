@@ -95,10 +95,7 @@ export const programs = {
   slotForm: {
     exercise: 'Упражнение',
     chooseExercise: 'Выбери упражнение',
-    customExercise: '＋ Своё упражнение…',
-    name: 'Название',
-    namePlaceholder: 'Например, Гакк-присед',
-    equipment: 'Снаряд',
+    customHint: 'своё, создастся при сохранении',
     replaceWarning: 'Замена: прогрессия начнётся заново со стартового веса. Записи «{name}» останутся в истории.',
     sets: 'Подходы',
     setsAria: 'подходы',

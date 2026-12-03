@@ -120,6 +120,7 @@ export const training: Translation<typeof source> = {
     },
     adding: 'Qosılmaqta…',
     addToWorkout: 'Trenirovkaǵa qosıw',
+    choose: 'Tańlaw',
     backToList: 'Dizimge qaytıw',
     search: 'Shınıǵıw izlew',
     customNamed: 'Óz shınıǵıwıńız: «{name}»',

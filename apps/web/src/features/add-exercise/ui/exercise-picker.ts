@@ -30,6 +30,8 @@ export class ExercisePicker {
   readonly error = input<string | null>(null);
   /** Похожие упражнения — блоком над каталогом, пока ничего не ищут */
   readonly suggested = input<readonly CatalogExercise[]>([]);
+  /** Кнопка формы «своё упражнение»: в тренировке — «Добавить», в программе — «Выбрать» */
+  readonly submitLabel = input<TKey>('picker.addToWorkout');
 
   readonly pick = output<CatalogExercise>();
   readonly create = output<NewExercise>();

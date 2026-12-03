@@ -95,10 +95,7 @@ export const programs: Translation<typeof source> = {
   slotForm: {
     exercise: 'Shınıǵıw',
     chooseExercise: 'Shınıǵıwdı tańlań',
-    customExercise: '＋ Óz shınıǵıwıńız…',
-    name: 'Atı',
-    namePlaceholder: 'Mısalı, Gakk-prised',
-    equipment: 'Úskene',
+    customHint: 'ózińizdiki, saqlaǵanda jaratıladı',
     replaceWarning: 'Almastırıw: progressiya baslanǵısh salmaqtan qaytadan baslanadı. «{name}» jazıwları tariyxta saqlanıp qaladı.',
     sets: 'Jantasıwlar',
     setsAria: 'jantasıwlar',
