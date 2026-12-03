@@ -1,0 +1,53 @@
+<!-- apps/web/src/features/log-meal/ui/meal-ai.html — шаблон meal-ai.ts -->
+<form class="flex flex-col gap-3.5" (submit)="$event.preventDefault(); submit()">
+  <div class="grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1" role="radiogroup" [attr.aria-label]="'mealAi.how' | t">
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'photo'" (click)="setMode('photo')"
+            class="h-10 rounded-full text-sm font-extrabold text-muted aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm">
+      {{ 'mealAi.photo' | t }}
+    </button>
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'text'" (click)="setMode('text')"
+            class="h-10 rounded-full text-sm font-extrabold text-muted aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm">
+      {{ 'mealAi.text' | t }}
+    </button>
+  </div>
+
+  @if (mode() === 'photo') {
+    <label class="relative flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-[18px] border-2 border-dashed border-track text-center
+                  focus-within:border-accent">
+      <!-- без capture: телефон сам предложит камеру или галерею -->
+      <input type="file" accept="image/*" class="sr-only" (change)="pick($any($event.target))" [disabled]="pending()" />
+      @if (photo(); as p) {
+        <img [src]="p.dataUrl" [alt]="'mealAi.preview' | t" class="max-h-64 w-full object-cover" />
+        <span class="absolute bottom-2 rounded-full bg-scrim px-3 py-1 text-xs font-bold text-white">{{ 'mealAi.retake' | t }}</span>
+      } @else {
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" class="text-accent-text">
+          <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
+        </svg>
+        <span class="text-[15px] font-extrabold">{{ 'mealAi.takePhoto' | t }}</span>
+        <span class="px-4 text-xs font-semibold text-muted">{{ 'mealAi.photoTip' | t }}</span>
+      }
+    </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-[13px] text-muted">{{ 'mealAi.comment' | t }}</span>
+      <input type="text" [maxLength]="maxComment" [placeholder]="'mealAi.commentPlaceholder' | t" [value]="comment()"
+             (input)="comment.set($any($event.target).value)" class="w-full rounded-xl border border-stone-300 bg-surface px-3 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 h-11" />
+    </label>
+  } @else {
+    <label class="flex flex-col gap-1.5">
+      <span class="text-[13px] text-muted">{{ 'mealAi.textLabel' | t }}</span>
+      <textarea rows="4" [maxLength]="maxText" [placeholder]="'mealAi.textPlaceholder' | t" [value]="text()"
+                (input)="text.set($any($event.target).value)" class="w-full rounded-xl border border-stone-300 bg-surface px-3 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 resize-none py-3"></textarea>
+    </label>
+    <p class="-mt-1.5 text-[13px] text-muted">{{ 'mealAi.textTip' | t }}</p>
+  }
+
+  @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
+
+  <button uiButton type="submit" [disabled]="!ready() || pending()">
+    @if (pending()) {
+      <span class="size-4 animate-spin rounded-full border-2 border-on-accent/40 border-t-on-accent" aria-hidden="true"></span>
+    }
+    {{ pending() ? ('mealAi.counting' | t) : ('mealAi.count' | t) }}
+  </button>
+  <p class="text-xs text-muted">{{ 'mealAi.disclaimer' | t }}</p>
+</form>

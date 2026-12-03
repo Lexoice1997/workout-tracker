@@ -1,0 +1,8 @@
+<!-- apps/web/src/shared/ui/stepper/stepper.html — шаблон stepper.ts -->
+<div class="flex items-center gap-2">
+  <button type="button" class="flex size-11 items-center justify-center rounded-xl border border-stone-300 bg-white text-xl font-semibold text-stone-900 active:bg-stone-100 disabled:opacity-40" [attr.aria-label]="'ui.less' | t: { label: label() }"
+          [disabled]="value() <= min()" (click)="change(-step())">−</button>
+  <output class="w-12 text-center text-lg font-semibold tabular-nums" aria-live="polite">{{ value() }}</output>
+  <button type="button" class="flex size-11 items-center justify-center rounded-xl border border-stone-300 bg-white text-xl font-semibold text-stone-900 active:bg-stone-100 disabled:opacity-40" [attr.aria-label]="'ui.more' | t: { label: label() }"
+          [disabled]="value() >= max()" (click)="change(step())">+</button>
+</div>

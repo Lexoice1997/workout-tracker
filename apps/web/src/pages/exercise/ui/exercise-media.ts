@@ -22,32 +22,7 @@ const reducedMotion = (): boolean => {
     .frame-end { animation: swap 2.6s ease-in-out infinite; }
     .paused .frame-end { animation-play-state: paused; }
   `,
-  template: `
-    <div class="relative aspect-[3/2] w-full overflow-hidden rounded-3xl bg-white" [class.paused]="paused()">
-      @if (videoUrl(); as src) {
-        <!-- playsinline: iOS/Telegram не разворачивает на весь экран; muted — иначе автозапуск запрещён -->
-        <video [src]="src" class="size-full object-cover" autoplay muted loop playsinline preload="metadata" [attr.aria-label]="alt()"></video>
-      } @else if (slug(); as s) {
-        <img [src]="frame(s, 0)" [alt]="alt()" class="absolute inset-0 size-full object-contain" decoding="async" fetchpriority="high" />
-        <img [src]="frame(s, 1)" alt="" aria-hidden="true" class="frame-end absolute inset-0 size-full object-contain opacity-0" decoding="async"
-             [style.opacity]="stopped() ? (showEnd() ? 1 : 0) : null" [style.animation]="stopped() ? 'none' : null" />
-        <button type="button" class="absolute right-3 top-3 flex size-11 items-center justify-center rounded-full bg-black/45 text-white"
-                [attr.aria-label]="(paused() ? 'exercise.play' : 'exercise.pause') | t" [attr.aria-pressed]="paused()" (click)="toggle()">
-          @if (paused()) {
-            <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-          } @else {
-            <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
-          }
-        </button>
-      } @else {
-        <div class="flex size-full items-center justify-center bg-surface-2 text-muted">
-          <svg viewBox="0 0 24 24" class="size-14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-            <path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12" />
-          </svg>
-        </div>
-      }
-    </div>
-  `,
+  templateUrl: './exercise-media.html',
 })
 export class ExerciseMedia {
   readonly name = input.required<string>();

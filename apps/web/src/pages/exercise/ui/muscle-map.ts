@@ -47,32 +47,7 @@ const BACK: readonly Region[] = [
   selector: 'app-muscle-map',
   imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="flex gap-2" role="img" [attr.aria-label]="label()">
-      @for (side of sides; track side.key) {
-        <figure class="flex flex-col items-center gap-1">
-          <svg viewBox="14 2 72 176" class="h-40 w-auto" aria-hidden="true">
-            @for (s of base; track $index) {
-              @switch (s.kind) {
-                @case ('ellipse') { <ellipse [attr.cx]="s.cx" [attr.cy]="s.cy" [attr.rx]="s.rx" [attr.ry]="s.ry" class="fill-stone-300" /> }
-                @case ('rect') { <rect [attr.x]="s.x" [attr.y]="s.y" [attr.width]="s.w" [attr.height]="s.h" [attr.rx]="s.r" class="fill-stone-300" /> }
-              }
-            }
-            @for (reg of side.regions; track reg.part) {
-              @let cls = fill(reg.part);
-              @for (s of reg.shapes; track $index) {
-                @switch (s.kind) {
-                  @case ('ellipse') { <ellipse [attr.cx]="s.cx" [attr.cy]="s.cy" [attr.rx]="s.rx" [attr.ry]="s.ry" [attr.class]="cls" /> }
-                  @case ('rect') { <rect [attr.x]="s.x" [attr.y]="s.y" [attr.width]="s.w" [attr.height]="s.h" [attr.rx]="s.r" [attr.class]="cls" /> }
-                }
-              }
-            }
-          </svg>
-          <figcaption class="text-[11px] font-semibold text-muted">{{ side.key | t }}</figcaption>
-        </figure>
-      }
-    </div>
-  `,
+  templateUrl: './muscle-map.html',
 })
 export class MuscleMap {
   readonly primary = input<Muscle | null>(null);

@@ -7,6 +7,6 @@ import { UpdateBanner } from './layout/update-banner';
   selector: 'app-root',
   imports: [RouterOutlet, UpdateBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<app-update-banner /><router-outlet />`,
+  templateUrl: './app.html',
 })
 export class App {}

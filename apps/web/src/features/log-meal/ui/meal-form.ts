@@ -21,10 +21,6 @@ export const SLOT_LABEL: Readonly<Record<MealSlot, TKey>> = {
   breakfast: 'meal.slots.breakfast', lunch: 'meal.slots.lunch', dinner: 'meal.slots.dinner', snack: 'meal.slots.snack',
 };
 
-const INPUT =
-  'h-11 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-2 text-base tabular-nums outline-none ' + // text-base: при шрифте < 16px iOS зумит при фокусе
-  'focus:border-accent focus:ring-2 focus:ring-accent/30';
-
 const fmt = (n: number) => formatKg(Math.round(n));
 let seq = 0;
 const row = (item: MealItem): Row => ({ key: ++seq, base: item, item, gramsText: formatKg(item.grams) });
@@ -34,72 +30,7 @@ const emptyItem = (): MealItem => ({ name: '', grams: 100, kcal: 0, protein: 0, 
   selector: 'app-meal-form',
   imports: [TPipe, UiButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); submit()">
-      <label class="flex flex-col gap-1.5">
-        <span class="text-[13px] text-stone-600">{{ 'meal.name' | t }}</span>
-        <input type="text" maxlength="120" [value]="title()" (input)="title.set($any($event.target).value)" class="${INPUT} px-3" />
-      </label>
-
-      <div class="flex flex-wrap gap-2" role="radiogroup" [attr.aria-label]="'meal.slot' | t">
-        @for (s of slots; track s) {
-          <button type="button" role="radio" [attr.aria-checked]="slot() === s" (click)="slot.set(s)"
-                  class="h-10 rounded-full border border-stone-300 px-4 text-sm font-medium text-stone-700
-                         aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent-strong">{{ slotLabel[s] | t }}</button>
-        }
-      </div>
-
-      <div class="flex flex-col gap-3">
-        @for (r of rows(); track r.key; let i = $index) {
-          <fieldset class="flex flex-col gap-2 rounded-xl border border-stone-200 p-3">
-            <legend class="sr-only">{{ 'meal.itemN' | t: { index: i + 1 } }}</legend>
-            <div class="flex items-center gap-2">
-              <input type="text" [attr.aria-label]="'meal.itemName' | t" [placeholder]="'meal.item' | t" [value]="r.item.name"
-                     (input)="setName(r.key, $any($event.target).value)" class="${INPUT} flex-1 px-3 font-medium" />
-              <button type="button" class="flex size-11 shrink-0 items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100"
-                      [attr.aria-label]="'meal.removeItem' | t: { name: r.item.name || ('meal.itemFallback' | t) }" (click)="removeRow(r.key)">✕</button>
-            </div>
-            <div class="grid grid-cols-5 gap-1.5">
-              <label class="flex flex-col gap-1">
-                <span class="text-[11px] text-stone-500">{{ 'meal.grams' | t }}</span>
-                <input type="text" inputmode="decimal" [value]="r.gramsText" (input)="setGrams(r.key, $any($event.target).value)"
-                       class="${INPUT} font-semibold" />
-              </label>
-              @for (m of macros; track m.key) {
-                <label class="flex flex-col gap-1">
-                  <span class="text-[11px] text-stone-500">{{ m.label | t }}</span>
-                  <input type="text" inputmode="decimal" [value]="show(r.item[m.key])"
-                         (change)="setMacro(r.key, m.key, $any($event.target).value)" class="${INPUT}" />
-                </label>
-              }
-            </div>
-          </fieldset>
-        }
-        <button uiButton="ghost" size="md" type="button" class="self-start" (click)="addRow()">{{ 'meal.addItem' | t }}</button>
-        <p class="-mt-1 text-[13px] text-stone-500">{{ 'meal.gramsHint' | t }}</p>
-      </div>
-
-      <p class="rounded-xl bg-stone-100 px-3 py-2.5 text-sm tabular-nums">
-        <strong>{{ 'meal.totalKcal' | t: { kcal: fmt(totals().kcal) } }}</strong> ·
-        {{ 'meal.totalMacros' | t: { protein: fmt(totals().protein), fat: fmt(totals().fat), carbs: fmt(totals().carbs) } }}
-      </p>
-      @if (looksOff()) {
-        <p class="-mt-2 text-[13px] text-amber-700">{{ 'meal.looksOff' | t }}</p>
-      }
-
-      @if (error()) { <p role="alert" class="text-sm text-red-700">{{ error() }}</p> }
-
-      <div class="flex gap-2">
-        <button uiButton size="md" type="submit" class="flex-1" [disabled]="!valid() || pending()">
-          {{ pending() ? ('common.saving' | t) : ('common.save' | t) }}
-        </button>
-        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="dismiss.emit()">{{ 'common.cancel' | t }}</button>
-      </div>
-      @if (initial()) {
-        <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">{{ 'common.delete' | t }}</button>
-      }
-    </form>
-  `,
+  templateUrl: './meal-form.html',
 })
 export class MealForm implements OnInit {
   readonly date = input.required<IsoDate>();

@@ -13,37 +13,7 @@ type Tone = 'good' | 'warn' | 'info';
   selector: 'app-workout-review',
   imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @let r = review();
-    <div class="grid grid-cols-3 gap-2">
-      <div class="flex flex-col gap-0.5 rounded-[18px] bg-surface px-3 py-3">
-        <span class="text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'review.sets' | t }}</span>
-        <span class="font-display text-lg font-bold">{{ r.setsDone }}</span>
-      </div>
-      <div class="flex flex-col gap-0.5 rounded-[18px] bg-surface px-3 py-3">
-        <span class="text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'review.volume' | t }}</span>
-        <span class="font-display text-lg font-bold">{{ kg(r.volumeKg) }}</span>
-      </div>
-      <div class="flex flex-col gap-0.5 rounded-[18px] px-3 py-3" [class]="r.prCount ? 'bg-good-bg' : 'bg-surface'">
-        <span class="text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'review.records' | t }}</span>
-        <span class="font-display text-lg font-bold">{{ r.prCount }}</span>
-      </div>
-    </div>
-
-    <ul class="flex flex-col gap-2" [attr.aria-label]="'review.tipsLabel' | t">
-      @for (tip of r.tips; track $index) {
-        <li class="flex items-start gap-3 rounded-[18px] bg-surface p-3.5">
-          <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold" aria-hidden="true"
-                [class]="toneClass(tone(tip))">{{ icon(tip) }}</span>
-          <span class="text-[15px] font-semibold leading-snug">{{ text(tip) }}</span>
-        </li>
-      } @empty {
-        <li class="rounded-[18px] bg-surface p-3.5 text-[15px] font-semibold">{{ 'review.steady' | t }}</li>
-      }
-    </ul>
-
-    <button type="button" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent" (click)="done.emit()">{{ 'review.done' | t }}</button>
-  `,
+  templateUrl: './workout-review.html',
   host: { class: 'flex flex-col gap-3' },
 })
 export class WorkoutReviewView {

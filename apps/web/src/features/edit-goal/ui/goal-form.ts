@@ -10,44 +10,7 @@ import { UiButton, UiDatePicker, UiNumberInput, UiStepper, type DatePreset } fro
   selector: 'app-goal-form',
   imports: [TPipe, UiButton, UiDatePicker, UiNumberInput, UiStepper],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); submit()">
-      @if (!item()) {
-        <div class="flex flex-col gap-2">
-          <label for="goal-exercise" class="text-sm font-medium">{{ 'goal.exercise' | t }}</label>
-          <select id="goal-exercise" class="h-12 rounded-xl border border-stone-300 bg-white px-3 text-base"
-                  [value]="exerciseId()" (change)="exerciseId.set($any($event.target).value)">
-            <option value="" disabled>{{ 'goal.pickExercise' | t }}</option>
-            @for (e of exercises(); track e.id) { <option [value]="e.id">{{ e.name }}</option> }
-          </select>
-        </div>
-      }
-      <div class="flex items-center justify-between gap-3">
-        <label for="goal-kg" class="text-sm text-stone-600">{{ 'goal.weightKg' | t }}</label>
-        <ui-number-input inputId="goal-kg" [label]="'goal.weightLabel' | t" [step]="2.5" [value]="kg()" (valueChange)="kg.set($event)" />
-      </div>
-      <div class="flex items-center justify-between gap-3">
-        <span class="text-sm text-stone-600">{{ 'goal.reps' | t }}</span>
-        <ui-stepper [label]="'goal.repsLabel' | t" [min]="1" [max]="15" [value]="reps()" (valueChange)="reps.set($event)" />
-      </div>
-      <div class="flex items-center justify-between gap-3">
-        <label for="goal-deadline" class="text-sm text-stone-600">{{ 'goal.byDate' | t }}</label>
-        <ui-date-picker inputId="goal-deadline" [label]="'goal.deadlineLabel' | t" [min]="tomorrow" [presets]="presets" [(value)]="deadline" />
-      </div>
-
-      @if (error()) { <p role="alert" class="text-sm text-red-700">{{ error() }}</p> }
-
-      <div class="flex gap-2">
-        <button uiButton size="md" type="submit" class="flex-1" [disabled]="!valid() || pending()">
-          {{ pending() ? ('common.saving' | t) : ('common.save' | t) }}
-        </button>
-        <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="dismiss.emit()">{{ 'common.cancel' | t }}</button>
-      </div>
-      @if (item()) {
-        <button type="button" class="self-start text-sm font-medium text-red-700" (click)="remove.emit()">{{ 'goal.remove' | t }}</button>
-      }
-    </form>
-  `,
+  templateUrl: './goal-form.html',
 })
 export class GoalForm implements OnInit {
   readonly item = input<GoalItem | null>(null);           // null — новая цель

@@ -11,26 +11,7 @@ const AUTO_KEY = 'tg-auto-signin';
   selector: 'app-telegram-auth',
   imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (checking()) {
-      <p role="status" class="text-sm text-muted">{{ 'auth.telegram.checking' | t }}</p>
-    } @else {
-      <section class="flex flex-col gap-4">
-        <div class="flex flex-col gap-1">
-          <h2 class="font-display text-xl font-bold">{{ (name ? 'auth.telegram.helloName' : 'auth.telegram.hello') | t: { name } }}</h2>
-          <p class="text-sm text-muted">{{ 'auth.telegram.pitch' | t }}</p>
-        </div>
-        @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
-        <button type="button" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent disabled:opacity-50"
-                [disabled]="pending()" (click)="continue()">
-          {{ (pending() ? 'auth.signingIn' : 'auth.telegram.continue') | t }}
-        </button>
-        <p class="text-[13px] text-muted">{{ 'auth.telegram.haveEmail' | t }}
-          <button type="button" class="font-bold text-ink underline underline-offset-4" [disabled]="pending()" (click)="useEmail.emit()">
-            {{ 'auth.telegram.signInEmail' | t }}</button> — {{ 'auth.telegram.willLink' | t }}</p>
-      </section>
-    }
-  `,
+  templateUrl: './telegram-auth.html',
 })
 export class TelegramAuth implements OnInit {
   private readonly session = inject(SessionStore);

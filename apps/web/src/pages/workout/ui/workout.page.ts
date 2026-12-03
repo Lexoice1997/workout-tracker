@@ -26,7 +26,6 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const lowerFirst = (s: string) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase(LOCALE) + s.slice(1));
 /** Пометка в скобках в конце названия дня: «Низ A (тяжёлый)», «Lower A (heavy)» */
 const DAY_TAG = /\s*\(([^)]+)\)\s*$/;
-const LABEL = 'text-xs font-extrabold uppercase tracking-[0.06em] text-muted';
 const RING = 2 * Math.PI * 90; // длина окружности кольца r=90
 /** Отдых после подхода: варианты в шторке; 0 — выключен */
 const QUICK_START = [60, 90, 120, 180] as const;
@@ -44,164 +43,7 @@ type SwapScope = 'today' | 'program';
     { provide: ProgramRepository, useClass: SupabaseProgramRepository }, // своё упражнение — в каталог
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <main class="mx-auto flex min-h-dvh max-w-md flex-col gap-3 px-4 pb-[max(24px,env(safe-area-inset-bottom))]">
-      @switch (store.dayStatus()) {
-        @case ('loading') {
-          <div class="mt-4 h-12 animate-pulse rounded-full bg-surface"></div>
-          <div class="h-64 animate-pulse rounded-3xl bg-surface" [attr.aria-label]="'common.loading' | t"></div>
-          <div class="h-64 animate-pulse rounded-3xl bg-surface"></div>
-        }
-        @case ('error') {
-          <p class="mt-4 text-sm text-red-600">{{ store.error() }}</p>
-          <button type="button" class="h-11 self-start rounded-[14px] bg-surface px-4 font-bold" (click)="store.retry()">{{ 'common.retry' | t }}</button>
-        }
-        @case ('ready') {
-          <!-- шапка прилипает: таймер и «Завершить» всегда под рукой -->
-          <header class="sticky top-0 z-20 -mx-4 flex items-center gap-2 bg-bg/95 px-4 pt-3 pb-2.5 backdrop-blur">
-            @if (!inTelegram) {
-              <a routerLink="/today" [attr.aria-label]="'workout.back' | t" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-              </a>
-            }
-            <h1 class="min-w-0 flex-1 truncate font-display text-base font-bold">{{ dayTitle() }}</h1>
-            <button type="button" aria-haspopup="dialog" [attr.aria-label]="timerLabel()" (click)="openRest(null)"
-                    class="relative flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-full px-3.5 text-sm font-extrabold"
-                    [class]="timer.finished() ? 'bg-accent text-on-accent' : timer.running() ? 'bg-soft text-accent-text' : 'bg-surface text-ink'">
-              @if (timer.running()) {
-                <!-- полоса оставшегося времени: тает слева направо -->
-                <span class="absolute inset-y-0 right-0 bg-accent/25" [style.width.%]="timer.left() * 100" aria-hidden="true"></span>
-                <span class="relative font-display text-base tabular-nums">{{ rest(timer.remainingSec()) }}</span>
-              } @else if (timer.finished()) {
-                <span>{{ 'workout.timeUp' | t }}</span>
-              } @else {
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6" /></svg>
-                {{ 'workout.rest' | t }}
-              }
-            </button>
-            @if (store.workout()?.finishedAt) {
-              <span class="shrink-0 rounded-full bg-good-bg px-3 py-1.5 text-xs font-extrabold text-good-label">{{ 'workout.finishedBadge' | t }}</span>
-            } @else {
-              <button type="button" class="h-11 shrink-0 rounded-full bg-accent px-4 text-sm font-extrabold text-on-accent" aria-haspopup="dialog" (click)="openFinish()">{{ 'workout.finish' | t }}</button>
-            }
-          </header>
-
-          <!-- итоги по отмеченным подходам -->
-          <div class="grid grid-cols-2 gap-2">
-            <div class="flex flex-col gap-0.5 rounded-[18px] bg-surface px-4 py-3">
-              <span class="${LABEL}">{{ 'workout.sets' | t }}</span>
-              <span class="font-display text-lg font-bold">{{ totals().done }} <span class="text-sm font-semibold text-muted">{{ 'workout.of' | t: { total: totals().total } }}</span></span>
-            </div>
-            <div class="flex flex-col gap-0.5 rounded-[18px] bg-surface px-4 py-3">
-              <span class="${LABEL}">{{ 'workout.volume' | t }}</span>
-              <span class="font-display text-lg font-bold">{{ kg(round(totals().volume)) }} <span class="text-sm font-semibold text-muted">{{ 'common.kg' | t }}</span></span>
-            </div>
-          </div>
-
-          @if (store.isDeload()) {
-            <p class="rounded-[18px] bg-warm-soft px-4 py-3 text-sm font-semibold text-warm">
-              {{ 'workout.deloadNote' | t }}
-            </p>
-          }
-
-          <!-- track с exerciseId: заменили упражнение в программе — карточка собирается заново с новым планом -->
-          @for (c of store.allCards(); track c.slot.id + c.slot.exerciseId) {
-            <app-exercise-log [id]="'ex-' + c.slot.id" [card]="c" [workout]="store.workout()!" [restSec]="restOf(c)"
-                              (swap)="openSwap(c.replaces?.id ?? c.slot.id)"
-                              (saved)="store.onSaved($event)" (removed)="store.onRemoved($event)" (discard)="discard(c.slot.id)"
-                              (setDone)="startRest(c)" (restClick)="openRest(c.slot.id)" (statsChange)="setStats(c.slot.id, $event)" />
-          } @empty {
-            <p class="text-sm text-muted">{{ 'workout.noExercises' | t }}</p>
-          }
-
-          <button type="button" class="flex h-14 items-center justify-center rounded-[18px] border-2 border-dashed border-track text-base font-extrabold text-accent-text"
-                  aria-haspopup="dialog" (click)="openAdd()">{{ 'workout.addExerciseButton' | t }}</button>
-          @if (!store.workout()?.finishedAt) {
-            <button type="button" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent" aria-haspopup="dialog" (click)="openFinish()">{{ 'workout.finishWorkout' | t }}</button>
-          } @else {
-            <a routerLink="/today" class="flex h-14 items-center justify-center rounded-[18px] bg-surface text-base font-extrabold text-ink">{{ 'workout.back' | t }}</a>
-          }
-
-          @if (sheet(); as kind) {
-            <!-- общая шторка: фон, крестик, Esc, фокус и блокировка прокрутки — внутри ui-sheet -->
-            <ui-sheet [title]="sheetTitle(kind)" [subtitle]="sheetSubtitle(kind)" (closed)="closeSheet()">
-                @switch (kind) {
-                  @case ('add') {
-                    <app-exercise-picker [catalog]="store.catalog()" [taken]="taken()" [pending]="adding()" [error]="addError()"
-                                         (pick)="addExercise($event)" (create)="createExercise($event)" />
-                  }
-                  @case ('swap') {
-                    <div class="mb-3 grid grid-cols-2 gap-1 rounded-[16px] bg-surface p-1" role="radiogroup" [attr.aria-label]="'swap.scope' | t">
-                      @for (s of swapScopes; track s.id) {
-                        <button type="button" role="radio" [attr.aria-checked]="swapScope() === s.id" (click)="swapScope.set(s.id)"
-                                class="flex min-h-11 flex-col items-center justify-center rounded-[12px] px-2 py-1.5 text-sm font-extrabold"
-                                [class]="swapScope() === s.id ? 'bg-accent text-on-accent' : 'text-ink'">
-                          {{ s.label | t }}
-                        </button>
-                      }
-                    </div>
-                    <p class="mb-3 px-1 text-[13px] font-semibold text-muted">{{ (swapScope() === 'today' ? 'swap.todayHint' : 'swap.programHint') | t }}</p>
-                    <app-exercise-picker [catalog]="store.catalog()" [taken]="taken()" [suggested]="swapSuggested()" [pending]="adding()" [error]="addError()"
-                                         (pick)="swapTo($event)" (create)="swapToNew($event)" />
-                  }
-                  @case ('finish') {
-                    <app-finish-panel [workout]="store.workout()!" [logged]="loggedTotal()" [total]="store.allCards().length" (finished)="onFinished($event)" />
-                  }
-                  @case ('review') {
-                    @if (review(); as r) { <app-workout-review [review]="r" (done)="closeSheet()" /> }
-                  }
-                  @case ('rest') {
-                    @if (timer.run(); as r) {
-                      <div class="relative mx-auto size-[200px]">
-                        <svg width="200" height="200" viewBox="0 0 200 200" class="-rotate-90" aria-hidden="true">
-                          <circle cx="100" cy="100" r="90" fill="none" stroke="var(--track)" stroke-width="12" />
-                          <circle cx="100" cy="100" r="90" fill="none" stroke="var(--accent-text)" stroke-width="12" stroke-linecap="round"
-                                  [attr.stroke-dasharray]="ring" [attr.stroke-dashoffset]="ring * (1 - timer.left())" />
-                        </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center gap-1">
-                          <span class="font-display text-5xl font-bold tabular-nums" role="timer" aria-live="off">{{ rest(timer.remainingSec()) }}</span>
-                          <span class="text-sm font-semibold text-muted">{{ 'workout.of' | t: { total: rest(r.durationSec) } }}</span>
-                        </div>
-                      </div>
-                      <div class="grid grid-cols-3 gap-2">
-                        <button type="button" class="h-14 rounded-[18px] bg-surface text-base font-extrabold text-ink" (click)="timer.add(-15)">{{ 'workout.minus15' | t }}</button>
-                        <button type="button" class="h-14 rounded-[18px] bg-accent text-base font-extrabold text-on-accent" (click)="skipRest()">{{ 'workout.skip' | t }}</button>
-                        <button type="button" class="h-14 rounded-[18px] bg-surface text-base font-extrabold text-ink" (click)="timer.add(15)">{{ 'workout.plus15' | t }}</button>
-                      </div>
-                    } @else {
-                      <div class="flex flex-col gap-2">
-                        <span class="${LABEL}">{{ 'workout.startNow' | t }}</span>
-                        <div class="grid grid-cols-4 gap-2">
-                          @for (sec of quickStart; track sec) {
-                            <button type="button" class="h-14 rounded-[18px] bg-surface font-display text-base font-bold text-ink" (click)="startQuick(sec)">{{ rest(sec) }}</button>
-                          }
-                        </div>
-                      </div>
-                    }
-                    @if (restCard(); as c) {
-                      <div class="flex flex-col gap-2 rounded-[20px] bg-surface p-4">
-                        <span id="rest-for" class="text-sm font-extrabold">{{ 'workout.restAfterSet' | t: { name: lower(c.slot.name) } }}</span>
-                        <div role="radiogroup" aria-labelledby="rest-for" class="flex flex-wrap gap-2">
-                          @for (sec of restOptions; track sec) {
-                            <button type="button" role="radio" [attr.aria-checked]="restOf(c) === sec" (click)="setRestFor(c, sec)"
-                                    class="h-10 min-w-14 rounded-full px-3 text-sm font-extrabold"
-                                    [class]="restOf(c) === sec ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink'">{{ sec === 0 ? ('common.off' | t) : rest(sec) }}</button>
-                          }
-                        </div>
-                        <p class="text-[13px] font-semibold text-muted">
-                          {{ (c.extra ? 'workout.restAutoToday' : 'workout.restAuto') | t }}
-                        </p>
-                        @if (restError(); as e) { <p role="alert" class="text-sm font-semibold text-red-600">{{ e }}</p> }
-                      </div>
-                    }
-                  }
-                }
-            </ui-sheet>
-          }
-        }
-      }
-    </main>
-  `,
+  templateUrl: './workout.page.html',
 })
 export class WorkoutPage implements OnInit {
   protected readonly store = inject(DayPlanStore);
@@ -214,7 +56,6 @@ export class WorkoutPage implements OnInit {
   /** ?day=<id>&date=YYYY-MM-DD — какой день программы (date — правка прошлой записи) */
   readonly day = input<string>();
   readonly date = input<string>();
-
 
   protected readonly inTelegram = telegramWebApp() !== null; // там системная «Назад»
   protected readonly kg = formatKg;

@@ -1,0 +1,64 @@
+<!-- apps/web/src/shared/ui/date-picker/date-picker.html — шаблон date-picker.ts -->
+<button #trigger type="button" [id]="inputId()" [disabled]="disabled()"
+        aria-haspopup="dialog" [attr.aria-expanded]="open()" [attr.aria-label]="label() + ': ' + (value() ? full(value()) : ('ui.notSelected' | t))"
+        class="flex h-11 items-center gap-2 rounded-xl border border-stone-300 bg-white pr-3 pl-3.5 text-base font-medium
+               text-stone-900 outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30
+               disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-500 aria-expanded:border-accent"
+        (click)="toggle()">
+  <span class="whitespace-nowrap">{{ value() ? short(value()) : placeholder() }}</span>
+  <svg class="size-5 shrink-0 text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" />
+  </svg>
+</button>
+
+@if (open()) {
+  <div role="dialog" [attr.aria-label]="'ui.pickDate' | t: { label: label() }" (keydown.escape)="close(true)"
+       class="absolute top-full right-0 z-30 mt-2 flex w-[19.5rem] max-w-[calc(100vw-2rem)] flex-col gap-2
+              rounded-2xl border border-stone-200 bg-white p-3 shadow-xl shadow-stone-900/10">
+    @if (chips().length) {
+      <div class="flex flex-wrap gap-2 pb-1">
+        @for (c of chips(); track c.value) {
+          <button type="button" (click)="pick(c.value)" [attr.aria-pressed]="c.value === value()"
+                  class="h-9 rounded-full border border-stone-300 px-3.5 text-sm font-medium text-stone-800 hover:bg-stone-50
+                         aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-strong">{{ c.label }}</button>
+        }
+      </div>
+    }
+
+    <div class="flex items-center justify-between">
+      <button type="button" class="flex size-10 items-center justify-center rounded-xl text-stone-700 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-30" [attr.aria-label]="'ui.prevMonth' | t" [disabled]="!canPrev()" (click)="move(-1)">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+      </button>
+      <span class="text-[15px] font-semibold" aria-live="polite">{{ title() }}</span>
+      <button type="button" class="flex size-10 items-center justify-center rounded-xl text-stone-700 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-30" [attr.aria-label]="'ui.nextMonth' | t" [disabled]="!canNext()" (click)="move(1)">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+      </button>
+    </div>
+
+    <div #grid role="grid" tabindex="-1" [attr.aria-label]="title()" class="flex flex-col gap-0.5" (keydown)="onKey($event)">
+      <div role="row" class="grid grid-cols-7">
+        @for (w of weekdays; track w; let i = $index) {
+          <span role="columnheader" class="py-1 text-center text-xs font-medium" [class]="i > 4 ? 'text-stone-400' : 'text-stone-500'">{{ w }}</span>
+        }
+      </div>
+      @for (week of weeks(); track $index) {
+        <div role="row" class="grid grid-cols-7">
+          @for (d of week; track $index) {
+            <div role="gridcell" class="flex justify-center" [attr.aria-selected]="d !== null && d === value()">
+              @if (d) {
+                <button type="button" [attr.data-date]="d" [tabindex]="d === focused() ? 0 : -1"
+                        [disabled]="isOff(d)" [attr.aria-label]="full(d)" [attr.aria-current]="d === today ? 'date' : null"
+                        (click)="pick(d)" (focus)="focused.set(d)"
+                        class="flex size-10 items-center justify-center rounded-xl text-[15px] tabular-nums outline-none
+                               focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
+                               disabled:text-stone-300"
+                        [class]="dayClass(d)">{{ +d.slice(8) }}</button>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

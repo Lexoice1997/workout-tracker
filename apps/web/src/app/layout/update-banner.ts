@@ -17,14 +17,7 @@ const isBusy = (url: string) => url.startsWith('/workout');
   selector: 'app-update-banner',
   imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (ready()) {
-      <div role="status" class="fixed inset-x-3 top-[max(12px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-[18px] bg-ink px-4 py-3 text-sm font-semibold text-bg shadow-lg">
-        <span>{{ 'app.updateAvailable' | t }}</span>
-        <button type="button" class="h-9 shrink-0 rounded-[12px] bg-accent px-3 font-extrabold text-on-accent" (click)="reload()">{{ 'app.update' | t }}</button>
-      </div>
-    }
-  `,
+  templateUrl: './update-banner.html',
 })
 export class UpdateBanner {
   protected readonly ready = signal(false);

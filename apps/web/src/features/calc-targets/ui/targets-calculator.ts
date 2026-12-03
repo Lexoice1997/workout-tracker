@@ -9,10 +9,6 @@ import { TPipe, t, type TKey } from '@web/shared/i18n';
 import { formatInt } from '@web/shared/lib/format';
 import { UiButton, parseDecimal } from '@web/shared/ui';
 
-const LABEL = 'text-[13px] font-semibold text-muted';
-const INPUT = 'h-12 w-full rounded-xl border border-line bg-surface px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30';
-const CHIP = 'rounded-[14px] border border-line bg-surface px-3 py-2.5 text-left aria-checked:border-accent aria-checked:bg-soft';
-
 interface Choice<T> {
   readonly id: T;
   readonly label: TKey;
@@ -42,80 +38,7 @@ const num = (s: string): number => parseDecimal(s) ?? Number.NaN;
   selector: 'app-targets-calculator',
   imports: [TPipe, UiButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (loading()) {
-      <div class="h-64 animate-pulse rounded-[20px] bg-surface" [attr.aria-label]="'common.loading' | t"></div>
-    } @else {
-      <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); apply()">
-        <div class="grid grid-cols-2 gap-2" role="radiogroup" [attr.aria-label]="'calc.sex' | t">
-          @for (c of sexes; track c.id) {
-            <button type="button" role="radio" [attr.aria-checked]="sex() === c.id" (click)="sex.set(c.id)"
-                    class="${CHIP} h-12 text-center text-[15px] font-bold">{{ c.label | t }}</button>
-          }
-        </div>
-
-        <div class="grid grid-cols-3 gap-2">
-          <label class="flex flex-col gap-1.5">
-            <span class="${LABEL}">{{ 'calc.birthYear' | t }}</span>
-            <input type="text" inputmode="numeric" maxlength="4" placeholder="1995" [value]="birthYear()" (input)="birthYear.set($any($event.target).value)" class="${INPUT}" />
-          </label>
-          <label class="flex flex-col gap-1.5">
-            <span class="${LABEL}">{{ 'calc.height' | t }}</span>
-            <input type="text" inputmode="numeric" maxlength="3" placeholder="178" [value]="height()" (input)="height.set($any($event.target).value)" class="${INPUT}" />
-          </label>
-          <label class="flex flex-col gap-1.5">
-            <span class="${LABEL}">{{ 'calc.weight' | t }}</span>
-            <input type="text" inputmode="decimal" maxlength="5" placeholder="78" [value]="weight()" (input)="weight.set($any($event.target).value)" class="${INPUT}" />
-          </label>
-        </div>
-
-        <div class="flex flex-col gap-2">
-          <span id="calc-activity" class="${LABEL}">{{ 'calc.activityLabel' | t }}</span>
-          <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="calc-activity">
-            @for (c of activities; track c.id) {
-              <button type="button" role="radio" [attr.aria-checked]="activity() === c.id" (click)="activity.set(c.id)" class="${CHIP} flex flex-col gap-0.5">
-                <span class="text-sm font-bold">{{ c.label | t }}</span>
-                @if (c.hint) { <span class="text-[11px] font-semibold leading-tight text-muted">{{ c.hint | t }}</span> }
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="flex flex-col gap-2">
-          <span id="calc-goal" class="${LABEL}">{{ 'calc.goalLabel' | t }}</span>
-          <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="calc-goal">
-            @for (c of goals; track c.id) {
-              <button type="button" role="radio" [attr.aria-checked]="goal() === c.id" (click)="goal.set(c.id)"
-                      class="${CHIP} h-12 text-center text-sm font-bold">{{ c.label | t }}</button>
-            }
-          </div>
-        </div>
-
-        <!-- результат пересчитывается сразу, без кнопки «посчитать» -->
-        @if (result(); as r) {
-          <div class="flex flex-col gap-2 rounded-[20px] bg-accent p-4 text-on-accent" role="status">
-            <div class="flex items-end justify-between gap-3">
-              <div class="flex flex-col">
-                <span class="text-xs font-extrabold uppercase tracking-[0.06em] text-on-accent-muted">{{ 'calc.kcal' | t }}</span>
-                <span class="font-display text-3xl font-bold leading-none">{{ int(r.kcal) }}</span>
-              </div>
-              <div class="flex flex-col items-end">
-                <span class="text-xs font-extrabold uppercase tracking-[0.06em] text-on-accent-muted">{{ 'calc.protein' | t }}</span>
-                <span class="font-display text-3xl font-bold leading-none">{{ r.protein }} <span class="text-base">{{ 'report.g' | t }}</span></span>
-              </div>
-            </div>
-            <span class="text-[13px] font-semibold text-on-accent-muted">{{ explain() }}</span>
-          </div>
-        } @else {
-          <p class="rounded-[16px] bg-surface-2 px-3.5 py-3 text-[13px] text-muted">{{ 'calc.fillAll' | t }}</p>
-        }
-
-        @if (error(); as e) { <p role="alert" class="text-sm text-red-600">{{ e }}</p> }
-        <button uiButton type="submit" [disabled]="!result() || saving()">{{ saving() ? ('calc.saving' | t) : ('calc.apply' | t) }}</button>
-        <p class="text-xs text-muted">{{ 'calc.disclaimer' | t }}</p>
-      </form>
-    }
-  `,
+  templateUrl: './targets-calculator.html',
 })
 export class TargetsCalculator implements OnInit {
   private readonly repo = inject(BodyProfileRepository);

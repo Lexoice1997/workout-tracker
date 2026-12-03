@@ -18,23 +18,7 @@ const CSV_KINDS: readonly { readonly kind: CsvKind; readonly label: TKey }[] = [
   selector: 'app-export-buttons',
   imports: [UiButton, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="flex flex-col gap-3">
-      <button uiButton="secondary" size="md" type="button" [disabled]="busy() !== null" (click)="run('json')">
-        {{ (busy() === 'json' ? 'exportData.collecting' : 'exportData.json') | t }}
-      </button>
-      <span class="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{{ 'exportData.csv' | t }}</span>
-      <div class="grid grid-cols-3 gap-2">
-        @for (c of csvKinds; track c.kind) {
-          <button uiButton="secondary" size="md" type="button" class="min-w-0 px-2" [disabled]="busy() !== null" (click)="run(c.kind)">
-            <span class="leading-tight">{{ (busy() === c.kind ? 'exportData.collecting' : c.label) | t }}</span>
-          </button>
-        }
-      </div>
-      @if (done()) { <p class="text-[13px] text-green-700" role="status">{{ done() }}</p> }
-      @if (error()) { <p class="text-[13px] text-red-700" role="alert">{{ error() }}</p> }
-    </div>
-  `,
+  templateUrl: './export-buttons.html',
 })
 export class ExportButtons {
   private readonly source = inject(ExportSource);

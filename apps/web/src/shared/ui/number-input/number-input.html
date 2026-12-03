@@ -1,0 +1,11 @@
+<!-- apps/web/src/shared/ui/number-input/number-input.html — шаблон number-input.ts -->
+<div class="flex items-center gap-2">
+  <button type="button" class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-stone-300 bg-white text-xl font-semibold text-stone-900 active:bg-stone-100 disabled:opacity-40" [attr.aria-label]="'ui.less' | t: { label: label() }"
+          [disabled]="value() === null || value()! <= min()" (click)="change(-step())">−</button>
+  <input [id]="inputId()" type="text" inputmode="decimal" autocomplete="off" [placeholder]="placeholder()"
+         [value]="text()" (input)="onInput($event)" (blur)="text.set(format(value()))"
+         class="h-11 w-20 rounded-xl border border-stone-300 bg-white text-center text-lg font-semibold tabular-nums
+                outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
+  <button type="button" class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-stone-300 bg-white text-xl font-semibold text-stone-900 active:bg-stone-100 disabled:opacity-40" [attr.aria-label]="'ui.more' | t: { label: label() }"
+          (click)="change(step())">+</button>
+</div>

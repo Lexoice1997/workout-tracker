@@ -9,28 +9,7 @@ import { t, TPipe } from '@web/shared/i18n';
   imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
-  template: `
-    @switch (state()) {
-      @case ('offline') {
-        <p role="status" class="mb-4 flex items-center gap-2 rounded-xl bg-stone-900 px-3 py-2 text-[13px] text-white">
-          <span class="size-2 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>
-          {{ 'sync.offline' | t }}@if (pending()) { {{ 'sync.offlineQueued' | t: { records: records() } }} }
-        </p>
-      }
-      @case ('syncing') {
-        <p role="status" class="mb-4 rounded-xl bg-accent-soft px-3 py-2 text-[13px] text-accent-strong">{{ 'sync.sending' | t: { records: records() } }}</p>
-      }
-      @case ('pending') {
-        <p role="status" class="mb-4 rounded-xl bg-accent-soft px-3 py-2 text-[13px] text-accent-strong">{{ 'sync.queued' | t: { records: records() } }}</p>
-      }
-      @case ('error') {
-        <div role="alert" class="mb-4 flex flex-col gap-1.5 rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-900">
-          <span>{{ 'sync.failed' | t: { records: records(), error: lastError() ?? '' } }}</span>
-          <button type="button" class="self-start font-semibold underline" (click)="retry()">{{ 'common.retry' | t }}</button>
-        </div>
-      }
-    }
-  `,
+  templateUrl: './sync-status.html',
 })
 export class SyncStatus {
   private readonly workouts = inject(WorkoutOutbox);
