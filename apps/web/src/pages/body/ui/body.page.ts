@@ -2,11 +2,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import type { BodyField, FieldChange, GapTrend } from '@tracker/domain';
 import { BodyMetricRepository, SupabaseBodyMetricRepository, type BodyMetric } from '@web/entities/body-metric';
+import { MealRepository, SupabaseMealRepository } from '@web/entities/meal';
 import { BodyMetricForm } from '@web/features/log-body-metric';
 import { LOCALE, TPipe, t, type TKey } from '@web/shared/i18n';
 import { formatKg } from '@web/shared/lib/format';
 import { UiButton } from '@web/shared/ui';
 import { BodyStore } from '../model/body.store';
+import { WeightKcalChart } from './weight-kcal-chart';
 
 const DAY_MONTH = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const FULL = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -18,8 +20,12 @@ const v = (n: number | null) => (n === null ? '—' : formatKg(n));
 
 @Component({
   selector: 'app-body-page',
-  imports: [BodyMetricForm, TPipe, UiButton],
-  providers: [BodyStore, { provide: BodyMetricRepository, useClass: SupabaseBodyMetricRepository }],
+  imports: [BodyMetricForm, TPipe, UiButton, WeightKcalChart],
+  providers: [
+    BodyStore,
+    { provide: BodyMetricRepository, useClass: SupabaseBodyMetricRepository },
+    { provide: MealRepository, useClass: SupabaseMealRepository }, // калории для графика
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let s = store.summary();
@@ -75,6 +81,7 @@ const v = (n: number | null) => (n === null ? '—' : formatKg(n));
                     </p>
                   }
                 </section>
+                <app-weight-kcal-chart [trend]="store.trend()" [target]="store.kcalTarget()" />
               }
 
               @if (store.isAdding()) {

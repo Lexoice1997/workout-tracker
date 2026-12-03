@@ -17,12 +17,40 @@ export interface ExportWorkout {
   readonly sets: readonly ExportSet[];
 }
 
+export interface ExportMeal {
+  readonly date: string;
+  readonly slot: string;
+  readonly title: string;
+  readonly kcal: number;
+  readonly proteinG: number;
+  readonly fatG: number;
+  readonly carbsG: number;
+  readonly note: string | null;
+  readonly items: unknown; // состав как в базе — для JSON-бэкапа
+}
+
+export interface ExportWater {
+  readonly date: string;
+  readonly ml: number;
+}
+
+export interface ExportBody {
+  readonly date: string;
+  readonly weight_kg: number | null;
+  readonly waist_cm: number | null;
+  readonly chest_cm: number | null;
+  readonly biceps_r_cm: number | null;
+  readonly biceps_l_cm: number | null;
+}
+
 export interface ExportBundle {
   readonly app: 'workout-tracker';
-  readonly version: 1;
+  readonly version: 2; // 2: + питание и вода
   readonly exportedAt: string;
   readonly workouts: readonly ExportWorkout[];
-  readonly bodyMetrics: readonly Record<string, unknown>[];
+  readonly meals: readonly ExportMeal[];
+  readonly water: readonly ExportWater[];
+  readonly bodyMetrics: readonly ExportBody[];
   readonly goals: readonly Record<string, unknown>[];
   readonly program: unknown;
 }
@@ -37,6 +65,28 @@ export function csvCell(v: string | number | boolean | null): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+/** BOM: Excel без него открывает UTF-8 кракозябрами; Google Sheets его просто игнорирует */
+const table = (rows: readonly (readonly (string | number | boolean | null)[])[]): string =>
+  '\uFEFF' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+
+const MEALS_HEADER = ['date', 'slot', 'title', 'kcal', 'protein_g', 'fat_g', 'carbs_g', 'water_ml', 'note'];
+const BODY_HEADER = ['date', 'weight_kg', 'waist_cm', 'chest_cm', 'biceps_r_cm', 'biceps_l_cm'];
+
+/** Строка на приём пищи; вода — одной строкой на день (slot = water), чтобы таблица не раздувалась от стаканов */
+export function mealsCsv(meals: readonly ExportMeal[], water: readonly ExportWater[]): string {
+  const byDay = new Map<string, number>();
+  for (const w of water) byDay.set(w.date, (byDay.get(w.date) ?? 0) + w.ml);
+  const rows = [
+    ...meals.map((m) => [m.date, m.slot, m.title, m.kcal, m.proteinG, m.fatG, m.carbsG, null, m.note] as const),
+    ...[...byDay].map(([date, ml]) => [date, 'water', null, null, null, null, null, ml, null] as const),
+  ].sort((a, b) => a[0].localeCompare(b[0])); // стабильная сортировка: внутри дня — еда по порядку, вода в конце
+  return table([MEALS_HEADER, ...rows]);
+}
+
+export function bodyCsv(body: readonly ExportBody[]): string {
+  return table([BODY_HEADER, ...body.map((b) => [b.date, b.weight_kg, b.waist_cm, b.chest_cm, b.biceps_r_cm, b.biceps_l_cm])]);
+}
+
 /** Строка на упражнение тренировки; тренировка без подходов — одна строка с пустым упражнением */
 export function toCsv(workouts: readonly ExportWorkout[]): string {
   const rows = workouts.flatMap((w) => {
@@ -46,8 +96,9 @@ export function toCsv(workouts: readonly ExportWorkout[]): string {
     ];
     return w.sets.length ? w.sets.map(base) : [base(null)];
   });
-  // BOM: Excel без него открывает UTF-8 кракозябрами; Google Sheets его просто игнорирует
-  return '﻿' + [HEADER, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  return table([HEADER, ...rows]);
 }
 
-export const exportFileName = (ext: 'json' | 'csv', today: string) => `workout-tracker-${today}.${ext}`;
+export type CsvKind = 'workouts' | 'meals' | 'body';
+export const exportFileName = (ext: 'json' | 'csv', today: string, kind?: CsvKind) =>
+  `workout-tracker${kind ? `-${kind}` : ''}-${today}.${ext}`;

@@ -1,7 +1,7 @@
 // apps/web/src/entities/meal/api/offline-meal.repository.ts — декоратор над Supabase:
 // без сети приём пищи уходит в общую очередь (shared/lib/outbox) и сразу виден на экране.
 import { inject, Injectable } from '@angular/core';
-import { sumMacros, type IsoDate } from '@tracker/domain';
+import { sumMacros, type DatedKcal, type IsoDate } from '@tracker/domain';
 import { isNetworkError } from '@web/shared/lib/network-error';
 import { Outbox } from '@web/shared/lib/outbox';
 import { uuid } from '@web/shared/lib/uuid';
@@ -91,6 +91,10 @@ export class OfflineMealRepository extends MealRepository {
   // чтение справочного и настройки нормы — только с сетью
   override recent(limit?: number): Promise<Meal[]> {
     return this.remote.recent(limit);
+  }
+
+  override kcalSince(from: IsoDate): Promise<DatedKcal[]> {
+    return this.remote.kcalSince(from);
   }
 
   override targets(): Promise<NutritionTargets> {

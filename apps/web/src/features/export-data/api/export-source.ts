@@ -2,7 +2,7 @@
 import { inject, Injectable } from '@angular/core';
 import { SUPABASE } from '@web/shared/api';
 import { t } from '@web/shared/i18n';
-import type { ExportBundle, ExportWorkout } from '../model/export';
+import type { ExportBody, ExportBundle, ExportMeal, ExportWater, ExportWorkout } from '../model/export';
 
 const PAGE = 500; // PostgREST режет ответ по max-rows (в Supabase по умолчанию 1000) — читаем страницами
 
@@ -14,8 +14,10 @@ export class ExportSource {
 
   async bundle(): Promise<ExportBundle> {
     // независимые запросы — параллельно
-    const [workouts, body, goals, program] = await Promise.all([
+    const [workouts, meals, water, body, goals, program] = await Promise.all([
       this.workouts(),
+      this.meals(),
+      this.water(),
       this.sb.from('body_metrics').select('date, weight_kg, waist_cm, chest_cm, biceps_r_cm, biceps_l_cm').order('date'),
       this.sb.from('goals').select('target_kg, target_reps, deadline, achieved_at, exercises(name)').order('deadline'),
       this.sb
@@ -28,13 +30,53 @@ export class ExportSource {
     for (const r of [body, goals, program]) if (r.error) throw new Error(r.error.message);
     return {
       app: 'workout-tracker',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       workouts,
-      bodyMetrics: body.data ?? [],
+      meals,
+      water,
+      bodyMetrics: (body.data ?? []).map((b): ExportBody => ({
+        date: b.date,
+        weight_kg: num(b.weight_kg),
+        waist_cm: num(b.waist_cm),
+        chest_cm: num(b.chest_cm),
+        biceps_r_cm: num(b.biceps_r_cm),
+        biceps_l_cm: num(b.biceps_l_cm),
+      })),
       goals: (goals.data ?? []).map(({ exercises, ...g }) => ({ exercise: exercises?.name ?? null, ...g })),
       program: program.data,
     };
+  }
+
+  private async meals(): Promise<ExportMeal[]> {
+    const out: ExportMeal[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await this.sb
+        .from('meals')
+        .select('date, slot, title, kcal, protein_g, fat_g, carbs_g, note, items')
+        .order('date')
+        .order('created_at')
+        .order('id')
+        .range(from, from + PAGE - 1);
+      if (error) throw new Error(error.message);
+      for (const m of data ?? []) {
+        out.push({
+          date: m.date, slot: m.slot, title: m.title, note: m.note, items: m.items,
+          kcal: num(m.kcal) ?? 0, proteinG: num(m.protein_g) ?? 0, fatG: num(m.fat_g) ?? 0, carbsG: num(m.carbs_g) ?? 0,
+        });
+      }
+      if ((data?.length ?? 0) < PAGE) return out;
+    }
+  }
+
+  private async water(): Promise<ExportWater[]> {
+    const out: ExportWater[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await this.sb.from('water_logs').select('date, ml').order('date').order('id').range(from, from + PAGE - 1);
+      if (error) throw new Error(error.message);
+      out.push(...(data ?? []));
+      if ((data?.length ?? 0) < PAGE) return out;
+    }
   }
 
   private async workouts(): Promise<ExportWorkout[]> {

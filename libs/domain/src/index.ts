@@ -16,4 +16,5 @@ export * from './nutrition/targets';
 export * from './progression/warmup';
 export * from './progression/swap';
 export * from './nutrition/water';
+export * from './nutrition/weight-kcal';
 export * from './goals/records';

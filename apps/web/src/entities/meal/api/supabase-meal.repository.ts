@@ -1,7 +1,7 @@
 // apps/web/src/entities/meal/api/supabase-meal.repository.ts — supabase-js 2.x
 import { inject, Injectable } from '@angular/core';
 import type { Json, Tables, TablesInsert } from '@tracker/db-types';
-import { MEAL_SLOTS, sumMacros, type IsoDate } from '@tracker/domain';
+import { MEAL_SLOTS, sumMacros, type DatedKcal, type IsoDate } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
 import { LOCALE, t } from '@web/shared/i18n';
 import type { Meal, MealInput, MealItem, MealSlot, NutritionTargets } from '../model/meal.types';
@@ -96,6 +96,13 @@ export class SupabaseMealRepository extends MealRepository {
   override async remove(id: string): Promise<void> {
     const { error } = await this.sb.from('meals').delete().eq('id', id);
     if (error) throw new Error(error.message);
+  }
+
+  override async kcalSince(from: IsoDate): Promise<DatedKcal[]> {
+    // за 12 недель — сотни строк, не тысячи: max-rows не упираемся
+    const { data, error } = await this.sb.from('meals').select('date, kcal').gte('date', from).order('date');
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((r) => ({ date: r.date, kcal: n(r.kcal) }));
   }
 
   override async targets(): Promise<NutritionTargets> {

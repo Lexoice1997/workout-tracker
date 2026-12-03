@@ -184,10 +184,13 @@ export const core: Translation<typeof source> = {
   exportData: {
     collecting: 'Preparing…',
     json: 'JSON backup',
-    csv: 'CSV table',
-    shared: 'Shared: {name} · {n} workouts',
-    downloaded: 'Downloaded: {name} · {n} workouts',
+    csv: 'CSV tables',
+    shared: 'Shared: {name}',
+    downloaded: 'Downloaded: {name}',
     exerciseDeleted: 'Exercise deleted',
+    csvWorkouts: 'Workouts',
+    csvMeals: 'Nutrition',
+    csvBody: 'Body',
   },
   ui: {
     notSelected: 'not selected',
