@@ -80,6 +80,8 @@ supabase/functions/    Edge Functions, по папке на функцию
 ## UI и доступность
 
 - Mobile-first: проверяй на 390 px. Тап-цели ≥ 44 px (`h-11`, `size-11`).
+- Верх экрана — с `var(--app-top,0px)`: в Telegram на телефоне приложение во весь экран, сверху его кнопки и статус-бар
+  (`pt-[calc(1.5rem+var(--app-top,0px))]` у `<main>` и sticky-шапок). Значение ставит `app/telegram-chrome.ts`, вне Telegram — 0.
 - Цвета — токены (`bg-surface`, `text-muted`, `bg-accent`, `text-on-accent`, `bg-good-bg`, `bg-warm-soft`…), темы светлая/тёмная работают через них. Хардкод цвета — только бренд чужого сервиса (Telegram `#2AABEE`).
 - Иконки — inline SVG с `aria-hidden="true"`; у кнопки-иконки — `aria-label`.
 - Переключатель — `role="switch"` + `aria-checked`; выбор из вариантов — `role="radiogroup"` / `role="radio"`.
