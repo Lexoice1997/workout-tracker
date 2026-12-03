@@ -105,6 +105,7 @@ gh api -X POST repos/lexoice1997/workout-tracker/actions/workflows/visual-baseli
 ```
 
 3. Workflow снимет PNG в docker-образе Playwright и закоммитит их в `main`. Забери: `git pull`.
+   Коммит бота CI не запускает — следующий push проверит, или вручную: `gh api -X POST repos/lexoice1997/workout-tracker/actions/workflows/ci.yml/dispatches -f ref=main`.
 
 Перед запуском посмотри diff в артефакте `visual-diff` упавшего job — убедись, что поменялось только то, что хотел.
 

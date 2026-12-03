@@ -6,6 +6,7 @@ on:
   push:
     branches: [main] # ветки claude/** сразу уходят в main: второй прогон на том же коммите — лишний
   pull_request:
+  workflow_dispatch: # перепроверить вручную: коммит эталонов от бота (GITHUB_TOKEN) CI сам не запускает
 
 permissions:
   contents: read
