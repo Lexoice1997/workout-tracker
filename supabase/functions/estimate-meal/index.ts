@@ -12,6 +12,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.8.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { serve } from '../_shared/sentry.ts';
+import { secretMatches } from '../_shared/safe-equal.ts';
 
 const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-haiku-5-5';
 // Серверный повтор при отказе классификатора есть у Opus / Sonnet / Fable; у Haiku его нет — параметр не шлём, иначе 400
@@ -126,7 +127,7 @@ serve('estimate-meal', async (req) => {
   const botSecret = req.headers.get('x-bot-secret');
   if (botSecret) {
     const { data: secret } = await admin.rpc('app_secret', { p_name: 'telegram_webhook_secret' });
-    if (typeof secret !== 'string' || secret.length < 32 || botSecret !== secret) return json(403, { error: 'Нет доступа', code: 'auth' });
+    if (typeof secret !== 'string' || secret.length < 32 || !secretMatches(botSecret, secret)) return json(403, { error: 'Нет доступа', code: 'auth' });
     if (typeof body.userId !== 'string' || !/^[0-9a-f-]{36}$/.test(body.userId)) return json(400, { error: 'Нет userId', code: 'bad_request' });
     userId = body.userId;
   } else {

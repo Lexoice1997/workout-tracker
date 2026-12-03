@@ -42,7 +42,7 @@ jobs:
         run: pnpm exec steiger apps/web/src
 
   functions:
-    name: Edge Functions (deno check)
+    name: Edge Functions (check · test)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -54,6 +54,9 @@ jobs:
 
       - name: Type-check
         run: deno check --node-modules-dir=none supabase/functions/*/index.ts
+
+      - name: Тесты (подпись initData, секреты, отчёты в Sentry)
+        run: deno test --node-modules-dir=none --allow-env supabase/functions/
 
   visual:
     name: Скриншоты · a11y · Lighthouse

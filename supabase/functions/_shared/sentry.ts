@@ -8,7 +8,7 @@
 // Сбой отправки никогда не роняет функцию: отчёт — best effort.
 
 /** https://<key>@<host>/<projectId> → адрес envelope и ключ */
-function parseDsn(dsn: string | undefined): { url: string; dsn: string } | null {
+export function parseDsn(dsn: string | undefined): { url: string; dsn: string } | null {
   if (!dsn) return null;
   try {
     const u = new URL(dsn);
@@ -20,7 +20,13 @@ function parseDsn(dsn: string | undefined): { url: string; dsn: string } | null 
   }
 }
 
-const target = parseDsn(Deno.env.get('SENTRY_DSN'));
+// лениво: тесты меняют SENTRY_DSN после импорта; в проде секрет не меняется, пока изолят жив
+let target: ReturnType<typeof parseDsn> | undefined;
+const dsnTarget = () => (target ??= parseDsn(Deno.env.get('SENTRY_DSN')));
+/** Только для тестов: перечитать SENTRY_DSN */
+export const resetSentryForTests = (): void => {
+  target = undefined;
+};
 
 type Handler = (req: Request) => Response | Promise<Response>;
 
@@ -42,6 +48,7 @@ function frames(stack: string | undefined): Frame[] {
 }
 
 async function report(fn: string, req: Request, error: unknown, extra?: Record<string, unknown>): Promise<void> {
+  const target = dsnTarget();
   if (!target) return;
   const err = error instanceof Error ? error : new Error(String(error));
   const eventId = crypto.randomUUID().replaceAll('-', '');
@@ -77,7 +84,12 @@ async function report(fn: string, req: Request, error: unknown, extra?: Record<s
 export const captureError = (fn: string, req: Request, error: unknown): Promise<void> => report(fn, req, error);
 
 export function serve(fn: string, handler: Handler): void {
-  Deno.serve(async (req) => {
+  Deno.serve(withReporting(fn, handler));
+}
+
+/** Обёртка обработчика: исключение → 500 { code: 'server' }, любой 5xx → отчёт. Отдельно от serve — для тестов */
+export function withReporting(fn: string, handler: Handler): (req: Request) => Promise<Response> {
+  return async (req) => {
     try {
       const res = await handler(req);
       if (res.status >= 500) {
@@ -93,5 +105,5 @@ export function serve(fn: string, handler: Handler): void {
         headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
       });
     }
-  });
+  };
 }

@@ -12,6 +12,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { serve } from '../_shared/sentry.ts';
+import { secretMatches } from '../_shared/safe-equal.ts';
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
@@ -214,15 +215,6 @@ async function handle(msg: Rpc): Promise<object | null> {
   }
 }
 
-/** Сравнение без утечки по времени */
-function safeEqual(a: string, b: string): boolean {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-  return diff === 0;
-}
-
 const json = (status: number, body: unknown) =>
   new Response(body === null ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -231,7 +223,7 @@ serve('meal-mcp', async (req) => {
 
   // /functions/v1/meal-mcp/<secret> — секрет последний сегмент пути
   const given = new URL(req.url).pathname.split('/').filter(Boolean).at(-1) ?? '';
-  if (!safeEqual(given, SECRET)) return json(404, { error: 'Not found' });
+  if (!secretMatches(given, SECRET)) return json(404, { error: 'Not found' });
 
   if (req.method === 'GET') return new Response(null, { status: 405, headers: { Allow: 'POST' } }); // SSE-поток не держим
   if (req.method === 'DELETE') return new Response(null, { status: 405, headers: { Allow: 'POST' } }); // сессий нет

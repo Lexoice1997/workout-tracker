@@ -1,0 +1,27 @@
+# .github/workflows/smoke-functions.yml — каждый час: Edge Functions на проде живы.
+# Ловит то, чего не видит деплой: смену секрета или обновление рантайма Supabase
+# (3 декабря установка SENTRY_DSN уронила все функции без единого коммита).
+# Упал → письмо от GitHub владельцу репозитория (уведомления о scheduled workflow включены по умолчанию).
+name: Smoke Edge Functions
+
+on:
+  schedule:
+    - cron: '17 * * * *' # не ровно в :00 — там очередь у GitHub
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: supabase
+
+      - name: Смоук прода
+        env:
+          SUPABASE_URL: https://msecftduxfzbtgihsyem.supabase.co
+        run: bash supabase/smoke.sh

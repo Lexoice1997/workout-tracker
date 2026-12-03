@@ -22,6 +22,8 @@ pnpm exec nx run-many -t lint test build --exclude web-e2e   # то же, что
 pnpm exec nx test domain                                 # бизнес-логика
 pnpm exec steiger apps/web/src                           # архитектура FSD
 deno check --node-modules-dir=none supabase/functions/*/index.ts   # Edge Functions
+deno test --node-modules-dir=none --allow-env supabase/functions/   # тесты функций
+SUPABASE_URL=https://<ref>.supabase.co bash supabase/smoke.sh   # смоук прода
 ```
 
 **Полные проверки гоняет CI, а не ты.** Не запускай `lint` / `test` / `build` / `steiger` целиком перед каждым коммитом:
@@ -123,6 +125,11 @@ supabase/functions/    Edge Functions, по папке на функцию
 - `verify_jwt = false` в `config.toml`, авторизация внутри: `admin.auth.getUser(jwt)` (пользователь) или секрет в заголовке (cron, вебхук).
 - Ответ об ошибке — JSON `{ error, code }`; клиент ветвится по `code`, текст пользователю — из i18n.
 - Ничего, что стоит денег (Claude API), без лимита: см. `consume_ai_quota` / `release_ai_quota`.
+- Сравнение секретов — `secretMatches()` из `_shared/safe-equal.ts`, не `===` (время ответа выдаёт секрет; пустой секрет не пускает).
+- Логика, от которой зависит доступ (подпись, секреты, лимиты), — в отдельном модуле с `*.test.ts` (`deno test`, CI).
+- **Рантайм Supabase ≠ Deno.** `deno check` и тесты не гарантируют старт: npm-SDK (Sentry и др.) может падать при загрузке.
+  Внешние сервисы — через `fetch`. Новая функция → строка в `PROBES` (`supabase/smoke.sh`), иначе смоук упадёт.
+  Смоук гоняется после деплоя (упал → автооткат к прошлому коммиту) и каждый час (`smoke-functions.yml`).
 - Вход — `serve('<имя>', handler)` из `_shared/sentry.ts`, не `Deno.serve`: исключения и ответы 5xx уходят в Sentry
   (секрет `SENTRY_DSN`; нет — выключено). Тело запроса и ответа в Sentry не шлём.
 
@@ -149,7 +156,7 @@ supabase/functions/    Edge Functions, по папке на функцию
 
 - Коммиты — Conventional Commits по-русски: `feat(nutrition): …`, `fix(workout): …`, `refactor(…)`, тело — список изменений.
 - Работа в ветке → fast-forward в `main` → CI проверяет. Упал — чинишь сразу, следующим коммитом.
-- **CI** (`.github/workflows/ci.yml`, push в `main` и PR; ветки сами не проверяются — они сразу уходят в `main`): lint · test · build · steiger, `deno check` функций.
+- **CI** (`.github/workflows/ci.yml`, push в `main` и PR; ветки сами не проверяются — они сразу уходят в `main`): lint · test · build · steiger, `deno check` и `deno test` функций.
 - **CD фронтенда**: Cloudflare Workers Builds собирает и выкатывает каждый push в `main` (настроено в Cloudflare).
   Команда сборки — `pnpm exec nx run web:deploy-build` (`apps/web/scripts/deploy-build.sh`): прод-сборка + source maps в Sentry
   (переменная `SENTRY_AUTH_TOKEN` в Cloudflare Builds; без неё карты пропускаются). Карты в `dist` не остаются.

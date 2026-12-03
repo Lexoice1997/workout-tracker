@@ -6,6 +6,7 @@
 // Вызов: POST с заголовком x-cron-secret — секрет reminders_cron_secret из Vault (pg_cron берёт оттуда же).
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { serve } from '../_shared/sentry.ts';
+import { secretMatches } from '../_shared/safe-equal.ts';
 
 type Lang = 'ru' | 'en' | 'uz' | 'kaa';
 type Kind = 'workout' | 'food' | 'weekly';
@@ -156,7 +157,7 @@ serve('reminders', async (req) => {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: cronSecret } = await admin.rpc('app_secret', { p_name: 'reminders_cron_secret' });
   if (typeof cronSecret !== 'string' || cronSecret.length < 32) return new Response('no cron secret in vault', { status: 500 });
-  if (req.headers.get('x-cron-secret') !== cronSecret) return new Response('forbidden', { status: 403 });
+  if (!secretMatches(req.headers.get('x-cron-secret'), cronSecret)) return new Response('forbidden', { status: 403 });
 
   const tgSend = async (chatId: number, text: string, lang: Lang): Promise<Response> =>
     fetch(`https://api.telegram.org/bot${token}/sendMessage`, {

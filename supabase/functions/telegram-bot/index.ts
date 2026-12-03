@@ -10,6 +10,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { createTelegramUser, linkedUser } from '../_shared/telegram-account.ts';
 import { serve } from '../_shared/sentry.ts';
+import { secretMatches } from '../_shared/safe-equal.ts';
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
@@ -283,7 +284,7 @@ serve('telegram-bot', async (req) => {
   // настройка вебхука — только с секретом
   const action = new URL(req.url).searchParams.get('action');
   if (action) {
-    if (req.headers.get('x-setup-secret') !== secret) return new Response('forbidden', { status: 403 });
+    if (!secretMatches(req.headers.get('x-setup-secret'), secret)) return new Response('forbidden', { status: 403 });
     if (action === 'info') return new Response(await (await tg('getWebhookInfo', {})).text(), { headers: { 'Content-Type': 'application/json' } });
     if (action === 'setup') {
       const res = await tg('setWebhook', {
@@ -298,7 +299,7 @@ serve('telegram-bot', async (req) => {
   }
 
   // апдейт от Telegram: чужие запросы отбрасываем
-  if (req.headers.get('x-telegram-bot-api-secret-token') !== secret) return new Response('forbidden', { status: 403 });
+  if (!secretMatches(req.headers.get('x-telegram-bot-api-secret-token'), secret)) return new Response('forbidden', { status: 403 });
 
   let update: Update;
   try {
