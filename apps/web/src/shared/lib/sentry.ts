@@ -3,7 +3,7 @@
 // SDK (~120 kB) грузится отдельным чанком после старта приложения, а не в стартовом бандле.
 // Ошибки, случившиеся до загрузки, копятся в буфере и уходят, как только SDK готов.
 import { ErrorHandler, Injectable, isDevMode } from '@angular/core';
-import type * as SentryModule from '@sentry/angular';
+import type * as SentryModule from './sentry-sdk';
 import { environment } from '@web/shared/config';
 
 type SentrySdk = typeof SentryModule;
@@ -39,7 +39,7 @@ export function initSentry(): void {
 /** Загрузить SDK, когда приложение уже показано (или не стартовало — тогда сразу) */
 export function loadSentry(): Promise<void> {
   if (isDevMode()) return Promise.resolve();
-  loading ??= import('@sentry/angular')
+  loading ??= import('./sentry-sdk')
     .then((s) => {
       s.init({
         dsn: environment.sentryDsn,

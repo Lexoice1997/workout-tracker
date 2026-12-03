@@ -30,6 +30,9 @@
         <p class="rounded-2xl bg-warm-soft px-4 py-3 text-sm text-warm-text">
           {{ 'today.editingPast' | t: { date: store.date() } }} <a routerLink="/today" class="font-bold underline">{{ 'today.backToToday' | t }}</a>
         </p>
+      } @else if (store.streakStatus() === 'loading') {
+        <!-- место под серию: иначе она появится позже и сдвинет карточку тренировки (CLS) -->
+        <div class="h-[88px] animate-pulse rounded-card bg-surface" aria-hidden="true"></div>
       } @else if (store.streak(); as s) {
         <section [attr.aria-label]="'today.streakLabel' | t" class="flex items-center gap-3.5 rounded-card bg-surface px-4 py-3.5">
           <span class="flex size-11 shrink-0 items-center justify-center rounded-control bg-warm-soft text-warm">
@@ -47,7 +50,10 @@
         </section>
       }
 
-      @if (store.dayStatus() === 'ready') {
+      @if (store.dayStatus() === 'loading') {
+        <!-- место под совет: тот же приём, что и у серии -->
+        <div class="h-28 animate-pulse rounded-card bg-surface" aria-hidden="true"></div>
+      } @else if (store.dayStatus() === 'ready') {
         @if (store.tip(); as tip) {
           @if (!finished()) {
             <section [attr.aria-label]="'today.tipLabel' | t" class="flex flex-col gap-1.5 rounded-card bg-accent px-[18px] py-4 text-on-accent">
@@ -67,6 +73,8 @@
             <h2 class="font-display text-display-sm font-bold leading-tight">{{ dayTitle() }}</h2>
             @if (store.dayStatus() === 'ready') {
               <span class="text-sm text-muted">{{ 'today.exercises' | t: { n: store.cards().length } }} · {{ 'today.minutes' | t: { n: store.minutes() } }}</span>
+            } @else if (store.dayStatus() === 'loading') {
+              <span class="my-0.5 h-4 w-40 animate-pulse rounded-full bg-surface-2" aria-hidden="true"></span>
             }
           </div>
           @if (badge(); as b) {
@@ -76,7 +84,10 @@
 
         @switch (store.dayStatus()) {
           @case ('loading') {
-            <div class="h-24 animate-pulse rounded-tile bg-surface-2"></div>
+            <!-- по форме готовой карточки (главное упражнение, «дальше», кнопка): без скачка, когда придут данные -->
+            <div class="h-28 animate-pulse rounded-tile bg-surface-2" aria-hidden="true"></div>
+            <div class="h-10 animate-pulse rounded-inset bg-surface-2" aria-hidden="true"></div>
+            <div class="h-14 animate-pulse rounded-tile bg-surface-2" aria-hidden="true"></div>
           }
           @case ('error') {
             <p class="text-sm text-danger">{{ store.error() }}</p>

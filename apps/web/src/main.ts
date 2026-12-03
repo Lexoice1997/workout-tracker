@@ -14,8 +14,19 @@ applyColors(); // свои основной и дополнительный цв
 // Словарь языка и (в Telegram) SDK — параллельно, потом Angular. SDK читает #tgWebAppData до роутера
 Promise.all([loadLanguage(), loadTelegramSdk()])
   .then(() => bootstrapApplication(App, appConfig))
-  .catch((err: unknown) => {
-    console.error(err);
-    captureError(err); // приложение не стартовало — ErrorHandler Angular ещё не работает
-  })
-  .finally(() => void loadSentry()); // после первого кадра: SDK не в стартовом бандле
+  .then(
+    // SDK — когда браузер свободен: на медленной сети он не должен отнимать полосу у данных экрана и шрифтов
+    () => whenIdle(() => void loadSentry()),
+    (err: unknown) => {
+      console.error(err);
+      captureError(err); // приложение не стартовало — ErrorHandler Angular ещё не работает
+      void loadSentry(); // и отправить сразу
+    },
+  );
+
+/** После `load` и простоя (Safari без requestIdleCallback — через 3 с) */
+function whenIdle(run: () => void): void {
+  const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 5000 }) : setTimeout(run, 3000));
+  if (document.readyState === 'complete') idle();
+  else window.addEventListener('load', idle, { once: true });
+}

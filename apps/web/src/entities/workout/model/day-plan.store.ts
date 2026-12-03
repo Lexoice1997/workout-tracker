@@ -35,6 +35,7 @@ interface DayPlanState {
   readonly dayStatus: Status;
   readonly error: string | null;
   readonly workoutDates: readonly IsoDate[] | null;      // для серии недель; null — ещё не загрузили
+  readonly streakStatus: Status;                         // пока loading — экран держит место под серию (без сдвига раскладки)
   readonly cacheKey: string | null;                      // под каким ключом снимок экрана лежит в dayCache
 }
 
@@ -155,6 +156,7 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
     dayStatus: 'loading',
     error: null,
     workoutDates: null,
+    streakStatus: 'loading',
     cacheKey: null,
   }),
   withComputed(({ date, program, dayId, slots, lastNormal, todayLogs, workoutDates, extras, extraLast, swaps }) => {
@@ -413,8 +415,8 @@ export const DayPlanStore = signalStore( // без providedIn: живёт, по�
     /** Серия — украшение: не ждём и не роняем экран, если не загрузилась */
     function loadStreak(): void {
       repo.workoutDates(weeksAgo(todayLocal(), 26)).then(
-        (workoutDates) => patchState(store, { workoutDates }),
-        () => undefined,
+        (workoutDates) => patchState(store, { workoutDates, streakStatus: 'ready' }),
+        () => patchState(store, { streakStatus: 'error' }),
       );
     }
 
