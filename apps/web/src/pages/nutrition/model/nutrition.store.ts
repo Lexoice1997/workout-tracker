@@ -41,9 +41,13 @@ interface NutritionState {
   readonly water: readonly WaterLog[];
   readonly waterSettings: WaterSettings;
   readonly waterError: string | null;
-  /** Еда за 6 дней ДО выбранной даты (сам день — из meals: правки видны сразу); null — грузится или не загрузилось */
-  readonly weekBefore: readonly DatedMacros[] | null;
+  /** Еда за последние 7 дней до сегодня — окно графика не двигается при выборе дня; null — грузится или не загрузилось */
+  readonly weekMeals: readonly DatedMacros[] | null;
 }
+
+/** КБЖУ приёмов пищи одного дня в форме для недели */
+const dayMacros = (meals: readonly Meal[], date: IsoDate): DatedMacros[] =>
+  meals.filter((m) => m.date === date).map((m) => ({ date: m.date, ...m.totals }));
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -55,16 +59,17 @@ export const NutritionStore = signalStore(
     today: todayLocal(), date: todayLocal(), meals: [], targets: { kcal: null, protein: null },
     status: 'loading', error: null, ...CLOSED, aiMode: 'photo',
     editingTargets: false, confirmDeleteId: null, saving: false, recent: null, justSavedId: null,
-    water: [], waterSettings: { customMl: null, weightKg: null }, waterError: null, weekBefore: null,
+    water: [], waterSettings: { customMl: null, weightKg: null }, waterError: null, weekMeals: null,
   }),
-  withComputed(({ meals, date, today, targets, editingId, water, waterSettings, weekBefore }) => ({
-    /** Сводка «7 дней»: null — прошлые дни ещё не пришли (сводка из одного дня врала бы) */
+  withComputed(({ meals, date, today, targets, editingId, water, waterSettings, weekMeals, status }) => ({
+    /** Сводка «7 дней» — всегда до сегодня: тап по дню выбирает день, а график стоит на месте */
     week: computed(() => {
-      const before = weekBefore();
-      if (before === null) return null;
-      // только выбранный день: пока грузится новый, в meals ещё лежит прежний — не посчитать его дважды
-      const day = meals().filter((m) => m.date === date()).map((m): DatedMacros => ({ date: m.date, ...m.totals }));
-      return nutritionWeek([...before, ...day], date(), today(), targets());
+      const week = weekMeals();
+      if (week === null) return null;
+      // выбранный день — из meals, чтобы правки были видны сразу; пока он грузится — из снимка недели
+      if (status() !== 'ready') return nutritionWeek(week, today(), today(), targets());
+      const merged = [...week.filter((m) => m.date !== date()), ...dayMacros(meals(), date())];
+      return nutritionWeek(merged, today(), today(), targets());
     }),
     waterSummary: computed(() => {
       const s = waterSettings();
@@ -80,14 +85,13 @@ export const NutritionStore = signalStore(
 
     async function loadDay(date: IsoDate): Promise<void> {
       const id = ++requestId;
-      patchState(store, {
-        date, status: 'loading', error: null, ...CLOSED, confirmDeleteId: null, justSavedId: null, weekBefore: null,
-      });
-      // неделя — дополнение: не загрузилась (офлайн) — карточку просто не показываем
-      void repo.macrosBetween(addDays(date, -6), addDays(date, -1)).then(
-        (weekBefore) => id === requestId && patchState(store, { weekBefore }),
-        () => undefined,
-      );
+      // уходим с дня — его правки остаются в снимке недели (иначе график показал бы данные до правки)
+      const week = store.weekMeals();
+      if (week !== null && store.status() === 'ready') {
+        const prev = store.date();
+        patchState(store, { weekMeals: [...week.filter((m) => m.date !== prev), ...dayMacros(store.meals(), prev)] });
+      }
+      patchState(store, { date, status: 'loading', error: null, ...CLOSED, confirmDeleteId: null, justSavedId: null });
       // вода — не повод ронять экран питания: не загрузилась — покажем пусто
       void waterRepo.byDate(date).then(
         (water) => id === requestId && patchState(store, { water, waterError: null }),
@@ -103,6 +107,9 @@ export const NutritionStore = signalStore(
 
     return {
       async init(): Promise<void> {
+        // неделя — дополнение: грузим один раз, не загрузилась (офлайн) — карточку просто не показываем
+        const today = store.today();
+        void repo.macrosBetween(addDays(today, -6), today).then((weekMeals) => patchState(store, { weekMeals }), () => undefined);
         const [targets, waterSettings] = await Promise.all([
           repo.targets().catch(() => store.targets()),
           waterRepo.settings().catch(() => store.waterSettings()),
