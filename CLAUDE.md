@@ -43,6 +43,7 @@ apps/web/src/          Angular-приложение, Feature-Sliced Design
   shared/              без бизнес-смысла: ui/ (кнопки, шторка), lib/, api/ (supabase-клиент), i18n/, config/
 apps/web-e2e/          Playwright (в CI не гоняется — нужен живой бэкенд)
 libs/domain/           @tracker/domain — чистый TS: прогрессия, e1RM, питание, недели, советы. Без Angular и Supabase
+libs/i18n/             @tracker/i18n — словари ru·en·uz·kaa, перевод каталога, translate() без состояния (общие с RN)
 libs/design-tokens/    @tracker/design-tokens — цвета, скругления, шрифты (TS → generated/tokens.css для Tailwind; RN читает TS)
 libs/db-types/         @tracker/db-types — типы БД (supabase gen types / правка руками)
 docs/                  design-system.md (токены, скриншоты, a11y), react-native.md (план мобильного приложения)
@@ -55,7 +56,7 @@ supabase/functions/    Edge Functions, по папке на функцию
 - Слой импортирует только **нижние**: `app → pages → widgets → features → entities → shared`.
 - Между слайсами одного слоя импортов нет (`features/a` не знает про `features/b`).
 - Снаружи слайса — только через его `index.ts` (public API). `@web/shared/config`, а не `@web/shared/config/environment`.
-- Внутри приложения — алиасы `@web/*`, `@tracker/domain`, `@tracker/db-types`; относительные пути — только внутри своего слайса.
+- Внутри приложения — алиасы `@web/*`, `@tracker/domain`, `@tracker/i18n`, `@tracker/db-types`; относительные пути — только внутри своего слайса.
 - Формула, которую можно проверить тестом, живёт в `libs/domain`, а не в компоненте или сторе.
 
 ## Именование
@@ -98,16 +99,16 @@ supabase/functions/    Edge Functions, по папке на функцию
 
 ## i18n (ru · en · uz · kaa)
 
-- Любая строка интерфейса — через `t('key')` / `{{ 'key' | t }}`. Русский словарь (`locales/ru`) — эталон.
-- Новый ключ добавляешь **во все четыре** словаря: тип `Translation<typeof ru>` не скомпилируется без него, тест `i18n.spec.ts` сверит плейсхолдеры.
+- Любая строка интерфейса — через `t('key')` / `{{ 'key' | t }}` из `@web/shared/i18n`. Словари — `libs/i18n/src/locales`, русский (`ru`) — эталон.
+- Новый ключ добавляешь **во все четыре** словаря: тип `Translation<typeof ru>` не скомпилируется без него, тест `libs/i18n/src/dictionary.spec.ts` сверит ключи и плейсхолдеры.
 - Числовые строки — `Plural` (`{ one, few, many, other }`), число передаётся как `n`.
 - Не звать `t()` на верхнем уровне модуля — словарь грузится после импорта. В константах держи `TKey`.
 - Тексты из базы (каталог упражнений, шаблоны) переводит `tc()` в мапперах.
 
 ## Даты и время
 
-- Дата дня — `IsoDate` (`'YYYY-MM-DD'`) в поясе пользователя: `todayLocal()`. Никогда `new Date().toISOString().slice(0, 10)` для «сегодня».
-- Арифметика дат — `shared/lib/iso-date` (UTC-полночь, без сдвигов на час).
+- Дата дня — `IsoDate` (`'YYYY-MM-DD'`) в поясе пользователя: `todayLocal()` из `@tracker/domain`. Никогда `new Date().toISOString().slice(0, 10)` для «сегодня».
+- Арифметика дат — `addDays` / `addMonths` / … из `@tracker/domain` (`libs/domain/src/date`, UTC-полночь, без сдвигов на час).
 - На сервере день считается по `profiles.timezone` (по умолчанию `Asia/Tashkent`).
 
 ## База (Supabase)

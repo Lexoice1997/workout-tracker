@@ -1,7 +1,7 @@
 // apps/web/src/features/export-data/ui/export-buttons.ts — скачать всё в JSON (бэкап) или таблицы CSV: тренировки, питание, тело
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { todayLocal } from '@tracker/domain';
 import { t, TPipe, type TKey } from '@web/shared/i18n';
-import { todayLocal } from '@web/shared/lib/local-date';
 import { UiButton } from '@web/shared/ui';
 import { ExportSource } from '../api/export-source';
 import { bodyCsv, exportFileName, mealsCsv, toCsv, type CsvKind, type ExportBundle } from '../model/export';

@@ -1,10 +1,10 @@
 // apps/web/src/features/log-body-metric/ui/body-metric-form.ts — новый замер / правка замера
 import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
+import { todayLocal } from '@tracker/domain';
 import type { BodyField } from '@tracker/domain';
 import type { BodyMetric, BodyMetricInput } from '@web/entities/body-metric';
 import { TPipe, type TKey } from '@web/shared/i18n';
 import { formatKg } from '@web/shared/lib/format';
-import { todayLocal } from '@web/shared/lib/local-date';
 import { UiButton, UiDatePicker, parseDecimal } from '@web/shared/ui';
 
 interface FieldDef {

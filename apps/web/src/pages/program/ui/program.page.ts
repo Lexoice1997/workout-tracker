@@ -1,7 +1,7 @@
 // apps/web/src/pages/program/ui/program.page.ts — полный редактор: цикл, дни, упражнения, порядок
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, Injector, input, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { cycleWeek } from '@tracker/domain';
+import { cycleWeek, todayLocal } from '@tracker/domain';
 import { ProgramRepository, SupabaseProgramRepository, type ProgramSlot } from '@web/entities/program';
 import { ExercisePicker } from '@web/features/add-exercise';
 import { CycleForm } from '@web/features/edit-cycle';
@@ -10,7 +10,6 @@ import { SlotForm } from '@web/features/edit-slot';
 import { TemplatePicker } from '@web/features/pick-template';
 import { LOCALE, t, TPipe } from '@web/shared/i18n';
 import { formatKg, formatScheme, weekdayShort } from '@web/shared/lib/format';
-import { todayLocal } from '@web/shared/lib/local-date';
 import { UiButton, UiSheet } from '@web/shared/ui';
 import { ProgramStore } from '../model/program.store';
 import { ExerciseThumb } from '@web/entities/exercise';

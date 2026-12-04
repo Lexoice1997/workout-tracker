@@ -1,9 +1,8 @@
 // apps/web/src/features/edit-goal/ui/goal-form.ts — создать / изменить / убрать цель
 import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
+import { addDays, addMonths, todayLocal } from '@tracker/domain';
 import type { ExerciseOption, GoalInput, GoalItem } from '@web/entities/goal';
 import { TPipe, t } from '@web/shared/i18n';
-import { todayLocal } from '@web/shared/lib/local-date';
-import { addDays, addMonths } from '@web/shared/lib/iso-date';
 import { UiButton, UiDatePicker, UiNumberInput, UiStepper, type DatePreset } from '@web/shared/ui';
 
 @Component({

@@ -4,13 +4,12 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, watchState, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import {
-  cycleWeek, decide, isDeloadWeek, isoWeekday, nextPlan, pickDay, relevantLast, trainingStreak,
+  cycleWeek, decide, isDeloadWeek, isoWeekday, nextPlan, pickDay, relevantLast, todayLocal, trainingStreak,
   type ActiveProgram, type Exercise, type IsoDate, type Plan, type PlanSlot, type SetLog, type Workout,
 } from '@tracker/domain';
 import { LOCALE, t } from '@web/shared/i18n';
 import { formatKg } from '@web/shared/lib/format';
 import { MemoryCache } from '@web/shared/lib/memory-cache';
-import { todayLocal } from '@web/shared/lib/local-date';
 import { uuid } from '@web/shared/lib/uuid';
 import { catchError, EMPTY, from, pipe, switchMap, tap } from 'rxjs';
 import { WorkoutRepository } from '../api/workout.repository';

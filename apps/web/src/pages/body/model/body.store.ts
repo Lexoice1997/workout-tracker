@@ -1,11 +1,9 @@
 // apps/web/src/pages/body/model/body.store.ts — @ngrx/signals 22
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
-import { bodySummary, weightKcalTrend, type DatedKcal } from '@tracker/domain';
+import { addDays, bodySummary, todayLocal, weightKcalTrend, type DatedKcal } from '@tracker/domain';
 import { MealRepository } from '@web/entities/meal';
 import { BodyMetricRepository, type BodyMetric, type BodyMetricInput } from '@web/entities/body-metric';
-import { addDays } from '@web/shared/lib/iso-date';
-import { todayLocal } from '@web/shared/lib/local-date';
 
 /** Недель на графике «вес и калории» */
 const TREND_WEEKS = 12;

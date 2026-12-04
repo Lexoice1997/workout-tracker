@@ -3,15 +3,14 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import {
-  calendarMonth, logVolume, monthFirst, monthLast, monthOf, shiftMonth, trainingStreak, waterTarget,
+  addDays, calendarMonth, logVolume, monthFirst, monthLast, monthOf, shiftMonth, todayLocal, trainingStreak,
+  waterTarget,
   type DatedKcal, type IsoDate,
 } from '@tracker/domain';
 import { BodyMetricRepository, type BodyMetric } from '@web/entities/body-metric';
 import { MealRepository } from '@web/entities/meal';
 import { WaterRepository, type WaterLog, type WaterSettings } from '@web/entities/water';
 import { WorkoutRepository, type HistoryEntry } from '@web/entities/workout';
-import { addDays } from '@web/shared/lib/iso-date';
-import { todayLocal } from '@web/shared/lib/local-date';
 import { catchError, EMPTY, from, pipe, switchMap, tap } from 'rxjs';
 
 interface CalendarState {

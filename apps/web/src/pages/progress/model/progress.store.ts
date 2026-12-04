@@ -2,12 +2,11 @@
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import {
-  e1rm, forecast, goalChart, progressSeries, revision, weekStart,
+  addDays, e1rm, forecast, goalChart, progressSeries, revision, todayLocal, weekStart,
   type Forecast, type GoalChartModel, type Revision,
 } from '@tracker/domain';
 import { GoalRepository, type ExerciseLog, type ExerciseOption, type GoalInput, type GoalItem, type TrainingCycle } from '@web/entities/goal';
 import { draftStorage } from '@web/shared/lib/draft-storage';
-import { todayLocal } from '@web/shared/lib/local-date';
 
 const HISTORY_DAYS = 26 * 7; // темп — по 4 неделям, график — полгода
 
@@ -40,8 +39,6 @@ const dismissKey = (goalId: string, today: string) => `goal-revision:${goalId}:$
 const DISMISSED = 'goal-revision-dismissed';
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-const minusDays = (date: string, days: number): string =>
-  new Date(Date.parse(date) - days * 86_400_000).toISOString().slice(0, 10);
 
 export const ProgressStore = signalStore(
   withState<ProgressState>({
@@ -74,7 +71,7 @@ export const ProgressStore = signalStore(
   })),
   withMethods((store, repo = inject(GoalRepository)) => {
     const loadLogs = async (goals: readonly GoalItem[]) =>
-      repo.logs(goals.map((g) => g.goal.exerciseId), minusDays(store.today(), HISTORY_DAYS));
+      repo.logs(goals.map((g) => g.goal.exerciseId), addDays(store.today(), -HISTORY_DAYS));
 
     return {
       async load(): Promise<void> {

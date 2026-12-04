@@ -1,4 +1,4 @@
-// apps/web/src/shared/i18n/content-data.ts — переводы текстов из базы (en · uz · kaa).
+// libs/i18n/src/content-data.ts — переводы текстов из базы (en · uz · kaa).
 // Отдельный чанк: грузится вместе со словарём только не для русского — русскоязычным он не нужен.
 export type Pair = readonly [en: string, uz: string, kaa: string];
 

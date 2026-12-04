@@ -3,10 +3,9 @@
 import { inject, Injectable } from '@angular/core';
 import { FunctionsHttpError } from '@supabase/functions-js';
 import type { Json } from '@tracker/db-types';
-import { weeklyFacts, type IsoDate, type WeeklyFacts, type WeeklyWorkout } from '@tracker/domain';
+import { addDays, weeklyFacts, type IsoDate, type WeeklyFacts, type WeeklyWorkout } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
 import { lang, tc } from '@web/shared/i18n';
-import { addDays } from '@web/shared/lib/iso-date';
 import type { GenerateResult, ReportBody, WeeklyReport } from '../model/weekly-report.types';
 
 const COLUMNS = 'id, week_start, facts, body, created_at';

@@ -1,6 +1,6 @@
 // libs/domain/src/body/body-metrics.spec.ts — vitest
 import { describe, expect, it } from 'vitest';
-import { addMonths, bodySummary, chestWaistGap, verdict, type BodyMetric } from './body-metrics';
+import { bodySummary, chestWaistGap, verdict, type BodyMetric } from './body-metrics';
 
 const m = (date: string, p: Partial<BodyMetric> = {}): BodyMetric => ({
   id: date, date, weightKg: null, waistCm: null, chestCm: null, bicepsRCm: null, bicepsLCm: null, ...p,
@@ -22,15 +22,6 @@ describe('verdict', () => {
     expect(verdict('chestCm', -1)).toBe('worse');
     expect(verdict('weightKg', -2)).toBe('neutral');
     expect(verdict('bicepsRCm', 0)).toBe('same');
-  });
-});
-
-describe('addMonths', () => {
-  it('обычный месяц', () => expect(addMonths('2026-11-01', 1)).toBe('2026-12-01'));
-  it('через год', () => expect(addMonths('2026-12-15', 1)).toBe('2027-01-15'));
-  it('31 января → конец февраля', () => {
-    expect(addMonths('2027-01-31', 1)).toBe('2027-02-28');
-    expect(addMonths('2028-01-31', 1)).toBe('2028-02-29');
   });
 });
 

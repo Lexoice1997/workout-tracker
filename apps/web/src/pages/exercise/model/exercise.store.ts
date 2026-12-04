@@ -3,13 +3,11 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import {
-  exerciseSeries, isBodyweightHistory, personalRecords,
+  addMonths, exerciseSeries, isBodyweightHistory, personalRecords, todayLocal,
   type DatedLog, type ExerciseRecords, type IsoDate, type SeriesMetric,
 } from '@tracker/domain';
 import { ExerciseRepository, type ExerciseDetail, type ExerciseSession } from '@web/entities/exercise';
 import { lang } from '@web/shared/i18n';
-import { addMonths } from '@web/shared/lib/iso-date';
-import { todayLocal } from '@web/shared/lib/local-date';
 import { catchError, EMPTY, from, pipe, switchMap, tap } from 'rxjs';
 import { loadTechnique, type Technique } from '../lib/technique';
 

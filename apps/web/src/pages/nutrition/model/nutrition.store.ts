@@ -2,12 +2,10 @@
 // Добавление и правка еды — в нижней шторке: меню → (фото/текст через ИИ | вручную | повторить) → форма → сохранить.
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
-import { daySummary, slotByHour, waterDay, waterTarget, type IsoDate } from '@tracker/domain';
+import { addDays, daySummary, slotByHour, todayLocal, waterDay, waterTarget, type IsoDate } from '@tracker/domain';
 import { MealRepository, type Meal, type MealDraft, type MealInput, type NutritionTargets } from '@web/entities/meal';
 import { WaterRepository, type WaterLog, type WaterSettings } from '@web/entities/water';
 import type { MealAiMode, MealAiResult } from '@web/features/log-meal';
-import { addDays } from '@web/shared/lib/iso-date';
-import { todayLocal } from '@web/shared/lib/local-date';
 
 /** Шаг шторки: меню действий, ИИ (фото/текст), форма приёма пищи, недавние блюда, калькулятор нормы */
 export type MealSheet = 'menu' | 'ai' | 'form' | 'recent' | 'calc';

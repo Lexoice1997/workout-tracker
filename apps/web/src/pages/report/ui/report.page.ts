@@ -2,13 +2,11 @@
 // Отчёт один на неделю: открыл страницу — если его ещё нет и есть что разбирать, приложение само попросит ИИ.
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { reportWeek, type IsoDate, type WeeklyFacts } from '@tracker/domain';
+import { addDays, reportWeek, todayLocal, type IsoDate, type WeeklyFacts } from '@tracker/domain';
 import { ReportError, WeeklyReportRepository } from '../api/weekly-report.repository';
 import type { WeeklyReport } from '../model/weekly-report.types';
 import { TPipe, t } from '@web/shared/i18n';
 import { formatInt, formatKg, formatWeekRange } from '@web/shared/lib/format';
-import { addDays } from '@web/shared/lib/iso-date';
-import { todayLocal } from '@web/shared/lib/local-date';
 
 type Status = 'loading' | 'ready' | 'generating' | 'empty' | 'error';
 

@@ -2,7 +2,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  ageFromBirthYear, calcTargets, isValidBody, waterTarget, type Activity, type Sex,
+  ageFromBirthYear, calcTargets, isValidBody, todayLocal, waterTarget,
+  type Activity, type Sex,
 } from '@tracker/domain';
 import { BodyMetricRepository, SupabaseBodyMetricRepository } from '@web/entities/body-metric';
 import { BodyProfileRepository } from '@web/entities/profile';
@@ -12,7 +13,6 @@ import {
 import { LOCALE, TPipe, type TKey } from '@web/shared/i18n';
 import { formatInt, weekdayShort } from '@web/shared/lib/format';
 import { parseDecimal } from '@web/shared/ui';
-import { todayLocal } from '@web/shared/lib/local-date';
 
 type Goal = TrainingPreferences['goal'];
 type Experience = TrainingPreferences['experience'];

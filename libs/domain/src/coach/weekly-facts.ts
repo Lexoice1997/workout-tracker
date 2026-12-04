@@ -1,13 +1,12 @@
 // libs/domain/src/coach/weekly-facts.ts — @tracker/domain: цифры недели для отчёта.
 // Факты считает код (точно и бесплатно), ИИ получает только их и пишет текст — придумать рекорд он не может.
+import { addDays } from '../date/iso-date';
 import type { IsoDate } from '../models';
 import type { Macros, NutritionTargets } from '../nutrition/nutrition';
 import { bestE1rm } from '../goals/weekly-best';
 import { setWeights } from '../progression/progression';
 import { weekStart as mondayOf } from '../schedule/week';
 
-const DAY_MS = 86_400_000;
-const addDays = (d: IsoDate, n: number): IsoDate => new Date(Date.parse(d) + n * DAY_MS).toISOString().slice(0, 10);
 const r0 = (n: number) => Math.round(n);
 const r1 = (n: number) => Math.round(n * 10) / 10;
 

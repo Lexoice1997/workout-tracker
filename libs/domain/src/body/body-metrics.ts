@@ -1,4 +1,5 @@
 // libs/domain/src/body/body-metrics.ts — @tracker/domain: замеры тела, чистый TS
+import { addMonths } from '../date/iso-date';
 import type { IsoDate } from '../models';
 
 export interface BodyMetric {
@@ -58,15 +59,6 @@ export function verdict(field: BodyField, delta: number): Verdict {
   const dir = GOOD_DIRECTION[field];
   if (dir === 0) return 'neutral';
   return Math.sign(delta) === dir ? 'better' : 'worse';
-}
-
-/** '2026-11-01' + 1 мес → '2026-12-01'; 31 января → 28/29 февраля (не 3 марта, как у Date) */
-export function addMonths(date: IsoDate, months: number): IsoDate {
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  const first = new Date(Date.UTC(y, m - 1 + months, 1));
-  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-  first.setUTCDate(Math.min(d, lastDay));
-  return first.toISOString().slice(0, 10);
 }
 
 /** По возрастанию даты; исходный массив не трогаем */
