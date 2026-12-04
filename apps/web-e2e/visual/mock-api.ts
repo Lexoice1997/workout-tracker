@@ -66,6 +66,12 @@ const MEALS = [
   { id: 'm2', date: TODAY, slot: 'lunch', title: 'Плов', items: [{ name: 'Плов', grams: 350, kcal: 690, protein: 24, fat: 30, carbs: 80 }], kcal: 690, protein_g: 24, fat_g: 30, carbs_g: 80, source: 'photo', note: null, created_at: `${TODAY}T08:20:00Z` },
 ];
 
+/** Сводка «7 дней» на экране питания: прошлые дни недели (сегодняшний — из MEALS) */
+const WEEK_MEALS = ([
+  ['2026-11-27', 2480, 150, 80, 280], ['2026-11-28', 2950, 120, 120, 330], ['2026-11-30', 2350, 160, 70, 260],
+  ['2026-12-01', 2550, 140, 85, 290], ['2026-12-02', 1900, 110, 60, 230],
+] as const).map(([date, kcal, protein_g, fat_g, carbs_g]) => ({ date, kcal, protein_g, fat_g, carbs_g }));
+
 const PROFILE = {
   display_name: 'Азамат', kcal_target: 2500, protein_target_g: 150, rest_default_sec: 120, rest_vibrate: true,
   notify_workout: false, notify_food: false, notify_workout_hour: 18, notify_food_hour: 21, notify_weekly: false,
@@ -89,7 +95,8 @@ function respond(url: string, single: boolean): unknown {
       // тренировки на сегодня ещё нет: maybeSingle ждёт пустой массив (а не историю — иначе «multiple rows»)
       if (single || url.includes('date=eq.')) return single ? null : [];
       return HISTORY;
-    case 'meals': return MEALS;
+    // macrosBetween() — единственный запрос еды с белком в select и диапазоном дат
+    case 'meals': return url.includes('protein_g') && url.includes('date=gte.') ? WEEK_MEALS : MEALS;
     default: return single ? null : [];
   }
 }

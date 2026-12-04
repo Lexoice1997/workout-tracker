@@ -1,5 +1,5 @@
 // apps/web/src/entities/meal/api/meal.repository.ts — контракт
-import type { DatedKcal, IsoDate } from '@tracker/domain';
+import type { DatedKcal, DatedMacros, IsoDate } from '@tracker/domain';
 import type { Meal, MealInput, NutritionTargets } from '../model/meal.types';
 
 export abstract class MealRepository {
@@ -12,6 +12,8 @@ export abstract class MealRepository {
   abstract recent(limit?: number): Promise<Meal[]>;
   /** Ккал каждого приёма пищи с даты (включительно) — для графика «вес и калории» */
   abstract kcalSince(from: IsoDate): Promise<DatedKcal[]>;
+  /** КБЖУ каждого приёма пищи за даты from…to (включительно) — для сводки «7 дней» */
+  abstract macrosBetween(from: IsoDate, to: IsoDate): Promise<DatedMacros[]>;
   abstract targets(): Promise<NutritionTargets>;
   abstract saveTargets(t: NutritionTargets): Promise<NutritionTargets>;
 }

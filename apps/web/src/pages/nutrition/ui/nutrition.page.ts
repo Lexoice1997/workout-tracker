@@ -1,19 +1,28 @@
 // apps/web/src/pages/nutrition/ui/nutrition.page.ts — питание за день: кольцо калорий, белок, записи
 // Еду можно записать по фото или текстом (ИИ считает черновик КБЖУ), вручную или повтором недавнего.
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { waterTarget, type Meal } from '@tracker/domain';
+import { waterTarget, weekdayMon0, type Meal } from '@tracker/domain';
 import { MealRepository, OfflineMealRepository } from '@web/entities/meal';
 import { OfflineWaterRepository, WaterRepository } from '@web/entities/water';
 import { TargetsCalculator } from '@web/features/calc-targets';
 import { MealAi, MealForm } from '@web/features/log-meal';
 import { LOCALE, TPipe, t } from '@web/shared/i18n';
-import { formatDateLabel, formatInt } from '@web/shared/lib/format';
+import { formatDateLabel, formatInt, weekdayShort } from '@web/shared/lib/format';
 import { UiButton, UiSheet, parseDecimal } from '@web/shared/ui';
 import { NutritionStore, type MealSheet } from '../model/nutrition.store';
 
 const TIME = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
 const LITERS = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
 const RING = 2 * Math.PI * 52; // длина окружности кольца r=52
+
+/** Столбик дня в карточке «7 дней» */
+interface WeekBar {
+  readonly date: string;
+  readonly label: string;
+  readonly height: number; // % высоты графика
+  readonly cls: string;
+  readonly current: boolean;
+}
 
 @Component({
   selector: 'app-nutrition-page',
@@ -69,6 +78,39 @@ export class NutritionPage {
     const p = this.store.summary().protein;
     if (p.left === null) return '';
     return p.left > 0 ? t('nutrition.proteinLeft', { grams: formatInt(Math.ceil(p.left)) }) : t('nutrition.proteinDone');
+  });
+
+  /** Шкала графика недели: норма — на ~80 % высоты, чтобы перебор было видно; без нормы — по максимуму */
+  private readonly weekScale = computed(() => {
+    const wk = this.store.week();
+    const max = Math.max(0, ...(wk?.days.map((d) => d.kcal) ?? []));
+    const target = this.store.targets().kcal ?? 0;
+    return Math.max(max, target * 1.25, 1);
+  });
+
+  protected readonly weekTargetLine = computed(() => {
+    const target = this.store.targets().kcal;
+    return target ? (target / this.weekScale()) * 100 : null;
+  });
+
+  protected readonly weekBars = computed<readonly WeekBar[]>(() =>
+    (this.store.week()?.days ?? []).map((d) => ({
+      date: d.date,
+      label: weekdayShort(weekdayMon0(d.date) + 1),
+      // пустой день — тонкая полоска трека, а не пустота: видно, что день был
+      height: d.logged ? Math.max(6, (d.kcal / this.weekScale()) * 100) : 4,
+      // вне нормы — тёплым, в норме или без нормы — акцентом; идущий день — бледнее
+      cls: !d.logged ? 'bg-track' : d.open ? 'bg-accent/40' : d.kcalOk === false ? 'bg-warm' : 'bg-accent',
+      current: d.date === this.store.date(),
+    })),
+  );
+
+  protected readonly weekChartLabel = computed(() => {
+    const days = (this.store.week()?.days ?? []).map((d) => {
+      const day = weekdayShort(weekdayMon0(d.date) + 1);
+      return d.logged ? t('nutritionWeek.dayValue', { day, kcal: formatInt(d.kcal) }) : t('nutritionWeek.dayEmpty', { day });
+    });
+    return t('nutritionWeek.chartLabel', { days: days.join(', ') });
   });
 
   protected sheetTitle(step: MealSheet): string {

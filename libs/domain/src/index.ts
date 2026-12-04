@@ -22,3 +22,4 @@ export * from './nutrition/weight-kcal';
 export * from './goals/records';
 export * from './goals/exercise-series';
 export * from './progression/rest';
+export * from './nutrition/nutrition-week';

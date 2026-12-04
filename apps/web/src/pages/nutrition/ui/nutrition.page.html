@@ -118,6 +118,65 @@
     @if (store.waterError(); as e) { <p role="alert" class="text-sm text-danger">{{ 'common.notSaved' | t: { error: e } }}</p> }
   </section>
 
+  <!-- 7 дней: один день мало что говорит — средние, попадание в норму, доли БЖУ -->
+  @if (store.week(); as wk) {
+    <section aria-labelledby="nu-week" class="flex flex-col gap-3 rounded-card bg-surface p-4">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 id="nu-week" class="text-body font-extrabold">{{ 'nutritionWeek.title' | t }}</h2>
+        @if (wk.avgKcal !== null) {
+          <span class="text-sm font-bold text-muted tabular-nums">{{ 'nutritionWeek.avgKcal' | t: { kcal: int(wk.avgKcal) } }}</span>
+        }
+      </div>
+      @if (wk.countedDays === 0 && !wk.days[6]?.logged) {
+        <p class="text-caption text-muted">{{ 'nutritionWeek.empty' | t }}</p>
+      } @else {
+        <div class="relative flex h-24 items-end gap-1.5" role="img" [attr.aria-label]="weekChartLabel()">
+          @if (weekTargetLine(); as line) {
+            <div class="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted/60" [style.bottom.%]="line" aria-hidden="true"></div>
+          }
+          @for (b of weekBars(); track b.date) {
+            <div class="flex h-full flex-1 flex-col items-center justify-end gap-1" aria-hidden="true">
+              <div class="w-full max-w-7 rounded-chip" [class]="b.cls" [style.height.%]="b.height"></div>
+            </div>
+          }
+        </div>
+        <div class="flex gap-1.5" aria-hidden="true">
+          @for (b of weekBars(); track b.date) {
+            <span class="flex-1 text-center text-micro font-bold" [class]="b.current ? 'text-ink' : 'text-muted'">{{ b.label }}</span>
+          }
+        </div>
+        <ul class="flex flex-col gap-1 text-caption text-muted tabular-nums">
+          @if (wk.kcalOkDays !== null && wk.countedDays > 0) {
+            <li>{{ 'nutritionWeek.kcalOk' | t: { ok: wk.kcalOkDays, n: wk.countedDays } }}</li>
+          }
+          @if (wk.proteinOkDays !== null && wk.countedDays > 0) {
+            <li>{{ 'nutritionWeek.proteinOk' | t: { ok: wk.proteinOkDays, n: wk.countedDays } }}</li>
+          }
+          @if (wk.avgProtein !== null) {
+            <li>{{ 'nutritionWeek.avgProtein' | t: { grams: int(wk.avgProtein) } }}</li>
+          }
+          @if (wk.days[6]?.open && wk.days[6]?.logged) {
+            <li>{{ 'nutritionWeek.openDay' | t }}</li>
+          }
+        </ul>
+        @if (wk.split; as sp) {
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-baseline justify-between gap-2 text-caption">
+              <span class="font-bold">{{ 'nutritionWeek.split' | t }}</span>
+              <span class="text-muted tabular-nums" aria-hidden="true">{{ 'nutritionWeek.splitValue' | t: { protein: sp.protein, fat: sp.fat, carbs: sp.carbs } }}</span>
+            </div>
+            <div class="flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img"
+                 [attr.aria-label]="'nutritionWeek.splitLabel' | t: { protein: sp.protein, fat: sp.fat, carbs: sp.carbs }">
+              <div class="h-full bg-warm" [style.width.%]="sp.protein"></div>
+              <div class="h-full bg-accent" [style.width.%]="sp.fat"></div>
+              <div class="h-full bg-water" [style.width.%]="sp.carbs"></div>
+            </div>
+          </div>
+        }
+      }
+    </section>
+  }
+
   <!-- Записи -->
   <section aria-labelledby="nu-list" class="flex flex-col gap-1">
     <h2 id="nu-list" class="text-xs font-extrabold uppercase tracking-label text-muted mt-1 mb-0.5 px-1">{{ 'nutrition.entries' | t }}</h2>

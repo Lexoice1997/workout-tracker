@@ -2,7 +2,9 @@
 // Добавление и правка еды — в нижней шторке: меню → (фото/текст через ИИ | вручную | повторить) → форма → сохранить.
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
-import { addDays, daySummary, slotByHour, todayLocal, waterDay, waterTarget, type IsoDate } from '@tracker/domain';
+import {
+  addDays, daySummary, nutritionWeek, slotByHour, todayLocal, waterDay, waterTarget, type DatedMacros, type IsoDate,
+} from '@tracker/domain';
 import { MealRepository, type Meal, type MealDraft, type MealInput, type NutritionTargets } from '@web/entities/meal';
 import { WaterRepository, type WaterLog, type WaterSettings } from '@web/entities/water';
 import type { MealAiMode, MealAiResult } from '@web/features/log-meal';
@@ -39,6 +41,8 @@ interface NutritionState {
   readonly water: readonly WaterLog[];
   readonly waterSettings: WaterSettings;
   readonly waterError: string | null;
+  /** Еда за 6 дней ДО выбранной даты (сам день — из meals: правки видны сразу); null — грузится или не загрузилось */
+  readonly weekBefore: readonly DatedMacros[] | null;
 }
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -51,9 +55,17 @@ export const NutritionStore = signalStore(
     today: todayLocal(), date: todayLocal(), meals: [], targets: { kcal: null, protein: null },
     status: 'loading', error: null, ...CLOSED, aiMode: 'photo',
     editingTargets: false, confirmDeleteId: null, saving: false, recent: null, justSavedId: null,
-    water: [], waterSettings: { customMl: null, weightKg: null }, waterError: null,
+    water: [], waterSettings: { customMl: null, weightKg: null }, waterError: null, weekBefore: null,
   }),
-  withComputed(({ meals, date, today, targets, editingId, water, waterSettings }) => ({
+  withComputed(({ meals, date, today, targets, editingId, water, waterSettings, weekBefore }) => ({
+    /** Сводка «7 дней»: null — прошлые дни ещё не пришли (сводка из одного дня врала бы) */
+    week: computed(() => {
+      const before = weekBefore();
+      if (before === null) return null;
+      // только выбранный день: пока грузится новый, в meals ещё лежит прежний — не посчитать его дважды
+      const day = meals().filter((m) => m.date === date()).map((m): DatedMacros => ({ date: m.date, ...m.totals }));
+      return nutritionWeek([...before, ...day], date(), today(), targets());
+    }),
     waterSummary: computed(() => {
       const s = waterSettings();
       return waterDay(water().map((w) => w.ml), waterTarget(s.customMl, s.weightKg));
@@ -68,7 +80,14 @@ export const NutritionStore = signalStore(
 
     async function loadDay(date: IsoDate): Promise<void> {
       const id = ++requestId;
-      patchState(store, { date, status: 'loading', error: null, ...CLOSED, confirmDeleteId: null, justSavedId: null });
+      patchState(store, {
+        date, status: 'loading', error: null, ...CLOSED, confirmDeleteId: null, justSavedId: null, weekBefore: null,
+      });
+      // неделя — дополнение: не загрузилась (офлайн) — карточку просто не показываем
+      void repo.macrosBetween(addDays(date, -6), addDays(date, -1)).then(
+        (weekBefore) => id === requestId && patchState(store, { weekBefore }),
+        () => undefined,
+      );
       // вода — не повод ронять экран питания: не загрузилась — покажем пусто
       void waterRepo.byDate(date).then(
         (water) => id === requestId && patchState(store, { water, waterError: null }),

@@ -1,7 +1,7 @@
 // apps/web/src/entities/meal/api/supabase-meal.repository.ts — supabase-js 2.x
 import { inject, Injectable } from '@angular/core';
 import type { Json, Tables, TablesInsert } from '@tracker/db-types';
-import { MEAL_SLOTS, sumMacros, type DatedKcal, type IsoDate } from '@tracker/domain';
+import { MEAL_SLOTS, sumMacros, type DatedKcal, type DatedMacros, type IsoDate } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
 import { LOCALE, t } from '@web/shared/i18n';
 import type { Meal, MealInput, MealItem, MealSlot, NutritionTargets } from '../model/meal.types';
@@ -103,6 +103,16 @@ export class SupabaseMealRepository extends MealRepository {
     const { data, error } = await this.sb.from('meals').select('date, kcal').gte('date', from).order('date');
     if (error) throw new Error(error.message);
     return (data ?? []).map((r) => ({ date: r.date, kcal: n(r.kcal) }));
+  }
+
+  override async macrosBetween(from: IsoDate, to: IsoDate): Promise<DatedMacros[]> {
+    const { data, error } = await this.sb
+      .from('meals')
+      .select('date, kcal, protein_g, fat_g, carbs_g')
+      .gte('date', from)
+      .lte('date', to);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((r) => ({ date: r.date, kcal: n(r.kcal), protein: n(r.protein_g), fat: n(r.fat_g), carbs: n(r.carbs_g) }));
   }
 
   override async targets(): Promise<NutritionTargets> {
