@@ -23,3 +23,4 @@ export * from './goals/records';
 export * from './goals/exercise-series';
 export * from './progression/rest';
 export * from './nutrition/nutrition-week';
+export * from './progression/muscle-volume';

@@ -52,7 +52,7 @@ const log = (id: string, w: string, exId: string, sort: number, kg: number, reps
   id, workout_id: w, program_exercise_id: `s${sort}`, exercise_id: exId, rep_min: 8, rep_max: 12, weight_kg: kg, reps, weights: null,
   exercises: { name: ex(exId)[1] }, program_exercises: { sort },
 });
-const workout = (id: string, date: string, logs: unknown[]) => ({
+const workout = (id: string, date: string, logs: ReturnType<typeof log>[]) => ({
   id, day_id: 'd1', day_title: 'Верх A', date, is_deload: false, cardio_min: null, note: null, finished_at: `${date}T15:00:00Z`, set_logs: logs,
 });
 const HISTORY = [
@@ -60,6 +60,16 @@ const HISTORY = [
   workout('w2', '2026-11-19', [log('d', 'w2', 'bench', 1, 75, [10, 10, 9]), log('e', 'w2', 'incl', 2, 24, [11, 10, 10])]),
   workout('w1', '2026-11-12', [log('g', 'w1', 'bench', 1, 72.5, [12, 10, 10]), log('h', 'w1', 'squat', 1, 100, [8, 8, 6])]),
 ];
+
+/** Объём по мышцам на экране прогресса: логи истории с мышцами упражнений */
+const MUSCLE_OF: Readonly<Record<string, readonly [string, readonly string[]]>> = {
+  bench: ['chest', ['triceps', 'shoulders']], incl: ['chest', ['shoulders', 'triceps']], fly: ['chest', []],
+  row: ['back', ['biceps']], pull: ['back', ['biceps']], squat: ['quads', ['glutes', 'hamstrings']],
+};
+const MUSCLE_LOGS = HISTORY.flatMap((w) => w.set_logs.map((l) => {
+  const [muscle, secondary] = MUSCLE_OF[l.exercise_id] ?? [null, []];
+  return { reps: l.reps, workouts: { date: w.date, is_deload: false }, exercises: { muscle, secondary_muscles: secondary } };
+}));
 
 const MEALS = [
   { id: 'm1', date: TODAY, slot: 'breakfast', title: 'Овсянка с бананом', items: [{ name: 'Овсянка', grams: 250, kcal: 310, protein: 11, fat: 6, carbs: 52 }], kcal: 410, protein_g: 14, fat_g: 7, carbs_g: 72, source: 'manual', note: null, created_at: `${TODAY}T03:10:00Z` },
@@ -97,6 +107,8 @@ function respond(url: string, single: boolean): unknown {
       return HISTORY;
     // macrosBetween() — единственный запрос еды с белком в select и диапазоном дат
     case 'meals': return url.includes('protein_g') && url.includes('date=gte.') ? WEEK_MEALS : MEALS;
+    // только объём по мышцам: логи целей и упражнений оставляем пустыми, как было в эталонах
+    case 'set_logs': return url.includes('secondary_muscles') ? MUSCLE_LOGS : [];
     default: return single ? null : [];
   }
 }

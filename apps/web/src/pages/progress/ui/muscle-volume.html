@@ -1,0 +1,35 @@
+<!-- apps/web/src/pages/progress/ui/muscle-volume.html — шаблон muscle-volume.ts -->
+<section aria-labelledby="pr-volume" class="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
+  <div class="flex flex-col gap-1">
+    <h2 id="pr-volume" class="text-body font-semibold">{{ 'muscleVolume.title' | t }}</h2>
+    <p class="text-caption text-muted">
+      {{ summary().weeks ? ('muscleVolume.subtitle' | t: { n: summary().weeks }) : ('muscleVolume.subtitleNew' | t) }}
+    </p>
+  </div>
+  @if (rows().length) {
+    <ul class="flex flex-col gap-3">
+      @for (r of rows(); track r.muscle) {
+        <li class="flex flex-col gap-1.5">
+          <span class="sr-only">{{ r.label }}</span>
+          <div class="flex items-baseline justify-between gap-2" aria-hidden="true">
+            <span class="text-sm font-semibold">{{ r.muscle }}</span>
+            <span class="flex items-baseline gap-2 tabular-nums">
+              <span class="text-caption" [class]="r.zoneCls">{{ r.zoneText }}</span>
+              <span class="text-sm font-bold">{{ r.avg }}</span>
+            </span>
+          </div>
+          <div class="relative h-2 rounded-full bg-track" aria-hidden="true">
+            <div class="absolute inset-y-0 rounded-full bg-good-bg" [style.left.%]="band.left" [style.width.%]="band.width"></div>
+            <div class="relative h-2 rounded-full" [class]="r.barCls" [style.width.%]="r.width"></div>
+          </div>
+          @if (r.hasWeek) {
+            <span class="text-micro text-muted tabular-nums" aria-hidden="true">{{ 'muscleVolume.thisWeek' | t: { sets: r.thisWeek } }}</span>
+          }
+        </li>
+      }
+    </ul>
+    <p class="text-caption text-muted">{{ 'muscleVolume.hint' | t }}</p>
+  } @else {
+    <p class="text-caption text-muted">{{ 'muscleVolume.empty' | t }}</p>
+  }
+</section>

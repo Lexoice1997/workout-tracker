@@ -2,8 +2,8 @@
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import {
-  addDays, e1rm, forecast, goalChart, progressSeries, revision, todayLocal, weekStart,
-  type Forecast, type GoalChartModel, type Revision,
+  addDays, e1rm, forecast, goalChart, muscleVolume, progressSeries, revision, todayLocal, VOLUME_WEEKS, weekStart,
+  type Forecast, type GoalChartModel, type MuscleSetLog, type Revision,
 } from '@tracker/domain';
 import { GoalRepository, type ExerciseLog, type ExerciseOption, type GoalInput, type GoalItem, type TrainingCycle } from '@web/entities/goal';
 import { draftStorage } from '@web/shared/lib/draft-storage';
@@ -22,6 +22,8 @@ interface ProgressState {
   readonly editing: string | null; // id цели или 'new'
   readonly saving: boolean;
   readonly formError: string | null;
+  /** Логи для объёма по мышцам; null — грузится или не загрузилось (блок тогда не показываем) */
+  readonly muscleLogs: readonly MuscleSetLog[] | null;
 }
 
 export interface GoalCardVm {
@@ -44,9 +46,13 @@ export const ProgressStore = signalStore(
   withState<ProgressState>({
     today: todayLocal(), goals: [], logs: [], exercises: [], cycle: null,
     dismissed: draftStorage.read<string[]>(DISMISSED) ?? [],
-    status: 'loading', error: null, editing: null, saving: false, formError: null,
+    status: 'loading', error: null, editing: null, saving: false, formError: null, muscleLogs: null,
   }),
-  withComputed(({ today, goals, logs, exercises, cycle, dismissed }) => ({
+  withComputed(({ today, goals, logs, exercises, cycle, dismissed, muscleLogs }) => ({
+    volume: computed(() => {
+      const list = muscleLogs();
+      return list === null ? null : muscleVolume(list, today());
+    }),
     cards: computed<readonly GoalCardVm[]>(() =>
       goals().map((item) => {
         const own = logs().filter((l) => l.exerciseId === item.goal.exerciseId);
@@ -76,6 +82,11 @@ export const ProgressStore = signalStore(
     return {
       async load(): Promise<void> {
         patchState(store, { status: 'loading', error: null });
+        // объём — отдельный блок: не загрузился — цели всё равно показываем
+        void repo.muscleLogs(addDays(weekStart(store.today()), -7 * VOLUME_WEEKS)).then(
+          (muscleLogs) => patchState(store, { muscleLogs }),
+          () => undefined,
+        );
         try {
           const [goals, exercises, cycle] = await Promise.all([repo.activeGoals(), repo.exercises(), repo.cycle()]); // независимы → параллельно
           const logs = await loadLogs(goals); // зависит от упражнений целей

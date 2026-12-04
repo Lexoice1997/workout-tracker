@@ -222,6 +222,17 @@ export const training: Translation<typeof source> = {
     notFound: 'Mashq topilmadi — ehtimol, oʻchirilgan.',
     open: '«{name}» haqida batafsil',
   },
+  muscleVolume: {
+    title: 'Mushaklar boʻyicha hajm',
+    subtitle: { one: 'Haftasiga ishchi yondashuvlar, {n} haftalik oʻrtacha', other: 'Haftasiga ishchi yondashuvlar, {n} haftalik oʻrtacha' },
+    subtitleNew: 'Shu haftadagi ishchi yondashuvlar — oʻrtacha bir haftadan keyin chiqadi',
+    zone: { low: 'kam', ok: 'meʼyorda', high: 'koʻp' },
+    thisWeek: 'shu hafta: {sets}',
+    rowLabel: '{muscle}: haftasiga oʻrtacha {avg} yondashuv, {zone}; shu hafta {week}',
+    rowLabelNew: '{muscle}: shu hafta {week} yondashuv',
+    hint: 'Oʻsish uchun moʻljal — guruhga haftasiga 10–20 yondashuv (yashil zona). Yordamchi mushak — yarim yondashuv, yengillashtirish hisoblanmaydi.',
+    empty: 'Soʻnggi haftalarda mashgʻulot yoʻq — hajm birinchisidan keyin chiqadi.',
+  },
   records: {
     title: 'Rekordlar',
     subtitle: 'Har bir mashq boʻyicha eng yaxshisi, yengillashtirish haftalarisiz',

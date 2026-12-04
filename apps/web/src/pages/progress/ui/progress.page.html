@@ -88,4 +88,8 @@
       }
     }
   }
+
+  @if (store.volume(); as v) {
+    <app-muscle-volume [summary]="v" />
+  }
 </div>

@@ -1,5 +1,5 @@
 // apps/web/src/entities/goal/api/goal.repository.ts — контракт
-import type { IsoDate } from '@tracker/domain';
+import type { IsoDate, MuscleSetLog } from '@tracker/domain';
 import type { ExerciseLog, ExerciseOption, GoalInput, GoalItem, TrainingCycle } from '../model/goal.types';
 
 export abstract class GoalRepository {
@@ -9,6 +9,8 @@ export abstract class GoalRepository {
   abstract exercises(): Promise<ExerciseOption[]>;
   /** Логи упражнений с даты, БЕЗ разгрузочных недель */
   abstract logs(exerciseIds: readonly string[], since: IsoDate): Promise<ExerciseLog[]>;
+  /** Все логи с даты с мышцами упражнений, БЕЗ разгрузки — для объёма по группам */
+  abstract muscleLogs(since: IsoDate): Promise<MuscleSetLog[]>;
   /** Цикл активной программы (старт и частота разгрузки); null — программы нет или старт не задан */
   abstract cycle(): Promise<TrainingCycle | null>;
   abstract save(input: GoalInput): Promise<GoalItem>;

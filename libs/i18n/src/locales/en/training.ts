@@ -222,6 +222,17 @@ export const training: Translation<typeof source> = {
     notFound: 'Exercise not found — it may have been deleted.',
     open: 'More about “{name}”',
   },
+  muscleVolume: {
+    title: 'Volume by muscle',
+    subtitle: { one: 'Working sets per week, average over {n} week', other: 'Working sets per week, average over {n} weeks' },
+    subtitleNew: 'Working sets this week — the average appears after a week',
+    zone: { low: 'low', ok: 'on target', high: 'high' },
+    thisWeek: 'this week: {sets}',
+    rowLabel: '{muscle}: {avg} sets a week on average, {zone}; this week {week}',
+    rowLabelNew: '{muscle}: {week} sets this week',
+    hint: 'For growth aim for 10–20 sets per muscle a week (green zone). A secondary muscle counts as half a set; deloads are excluded.',
+    empty: 'No workouts in recent weeks — volume will show up after the first one.',
+  },
   records: {
     title: 'Records',
     subtitle: 'Best result for every exercise, all time, deload weeks excluded',

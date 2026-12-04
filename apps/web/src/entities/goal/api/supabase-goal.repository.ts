@@ -1,7 +1,7 @@
 // apps/web/src/entities/goal/api/supabase-goal.repository.ts — supabase-js 2.x
 import { inject, Injectable } from '@angular/core';
 import type { Tables } from '@tracker/db-types';
-import type { IsoDate } from '@tracker/domain';
+import { MUSCLES, type IsoDate, type Muscle, type MuscleSetLog } from '@tracker/domain';
 import { SUPABASE } from '@web/shared/api';
 import { lang, LOCALE, t, tc } from '@web/shared/i18n';
 import { uuid } from '@web/shared/lib/uuid';
@@ -19,6 +19,8 @@ const toGoalItem = (r: GoalRow): GoalItem => ({
   name: r.exercises ? tc(r.exercises.name) : t('goal.exerciseDeleted'), // название каталога — на языке интерфейса
   goal: { exerciseId: r.exercise_id, targetKg: Number(r.target_kg), targetReps: r.target_reps, deadline: r.deadline },
 });
+
+const isMuscle = (m: string | null | undefined): m is Muscle => (MUSCLES as readonly string[]).includes(m ?? '');
 
 @Injectable()
 export class SupabaseGoalRepository extends GoalRepository {
@@ -54,6 +56,25 @@ export class SupabaseGoalRepository extends GoalRepository {
       reps: r.reps,
       weights: r.weights?.map(Number) ?? null,
     }));
+  }
+
+  override async muscleLogs(since: IsoDate): Promise<MuscleSetLog[]> {
+    // 5 недель логов — десятки строк на тренировку, сотни всего: в max-rows не упираемся
+    const { data, error } = await this.sb
+      .from('set_logs')
+      .select('reps, workouts!inner(date, is_deload), exercises(muscle, secondary_muscles)')
+      .eq('workouts.is_deload', false) // разгрузка — нарочно меньше объёма, среднее бы занизила
+      .gte('workouts.date', since);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((r) => {
+      const muscle = r.exercises?.muscle;
+      return {
+        date: r.workouts.date,
+        muscle: isMuscle(muscle) ? muscle : null,
+        secondary: r.exercises?.secondary_muscles ?? [],
+        reps: r.reps,
+      };
+    });
   }
 
   override async cycle(): Promise<TrainingCycle | null> {

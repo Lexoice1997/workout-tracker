@@ -222,6 +222,17 @@ export const training: Translation<typeof source> = {
     notFound: 'Shınıǵıw tabılmadı — múmkin, óshirilgen.',
     open: '«{name}» haqqında tolıǵıraq',
   },
+  muscleVolume: {
+    title: 'Bulshıq etler boyınsha kólem',
+    subtitle: { one: 'Háptesine jumıs jantasıwları, {n} háptelik ortasha', other: 'Háptesine jumıs jantasıwları, {n} háptelik ortasha' },
+    subtitleNew: 'Usı hápte jumıs jantasıwları — ortasha bir hápteden keyin shıǵadı',
+    zone: { low: 'az', ok: 'normada', high: 'kóp' },
+    thisWeek: 'usı hápte: {sets}',
+    rowLabel: '{muscle}: háptesine ortasha {avg} jantasıw, {zone}; usı hápte {week}',
+    rowLabelNew: '{muscle}: usı hápte {week} jantasıw',
+    hint: 'Ósiw ushın mólsher — toparǵa háptesine 10–20 jantasıw (jasıl zona). Járdemshi bulshıq et — yarım jantasıw, jeńillestiriw esaplanbaydı.',
+    empty: 'Sońǵı háptelerde shınıǵıw joq — kólem birinshisinen keyin shıǵadı.',
+  },
   records: {
     title: 'Rekordlar',
     subtitle: 'Hár bir shınıǵıw boyınsha eń jaqsısı, jeńillestiriw háptelerisiz',

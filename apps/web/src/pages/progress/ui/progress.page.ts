@@ -1,4 +1,4 @@
-// apps/web/src/pages/progress/ui/progress.page.ts — цели и темп по e1RM
+// apps/web/src/pages/progress/ui/progress.page.ts — цели и темп по e1RM, объём по мышцам
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { GoalRepository, SupabaseGoalRepository } from '@web/entities/goal';
 import { GoalForm } from '@web/features/edit-goal';
@@ -8,6 +8,7 @@ import { LOCALE, TPipe, t } from '@web/shared/i18n';
 import { formatKg, formatReps } from '@web/shared/lib/format';
 import { UiButton } from '@web/shared/ui';
 import { ProgressStore, type GoalCardVm } from '../model/progress.store';
+import { MuscleVolumeCard } from './muscle-volume';
 
 const DEADLINE = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const DAY_MONTH = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -17,7 +18,7 @@ const pace = (kg: number) => (kg >= 0 ? '+' : '−') + formatKg(Math.abs(Number(
 
 @Component({
   selector: 'app-progress-page',
-  imports: [GoalChart, GoalForm, TPipe, UiButton],
+  imports: [GoalChart, GoalForm, MuscleVolumeCard, TPipe, UiButton],
   providers: [ProgressStore, { provide: GoalRepository, useClass: SupabaseGoalRepository }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './progress.page.html',
