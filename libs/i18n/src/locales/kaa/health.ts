@@ -53,7 +53,6 @@ export const health: Translation<typeof source> = {
   nutritionWeek: {
     title: '7 kún',
     avgKcal: 'ortasha {kcal} kkal',
-    chartLabel: '7 kúnlik kaloriya: {days}',
     dayValue: '{day} — {kcal} kkal',
     dayEmpty: '{day} — jazıw joq',
     kcalOk: { one: 'Kkal normada: {n} kúnnen {ok}', other: 'Kkal normada: {n} kúnnen {ok}' },

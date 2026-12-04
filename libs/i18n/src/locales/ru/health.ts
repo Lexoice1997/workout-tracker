@@ -52,7 +52,6 @@ export const health = {
   nutritionWeek: {
     title: '7 дней',
     avgKcal: 'в среднем {kcal} ккал',
-    chartLabel: 'Калории за 7 дней: {days}',
     dayValue: '{day} — {kcal} ккал',
     dayEmpty: '{day} — нет записей',
     kcalOk: {

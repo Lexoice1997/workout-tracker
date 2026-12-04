@@ -23,6 +23,9 @@ interface WeekBar {
   readonly height: number; // % высоты графика
   readonly cls: string;
   readonly current: boolean;
+  readonly labelCls: string;
+  /** Имя кнопки для скринридера: видимый день + ккал */
+  readonly srText: string;
 }
 
 @Component({
@@ -101,24 +104,25 @@ export class NutritionPage {
   });
 
   protected readonly weekBars = computed<readonly WeekBar[]>(() =>
-    (this.store.week()?.days ?? []).map((d) => ({
-      date: d.date,
-      label: weekdayShort(weekdayMon0(d.date) + 1),
-      // пустой день — тонкая полоска трека, а не пустота: видно, что день был
-      height: d.logged ? Math.max(6, (d.kcal / this.weekScale()) * 100) : 4,
-      // вне нормы — тёплым, в норме или без нормы — акцентом; идущий день — бледнее
-      cls: !d.logged ? 'bg-track' : d.open ? 'bg-accent/40' : d.kcalOk === false ? 'bg-warm' : 'bg-accent',
-      current: d.date === this.store.date(),
-    })),
+    (this.store.week()?.days ?? []).map((d) => {
+      const label = weekdayShort(weekdayMon0(d.date) + 1);
+      const current = d.date === this.store.date();
+      return {
+        date: d.date,
+        label,
+        // пустой день — тонкая полоска трека, а не пустота: видно, что день был
+        height: d.logged ? Math.max(6, (d.kcal / this.weekScale()) * 100) : 4,
+        // вне нормы — тёплым, в норме или без нормы — акцентом; идущий день — бледнее
+        cls: !d.logged ? 'bg-track' : d.open ? 'bg-accent/40' : d.kcalOk === false ? 'bg-warm' : 'bg-accent',
+        current,
+        // выбранный день — плашкой под столбиком: так видно, какой день открыт сейчас
+        labelCls: current ? 'bg-soft text-accent-text' : 'text-muted',
+        srText: d.logged
+          ? t('nutritionWeek.dayValue', { day: label, kcal: formatInt(d.kcal) })
+          : t('nutritionWeek.dayEmpty', { day: label }),
+      };
+    }),
   );
-
-  protected readonly weekChartLabel = computed(() => {
-    const days = (this.store.week()?.days ?? []).map((d) => {
-      const day = weekdayShort(weekdayMon0(d.date) + 1);
-      return d.logged ? t('nutritionWeek.dayValue', { day, kcal: formatInt(d.kcal) }) : t('nutritionWeek.dayEmpty', { day });
-    });
-    return t('nutritionWeek.chartLabel', { days: days.join(', ') });
-  });
 
   protected sheetTitle(step: MealSheet): string {
     switch (step) {

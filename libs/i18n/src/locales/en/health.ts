@@ -53,7 +53,6 @@ export const health: Translation<typeof source> = {
   nutritionWeek: {
     title: '7 days',
     avgKcal: '{kcal} kcal on average',
-    chartLabel: 'Calories over 7 days: {days}',
     dayValue: '{day} — {kcal} kcal',
     dayEmpty: '{day} — nothing logged',
     kcalOk: { one: 'Calories on target: {ok} of {n} day', other: 'Calories on target: {ok} of {n} days' },

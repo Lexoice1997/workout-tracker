@@ -111,6 +111,10 @@ export const NutritionStore = signalStore(
         patchState(store, { targets, waterSettings });
       },
       reload: () => loadDay(store.date()),
+      /** Тап по столбику «7 дней»: открыть этот день (будущее не открываем, как и стрелкой) */
+      openDay(date: IsoDate): void {
+        if (date !== store.date() && date <= store.today()) void loadDay(date);
+      },
       shiftDay(days: number): void {
         const next = addDays(store.date(), days);
         if (next <= store.today()) void loadDay(next);

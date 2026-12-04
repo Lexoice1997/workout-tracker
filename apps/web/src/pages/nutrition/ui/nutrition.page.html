@@ -134,19 +134,20 @@
       @if (wk.countedDays === 0 && !wk.days[6]?.logged) {
         <p class="text-caption text-muted">{{ 'nutritionWeek.empty' | t }}</p>
       } @else {
-        <div class="relative flex h-24 items-end gap-1.5" role="img" [attr.aria-label]="weekChartLabel()">
-          @if (weekTargetLine(); as line) {
-            <div class="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted/60" [style.bottom.%]="line" aria-hidden="true"></div>
-          }
+        <!-- столбик = кнопка: тап открывает день, линия нормы — отрезком в каждом столбике -->
+        <div class="flex gap-1.5" role="group" aria-labelledby="nu-week">
           @for (b of weekBars(); track b.date) {
-            <div class="flex h-full flex-1 flex-col items-center justify-end gap-1" aria-hidden="true">
-              <div class="w-full max-w-7 rounded-chip" [class]="b.cls" [style.height.%]="b.height"></div>
-            </div>
-          }
-        </div>
-        <div class="flex gap-1.5" aria-hidden="true">
-          @for (b of weekBars(); track b.date) {
-            <span class="flex-1 text-center text-micro font-bold" [class]="b.current ? 'text-ink' : 'text-muted'">{{ b.label }}</span>
+            <button type="button" class="group flex min-w-0 flex-1 flex-col items-center gap-1 rounded-chip pt-1 disabled:cursor-default"
+                    [attr.aria-current]="b.current ? 'date' : null" [disabled]="b.current" (click)="store.openDay(b.date)">
+              <span class="relative flex h-24 w-full items-end justify-center" aria-hidden="true">
+                @if (weekTargetLine(); as line) {
+                  <span class="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted/60" [style.bottom.%]="line"></span>
+                }
+                <span class="w-full max-w-7 rounded-chip transition-opacity group-enabled:group-hover:opacity-80" [class]="b.cls" [style.height.%]="b.height"></span>
+              </span>
+              <span class="flex h-6 w-full items-center justify-center rounded-chip text-micro font-bold" [class]="b.labelCls" aria-hidden="true">{{ b.label }}</span>
+              <span class="sr-only">{{ b.srText }}</span>
+            </button>
           }
         </div>
         <ul class="flex flex-col gap-1 text-caption text-muted tabular-nums">
