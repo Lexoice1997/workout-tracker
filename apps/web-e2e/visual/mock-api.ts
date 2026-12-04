@@ -84,7 +84,7 @@ const WEEK_MEALS = ([
 
 const PROFILE = {
   display_name: 'Азамат', kcal_target: 2500, protein_target_g: 150, rest_default_sec: 120, rest_vibrate: true,
-  notify_workout: false, notify_food: false, notify_workout_hour: 18, notify_food_hour: 21, notify_weekly: false,
+  notify_workout: false, notify_food: false, notify_workout_hour: 18, notify_food_hour: 21, notify_weekly: false, track_water: true,
 };
 
 function respond(url: string, single: boolean): unknown {

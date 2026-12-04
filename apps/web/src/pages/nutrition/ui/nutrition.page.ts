@@ -3,6 +3,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { waterTarget, weekdayMon0, type Meal } from '@tracker/domain';
 import { MealRepository, OfflineMealRepository } from '@web/entities/meal';
+import { ProfileSettings } from '@web/entities/profile';
 import { OfflineWaterRepository, WaterRepository } from '@web/entities/water';
 import { TargetsCalculator } from '@web/features/calc-targets';
 import { MealAi, MealForm } from '@web/features/log-meal';
@@ -37,9 +38,16 @@ interface WeekBar {
 })
 export class NutritionPage {
   protected readonly store = inject(NutritionStore);
+  private readonly profile = inject(ProfileSettings);
+  /** Вода выключена в настройках — ни блока, ни поля цели */
+  protected readonly trackWater = computed(() => this.profile.settings().trackWater);
   protected readonly int = (n: number) => formatInt(Math.round(n));
   protected readonly abs = Math.abs;
   protected readonly min = Math.min;
+
+  constructor() {
+    void this.profile.load(); // настройки могли поменять на другом устройстве
+  }
 
   protected readonly kcalText = signal('');
   protected readonly proteinText = signal('');
@@ -172,7 +180,8 @@ export class NutritionPage {
       (protein !== null && (protein < 20 || protein > 500));
     this.targetsInvalid.set(bad);
     if (bad) return;
-    void this.store.saveWaterTarget(water ?? null).catch(() => undefined); // ошибку покажет следующий +стакан
+    // поле воды скрыто — пустое значение не значит «сбросить свою цель»
+    if (this.trackWater()) void this.store.saveWaterTarget(water ?? null).catch(() => undefined); // ошибку покажет следующий +стакан
     void this.store.saveTargets({ kcal: kcal ?? null, protein: protein ?? null });
   }
 }

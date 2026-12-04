@@ -127,6 +127,22 @@
     @if (trainingError(); as e) { <p role="alert" class="px-1 text-caption text-danger">{{ e }}</p> }
   </section>
 
+  <!-- Питание -->
+  <section class="flex flex-col gap-2" aria-labelledby="set-nutrition">
+    <h2 id="set-nutrition" class="px-1 text-xs font-extrabold uppercase tracking-label text-muted">{{ 'settings.nutrition' | t }}</h2>
+    <div class="flex flex-col divide-y divide-line overflow-hidden rounded-card bg-surface">
+      <div class="flex min-h-14 items-center gap-3 px-4 py-2">
+        <span id="set-water" class="flex-1 text-body font-semibold">{{ 'settings.trackWater' | t }}</span>
+        <button type="button" role="switch" aria-labelledby="set-water" [attr.aria-checked]="s.trackWater" (click)="saveTrackWater(!s.trackWater)"
+                class="relative h-8 w-[52px] shrink-0 rounded-full transition-colors" [class]="s.trackWater ? 'bg-accent' : 'bg-track'">
+          <span class="absolute top-1 left-1 size-6 rounded-full bg-surface shadow transition-transform" [class.translate-x-5]="s.trackWater"></span>
+        </button>
+      </div>
+    </div>
+    <p class="px-1 text-caption text-muted">{{ 'settings.trackWaterHint' | t }}</p>
+    @if (nutritionError(); as e) { <p role="alert" class="px-1 text-caption text-danger">{{ e }}</p> }
+  </section>
+
   <!-- Напоминания в Telegram -->
   <section class="flex flex-col gap-2" aria-labelledby="set-notify">
     <h2 id="set-notify" class="px-1 text-xs font-extrabold uppercase tracking-label text-muted">{{ 'notify.section' | t }}</h2>

@@ -34,11 +34,13 @@
           </label>
         </div>
         <p class="-mt-1 text-caption text-muted">{{ 'nutrition.proteinTip' | t }}</p>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-caption text-muted">{{ 'water.targetLabel' | t }}</span>
-          <input type="text" inputmode="numeric" [placeholder]="waterAuto()" [value]="waterText()" (input)="waterText.set($any($event.target).value)" class="h-12 rounded-xl border border-track bg-surface px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
-        </label>
-        <p class="-mt-1 text-caption text-muted">{{ 'water.targetTip' | t }}</p>
+        @if (trackWater()) {
+          <label class="flex flex-col gap-1.5">
+            <span class="text-caption text-muted">{{ 'water.targetLabel' | t }}</span>
+            <input type="text" inputmode="numeric" [placeholder]="waterAuto()" [value]="waterText()" (input)="waterText.set($any($event.target).value)" class="h-12 rounded-xl border border-track bg-surface px-3 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/30" />
+          </label>
+          <p class="-mt-1 text-caption text-muted">{{ 'water.targetTip' | t }}</p>
+        }
         @if (targetsInvalid()) { <p role="alert" class="text-sm text-danger">{{ 'nutrition.targetsInvalid' | t }}</p> }
         @if (store.formError()) { <p role="alert" class="text-sm text-danger">{{ store.formError() }}</p> }
         <div class="flex gap-2">
@@ -93,30 +95,32 @@
     }
   </section>
 
-  <!-- Вода -->
-  @let w = store.waterSummary();
-  <section aria-labelledby="nu-water" class="flex flex-col gap-3 rounded-3xl bg-surface p-[18px]">
-    <div class="flex items-baseline justify-between gap-2">
-      <h2 id="nu-water" class="flex items-center gap-2 text-body font-extrabold">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="text-water"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" /></svg>
-        {{ 'water.title' | t }}
-      </h2>
-      <span class="text-sm font-bold text-muted tabular-nums">{{ 'water.ofTarget' | t: { value: liters(w.ml), target: liters(w.targetMl) } }}</span>
-    </div>
-    <div class="h-2.5 rounded-full bg-track" role="progressbar" [attr.aria-label]="'water.title' | t" [attr.aria-valuenow]="w.ml" aria-valuemin="0" [attr.aria-valuemax]="w.targetMl">
-      <div class="h-full rounded-full bg-water transition-[width] duration-300" [style.width.%]="min(100, w.ratio * 100)"></div>
-    </div>
-    <span class="text-caption text-muted">{{ w.leftMl > 0 ? ('water.left' | t: { value: liters(w.leftMl) }) : ('water.done' | t) }}</span>
-    <div class="grid grid-cols-[1fr_1fr_auto] gap-2">
-      <button type="button" class="h-12 rounded-control bg-soft text-body font-extrabold text-accent-text active:scale-[0.98]" (click)="store.addWater(250)">{{ 'water.add' | t: { ml: 250 } }}</button>
-      <button type="button" class="h-12 rounded-control bg-soft text-body font-extrabold text-accent-text active:scale-[0.98]" (click)="store.addWater(500)">{{ 'water.add' | t: { ml: 500 } }}</button>
-      <button type="button" class="flex size-12 items-center justify-center rounded-control bg-surface-2 text-ink disabled:opacity-40" [attr.aria-label]="'water.undo' | t"
-              [disabled]="store.water().length === 0" (click)="store.undoWater()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
-      </button>
-    </div>
-    @if (store.waterError(); as e) { <p role="alert" class="text-sm text-danger">{{ 'common.notSaved' | t: { error: e } }}</p> }
-  </section>
+  <!-- Вода: можно выключить в настройках -->
+  @if (trackWater()) {
+    @let w = store.waterSummary();
+    <section aria-labelledby="nu-water" class="flex flex-col gap-3 rounded-3xl bg-surface p-[18px]">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 id="nu-water" class="flex items-center gap-2 text-body font-extrabold">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="text-water"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" /></svg>
+          {{ 'water.title' | t }}
+        </h2>
+        <span class="text-sm font-bold text-muted tabular-nums">{{ 'water.ofTarget' | t: { value: liters(w.ml), target: liters(w.targetMl) } }}</span>
+      </div>
+      <div class="h-2.5 rounded-full bg-track" role="progressbar" [attr.aria-label]="'water.title' | t" [attr.aria-valuenow]="w.ml" aria-valuemin="0" [attr.aria-valuemax]="w.targetMl">
+        <div class="h-full rounded-full bg-water transition-[width] duration-300" [style.width.%]="min(100, w.ratio * 100)"></div>
+      </div>
+      <span class="text-caption text-muted">{{ w.leftMl > 0 ? ('water.left' | t: { value: liters(w.leftMl) }) : ('water.done' | t) }}</span>
+      <div class="grid grid-cols-[1fr_1fr_auto] gap-2">
+        <button type="button" class="h-12 rounded-control bg-soft text-body font-extrabold text-accent-text active:scale-[0.98]" (click)="store.addWater(250)">{{ 'water.add' | t: { ml: 250 } }}</button>
+        <button type="button" class="h-12 rounded-control bg-soft text-body font-extrabold text-accent-text active:scale-[0.98]" (click)="store.addWater(500)">{{ 'water.add' | t: { ml: 500 } }}</button>
+        <button type="button" class="flex size-12 items-center justify-center rounded-control bg-surface-2 text-ink disabled:opacity-40" [attr.aria-label]="'water.undo' | t"
+                [disabled]="store.water().length === 0" (click)="store.undoWater()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+        </button>
+      </div>
+      @if (store.waterError(); as e) { <p role="alert" class="text-sm text-danger">{{ 'common.notSaved' | t: { error: e } }}</p> }
+    </section>
+  }
 
   <!-- 7 дней: один день мало что говорит — средние, попадание в норму, доли БЖУ -->
   @if (store.week(); as wk) {

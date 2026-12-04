@@ -11,7 +11,9 @@ export class SupabaseProfileRepository {
   async settings(): Promise<UserSettings> {
     const { data, error } = await this.sb
       .from('profiles')
-      .select('display_name, rest_default_sec, rest_vibrate, notify_workout, notify_food, notify_workout_hour, notify_food_hour, notify_weekly')
+      .select(
+        'display_name, rest_default_sec, rest_vibrate, notify_workout, notify_food, notify_workout_hour, notify_food_hour, notify_weekly, track_water',
+      )
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return DEFAULT_SETTINGS; // строки ещё нет: создастся при первом сохранении
@@ -24,6 +26,7 @@ export class SupabaseProfileRepository {
       notifyWorkoutHour: data.notify_workout_hour,
       notifyFoodHour: data.notify_food_hour,
       notifyWeekly: data.notify_weekly,
+      trackWater: data.track_water,
     };
   }
 
@@ -37,6 +40,7 @@ export class SupabaseProfileRepository {
     if (patch.notifyWorkoutHour !== undefined) row.notify_workout_hour = patch.notifyWorkoutHour;
     if (patch.notifyFoodHour !== undefined) row.notify_food_hour = patch.notifyFoodHour;
     if (patch.notifyWeekly !== undefined) row.notify_weekly = patch.notifyWeekly;
+    if (patch.trackWater !== undefined) row.track_water = patch.trackWater;
     // upsert: строки профиля может не быть (user_id — default auth.uid())
     const { error } = await this.sb.from('profiles').upsert(row, { onConflict: 'user_id' });
     if (error) throw new Error(error.message);

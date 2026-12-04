@@ -112,15 +112,17 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3 rounded-tile bg-surface-2 p-3">
-        <span class="flex size-10 shrink-0 items-center justify-center rounded-chip bg-water/15 text-water" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z" /></svg>
-        </span>
-        <div class="flex min-w-0 flex-1 flex-col">
-          <span class="font-extrabold tabular-nums">{{ liters(day.waterMl) }} <span class="text-muted">/ {{ liters(day.waterTarget) }}</span> {{ 'calendar.liters' | t }}</span>
-          @if (day.waterMl >= day.waterTarget) { <span class="text-caption font-semibold text-muted">{{ 'calendar.waterDone' | t }}</span> }
+      @if (trackWater()) {
+        <div class="flex items-center gap-3 rounded-tile bg-surface-2 p-3">
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-chip bg-water/15 text-water" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z" /></svg>
+          </span>
+          <div class="flex min-w-0 flex-1 flex-col">
+            <span class="font-extrabold tabular-nums">{{ liters(day.waterMl) }} <span class="text-muted">/ {{ liters(day.waterTarget) }}</span> {{ 'calendar.liters' | t }}</span>
+            @if (day.waterMl >= day.waterTarget) { <span class="text-caption font-semibold text-muted">{{ 'calendar.waterDone' | t }}</span> }
+          </div>
         </div>
-      </div>
+      }
 
       @if (day.weightKg !== null) {
         <div class="flex items-center gap-3 rounded-tile bg-surface-2 p-3">

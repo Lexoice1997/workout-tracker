@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { kcalStatus, type CalendarDay } from '@tracker/domain';
 import { BodyMetricRepository, SupabaseBodyMetricRepository } from '@web/entities/body-metric';
 import { MealRepository, SupabaseMealRepository } from '@web/entities/meal';
+import { ProfileSettings } from '@web/entities/profile';
 import { SupabaseWaterRepository, WaterRepository } from '@web/entities/water';
 import { LOCALE, t, TPipe } from '@web/shared/i18n';
 import { formatDateLabel, formatInt, formatKg, weekdayShort } from '@web/shared/lib/format';
@@ -29,6 +30,13 @@ const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 })
 export class HistoryCalendar {
   protected readonly store = inject(CalendarStore);
+  private readonly profile = inject(ProfileSettings);
+  /** Вода выключена в настройках — строки воды в дне нет */
+  protected readonly trackWater = computed(() => this.profile.settings().trackWater);
+
+  constructor() {
+    void this.profile.load();
+  }
   protected readonly weekdays = WEEKDAYS;
   protected readonly wd = weekdayShort;
   protected readonly int = formatInt;

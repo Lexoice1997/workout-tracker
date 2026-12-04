@@ -1,4 +1,4 @@
-// apps/web/src/pages/settings/ui/settings.page.ts — «Настройки»: аккаунт, вид, тренировка, данные, выход и удаление
+// apps/web/src/pages/settings/ui/settings.page.ts — «Настройки»: аккаунт, вид, тренировка, питание, данные, выход и удаление
 import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AppearanceSync, ProfileSettings } from '@web/entities/profile';
@@ -51,6 +51,8 @@ export class SettingsPage implements OnInit {
 
   // тренировка
   protected readonly trainingError = signal<string | null>(null);
+  // питание
+  protected readonly nutritionError = signal<string | null>(null);
 
   // выход и удаление
   protected readonly leaving = signal(false);
@@ -134,6 +136,15 @@ export class SettingsPage implements OnInit {
 
   protected async saveVibrate(restVibrate: boolean): Promise<void> {
     await this.saveTraining({ restVibrate });
+  }
+
+  protected async saveTrackWater(trackWater: boolean): Promise<void> {
+    this.nutritionError.set(null);
+    try {
+      await this.profile.save({ trackWater });
+    } catch (e) {
+      this.nutritionError.set(t('common.notSaved', { error: message(e) }));
+    }
   }
 
   private async saveTraining(patch: { restVibrate?: boolean }): Promise<void> {
