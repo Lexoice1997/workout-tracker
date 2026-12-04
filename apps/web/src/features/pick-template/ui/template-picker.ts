@@ -1,5 +1,5 @@
 // apps/web/src/features/pick-template/ui/template-picker.ts — выбор готовой программы для нового пользователя
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import type { ProgramTemplate, TemplateLevel } from '@web/entities/program';
 import { t, TPipe, type TKey } from '@web/shared/i18n';
 import { formatScheme, weekdayShort } from '@web/shared/lib/format';
@@ -15,7 +15,6 @@ const LEVEL: Readonly<Record<TemplateLevel, { readonly label: TKey; readonly ord
 @Component({
   selector: 'app-template-picker',
   imports: [TPipe, UiButton],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './template-picker.html',
 })
 export class TemplatePicker {

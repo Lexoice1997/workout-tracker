@@ -1,5 +1,5 @@
 // apps/web/src/pages/program/ui/program.page.ts — полный редактор: цикл, дни, упражнения, порядок
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, Injector, input, type OnInit, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, input, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { cycleWeek, todayLocal } from '@tracker/domain';
 import { ProgramRepository, SupabaseProgramRepository, type ProgramSlot } from '@web/entities/program';
@@ -22,7 +22,6 @@ const ARROW = 'flex size-11 items-center justify-center rounded-xl border border
   selector: 'app-program-page',
   imports: [CycleForm, DayForm, ExercisePicker, RouterLink, SlotForm, TemplatePicker, TPipe, UiButton, UiSheet, ExerciseThumb],
   providers: [ProgramStore, { provide: ProgramRepository, useClass: SupabaseProgramRepository }],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './program.page.html',
 })
 export class ProgramPage implements OnInit {

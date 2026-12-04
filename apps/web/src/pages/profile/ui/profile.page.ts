@@ -1,5 +1,5 @@
 // apps/web/src/pages/profile/ui/profile.page.ts — «Профиль»: кто ты, три цифры и всё, что не тренировка и не питание
-import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from '@angular/core';
+import { Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { cycleWeek, todayLocal, trainingStreak } from '@tracker/domain';
 import { BodyMetricRepository, SupabaseBodyMetricRepository } from '@web/entities/body-metric';
@@ -35,7 +35,6 @@ const value = <T,>(r: PromiseSettledResult<T>): T | null => (r.status === 'fulfi
     { provide: WorkoutRepository, useClass: SupabaseWorkoutRepository },
     { provide: BodyMetricRepository, useClass: SupabaseBodyMetricRepository },
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.page.html',
 })
 export class ProfilePage implements OnInit {

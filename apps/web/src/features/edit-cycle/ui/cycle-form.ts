@@ -1,5 +1,5 @@
 // apps/web/src/features/edit-cycle/ui/cycle-form.ts — старт цикла и частота разгрузки
-import { ChangeDetectionStrategy, Component, input, type OnInit, output, signal } from '@angular/core';
+import { Component, input, type OnInit, output, signal } from '@angular/core';
 import { addDays, todayLocal } from '@tracker/domain';
 import type { CyclePatch } from '@web/entities/program';
 import { t, TPipe } from '@web/shared/i18n';
@@ -12,7 +12,6 @@ const monday = (iso: string): string => addDays(iso, -((new Date(`${iso}T00:00:0
 @Component({
   selector: 'app-cycle-form',
   imports: [TPipe, UiButton, UiDatePicker, UiStepper],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cycle-form.html',
 })
 export class CycleForm implements OnInit {

@@ -1,5 +1,5 @@
 // apps/web/src/pages/today/ui/today.page.ts — «Сегодня»: приветствие, серия, совет тренера, карточка дня
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, type OnInit } from '@angular/core';
+import { Component, computed, effect, inject, input, type OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ProfileSettings } from '@web/entities/profile';
 import { SessionStore } from '@web/entities/session';
@@ -17,7 +17,6 @@ const DAY_TAG = /\s*\(([^)]+)\)\s*$/;
 @Component({
   selector: 'app-today-page',
   imports: [RouterLink, TPipe, UiButton],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   // Стор и реализация репозитория живут, пока открыт экран. Здесь, а не в providers роута:
   // статический импорт в app.routes.ts затащил бы код экрана в начальный бандл.
   // Offline-декоратор: без сети подходы уходят в очередь IndexedDB (Dexie) и досылаются сами.

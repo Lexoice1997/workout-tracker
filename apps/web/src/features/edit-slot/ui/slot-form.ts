@@ -1,5 +1,5 @@
 // apps/web/src/features/edit-slot/ui/slot-form.ts — слот программы: новый или правка; упражнение (в т.ч. своё), схема, старт, шаг
-import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
+import { Component, computed, input, type OnInit, output, signal } from '@angular/core';
 import { ExerciseThumb } from '@web/entities/exercise';
 import { EQUIPMENT_OPTIONS, type CatalogExercise, type Equipment, type NewExercise, type ProgramSlot, type SlotPatch } from '@web/entities/program';
 import { t, TPipe } from '@web/shared/i18n';
@@ -13,7 +13,6 @@ const EQUIPMENT = EQUIPMENT_OPTIONS;
 @Component({
   selector: 'app-slot-form',
   imports: [ExerciseThumb, TPipe, UiButton, UiNumberInput, UiStepper],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './slot-form.html',
 })
 export class SlotForm implements OnInit {

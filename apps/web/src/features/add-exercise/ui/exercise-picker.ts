@@ -1,5 +1,5 @@
 // apps/web/src/features/add-exercise/ui/exercise-picker.ts — упражнение в тренировку: поиск по каталогу или своё новое
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { EQUIPMENT_OPTIONS, type CatalogExercise, type Equipment, type NewExercise } from '@web/entities/program';
 import { LOCALE, t, TPipe, type TKey } from '@web/shared/i18n';
 import { ExerciseThumb } from '@web/entities/exercise';
@@ -18,7 +18,6 @@ const EQUIPMENT_LABELS: Readonly<Record<Equipment, TKey>> = {
 @Component({
   selector: 'app-exercise-picker',
   imports: [TPipe, ExerciseThumb],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './exercise-picker.html',
 })
 export class ExercisePicker {

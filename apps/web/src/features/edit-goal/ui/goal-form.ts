@@ -1,5 +1,5 @@
 // apps/web/src/features/edit-goal/ui/goal-form.ts — создать / изменить / убрать цель
-import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
+import { Component, computed, input, type OnInit, output, signal } from '@angular/core';
 import { addDays, addMonths, todayLocal } from '@tracker/domain';
 import type { ExerciseOption, GoalInput, GoalItem } from '@web/entities/goal';
 import { TPipe, t } from '@web/shared/i18n';
@@ -8,7 +8,6 @@ import { UiButton, UiDatePicker, UiNumberInput, UiStepper, type DatePreset } fro
 @Component({
   selector: 'app-goal-form',
   imports: [TPipe, UiButton, UiDatePicker, UiNumberInput, UiStepper],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './goal-form.html',
 })
 export class GoalForm implements OnInit {

@@ -1,6 +1,6 @@
 // apps/web/src/pages/history/ui/history-calendar.ts — вкладка «Календарь»: месяц со стрелками, тренировки кругами,
 // попадание в норму ккал точками; тап по дню — шторка с итогом дня.
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { kcalStatus, type CalendarDay } from '@tracker/domain';
 import { BodyMetricRepository, SupabaseBodyMetricRepository } from '@web/entities/body-metric';
@@ -25,7 +25,6 @@ const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
     { provide: WaterRepository, useClass: SupabaseWaterRepository },
     { provide: BodyMetricRepository, useClass: SupabaseBodyMetricRepository },
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './history-calendar.html',
 })
 export class HistoryCalendar {

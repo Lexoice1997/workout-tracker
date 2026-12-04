@@ -1,6 +1,6 @@
 // apps/web/src/pages/exercise/ui/muscle-map.ts — схема тела спереди и сзади: основная группа — акцентом, вспомогательные — бледнее.
 // Своя стилизованная схема из простых фигур (не чужая анатомическая картинка) — легко красится токенами в обеих темах.
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import type { Muscle } from '@tracker/domain';
 import type { BodyPart } from '@web/entities/exercise';
 import { TPipe } from '@web/shared/i18n';
@@ -46,7 +46,6 @@ const BACK: readonly Region[] = [
 @Component({
   selector: 'app-muscle-map',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './muscle-map.html',
 })
 export class MuscleMap {

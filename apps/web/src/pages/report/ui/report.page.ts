@@ -1,6 +1,6 @@
 // apps/web/src/pages/report/ui/report.page.ts — «Итоги недели»: цифры недели + разбор от ИИ (что хорошо / подтянуть / план).
 // Отчёт один на неделю: открыл страницу — если его ещё нет и есть что разбирать, приложение само попросит ИИ.
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, type OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { addDays, reportWeek, todayLocal, type IsoDate, type WeeklyFacts } from '@tracker/domain';
 import { ReportError, WeeklyReportRepository } from '../api/weekly-report.repository';
@@ -16,7 +16,6 @@ const POLL_TRIES = 8;
 @Component({
   selector: 'app-report-page',
   imports: [RouterLink, TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './report.page.html',
 })
 export class ReportPage implements OnInit {

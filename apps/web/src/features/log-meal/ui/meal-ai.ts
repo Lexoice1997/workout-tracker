@@ -1,6 +1,6 @@
 // apps/web/src/features/log-meal/ui/meal-ai.ts — приём пищи через ИИ: фото тарелки или текст «200 г плова, чай».
 // Результат — черновик: дальше обычная форма, где граммы правятся и КБЖУ пересчитывается без ИИ.
-import { ChangeDetectionStrategy, Component, computed, inject, input, type OnInit, output, signal } from '@angular/core';
+import { Component, computed, inject, input, type OnInit, output, signal } from '@angular/core';
 import { EstimateError, MealEstimator, type EstimateRequest, type MealDraft } from '@web/entities/meal';
 import { TPipe, t } from '@web/shared/i18n';
 import { compressImage, type CompressedImage } from '@web/shared/lib/image';
@@ -21,7 +21,6 @@ const MAX_COMMENT = 300;
 @Component({
   selector: 'app-meal-ai',
   imports: [TPipe, UiButton],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './meal-ai.html',
 })
 export class MealAi implements OnInit {

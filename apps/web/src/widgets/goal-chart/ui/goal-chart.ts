@@ -1,7 +1,5 @@
 // apps/web/src/widgets/goal-chart/ui/goal-chart.ts — e1RM по неделям, цель, нужная траектория, разгрузки. Чистый SVG.
-import {
-  afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, signal,
-} from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
 import type { GoalChartModel } from '@tracker/domain';
 import { LOCALE, TPipe, t } from '@web/shared/i18n';
 import { formatKg } from '@web/shared/lib/format';
@@ -17,7 +15,6 @@ const kg = (v: number) => formatKg(Math.round(v));
 @Component({
   selector: 'app-goal-chart',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative block' },
   templateUrl: './goal-chart.html',
 })

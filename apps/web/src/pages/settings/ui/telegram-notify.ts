@@ -1,7 +1,7 @@
 // apps/web/src/pages/settings/ui/telegram-notify.ts — «Напоминания в Telegram» в настройках.
 // Подключить: код от сервера → t.me/<бот>?start=<код> → бот запоминает чат; пока ждём — опрашиваем статус.
 // Подключено: что присылать (зал / еда) и во сколько; «Отключить».
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, type OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, type OnInit, signal } from '@angular/core';
 import { NOTIFY_HOURS, ProfileSettings, TelegramLinkRepository, type UserSettings } from '@web/entities/profile';
 import { environment } from '@web/shared/config';
 import { TPipe, t } from '@web/shared/i18n';
@@ -18,7 +18,6 @@ const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
 @Component({
   selector: 'app-telegram-notify',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './telegram-notify.html',
   host: { class: 'flex flex-col gap-2' },
 })

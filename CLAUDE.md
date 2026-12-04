@@ -73,7 +73,8 @@ supabase/functions/    Edge Functions, по папке на функцию
 
 ## Angular
 
-- Только standalone, `ChangeDetectionStrategy.OnPush`, `inject()`, `input()` / `output()` / `computed()` / `signal()`.
+- Только standalone, `inject()`, `input()` / `output()` / `computed()` / `signal()`.
+- OnPush в Angular 22 — по умолчанию: `changeDetection` не указывать. `ChangeDetectionStrategy.Eager` — только осознанно, с комментарием «почему» (`Default` — deprecated).
 - Шаблоны — встроенный control flow: `@if`, `@for (… ; track …)`, `@switch`, `@let`. Без `*ngIf` / `NgModule`.
 - Состояние экрана — `signalStore` из `@ngrx/signals`, в `providers` страницы (живёт, пока открыт экран).
   Асинхронные потоки — `rxMethod` + `switchMap` (новый запрос отменяет старый), ошибки ловить **внутри** `switchMap`.

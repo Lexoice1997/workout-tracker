@@ -1,5 +1,5 @@
 // apps/web/src/features/log-body-metric/ui/body-metric-form.ts — новый замер / правка замера
-import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
+import { Component, computed, input, type OnInit, output, signal } from '@angular/core';
 import { todayLocal } from '@tracker/domain';
 import type { BodyField } from '@tracker/domain';
 import type { BodyMetric, BodyMetricInput } from '@web/entities/body-metric';
@@ -30,7 +30,6 @@ const toText = (v: number | null): string => (v === null ? '' : formatKg(v));
 @Component({
   selector: 'app-body-metric-form',
   imports: [TPipe, UiButton, UiDatePicker],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './body-metric-form.html',
 })
 export class BodyMetricForm implements OnInit {

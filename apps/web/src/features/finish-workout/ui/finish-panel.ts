@@ -1,5 +1,5 @@
 // apps/web/src/features/finish-workout/ui/finish-panel.ts — итог тренировки: кардио + заметка
-import { ChangeDetectionStrategy, Component, inject, input, type OnInit, output, signal } from '@angular/core';
+import { Component, inject, input, type OnInit, output, signal } from '@angular/core';
 import type { Workout } from '@tracker/domain';
 import { WorkoutRepository } from '@web/entities/workout';
 import { TPipe } from '@web/shared/i18n';
@@ -8,7 +8,6 @@ import { UiButton, UiStepper } from '@web/shared/ui';
 @Component({
   selector: 'app-finish-panel',
   imports: [TPipe, UiButton, UiStepper],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './finish-panel.html',
 })
 export class FinishPanel implements OnInit {

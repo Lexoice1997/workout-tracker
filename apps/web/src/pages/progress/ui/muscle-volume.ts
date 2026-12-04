@@ -1,6 +1,6 @@
 // apps/web/src/pages/progress/ui/muscle-volume.ts — объём по мышцам: подходы в неделю против ориентира 10–20.
 // Только показ: цифры считает muscleVolume() в libs/domain, сюда приходит готовая сводка.
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { VOLUME_RANGE, type MuscleVolume, type MuscleVolumeSummary, type VolumeZone } from '@tracker/domain';
 import { LOCALE, TPipe, t } from '@web/shared/i18n';
 
@@ -25,7 +25,6 @@ const ZONE_CLS: Readonly<Record<VolumeZone, string>> = { low: 'text-warm-text', 
 @Component({
   selector: 'app-muscle-volume',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './muscle-volume.html',
 })
 export class MuscleVolumeCard {

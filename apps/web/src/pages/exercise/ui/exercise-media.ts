@@ -1,6 +1,6 @@
 // apps/web/src/pages/exercise/ui/exercise-media.ts — медиа упражнения: свой ролик, иначе два кадра (старт/финиш) со сменой —
 // выглядит как анимация, весит ~40 КБ. Без медиа (своё упражнение) — заглушка со снарядом.
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import { TPipe, t } from '@web/shared/i18n';
 
 /** Пользователь просил меньше движения — кадры не меняем сами, только по кнопке */
@@ -15,7 +15,6 @@ const reducedMotion = (): boolean => {
 @Component({
   selector: 'app-exercise-media',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* 0–40% старт, 50–90% финиш: кадр «держится», переход мягкий */
     @keyframes swap { 0%, 40% { opacity: 0; } 50%, 90% { opacity: 1; } 100% { opacity: 0; } }

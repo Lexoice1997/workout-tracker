@@ -1,6 +1,6 @@
 // apps/web/src/pages/workout/ui/workout-review.ts — разбор после «Завершить»: рекорды и что делать в следующий раз.
 // Чистая математика из @tracker/domain (workoutReview), без ИИ — бесплатно и мгновенно.
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import type { ReviewTip, WorkoutReview } from '@tracker/domain';
 import { LOCALE, TPipe, t } from '@web/shared/i18n';
 import { formatKg } from '@web/shared/lib/format';
@@ -12,7 +12,6 @@ type Tone = 'good' | 'warn' | 'info';
 @Component({
   selector: 'app-workout-review',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workout-review.html',
   host: { class: 'flex flex-col gap-3' },
 })

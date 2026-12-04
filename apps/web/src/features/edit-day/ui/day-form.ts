@@ -1,5 +1,5 @@
 // apps/web/src/features/edit-day/ui/day-form.ts — название и день недели тренировки
-import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
+import { Component, computed, input, type OnInit, output, signal } from '@angular/core';
 import type { DayPatch, ProgramDay } from '@web/entities/program';
 import { dateFormat, LOCALE, TPipe } from '@web/shared/i18n';
 import { UiButton } from '@web/shared/ui';
@@ -14,7 +14,6 @@ const WEEKDAYS: readonly string[] = Array.from({ length: 7 }, (_, i) => {
 @Component({
   selector: 'app-day-form',
   imports: [TPipe, UiButton],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './day-form.html',
 })
 export class DayForm implements OnInit {

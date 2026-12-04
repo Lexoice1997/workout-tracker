@@ -1,7 +1,7 @@
 // apps/web/src/app/layout/update-banner.ts — обновление приложения после деплоя.
 // Service worker отдаёт кэш и сам ищет новую версию только при загрузке страницы. Установленное приложение
 // (иконка на экране) не перезагружается, а возвращается из фона — поэтому проверяем сами и подхватываем новую версию.
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { SwUpdate, type VersionReadyEvent } from '@angular/service-worker';
@@ -16,7 +16,6 @@ const isBusy = (url: string) => url.startsWith('/workout');
 @Component({
   selector: 'app-update-banner',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './update-banner.html',
 })
 export class UpdateBanner {

@@ -1,9 +1,7 @@
 // apps/web/src/shared/ui/sheet/sheet.ts — нижняя шторка (bottom sheet) как у таймера отдыха.
 // Закрывается по фону, крестику и Esc; фокус — на «Закрыть» при открытии и обратно на кнопку-открывашку при закрытии;
 // страница под шторкой не прокручивается. Содержимое — через <ng-content>.
-import {
-  afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, output, viewChild,
-} from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { TPipe } from '@web/shared/i18n';
 
 let seq = 0;
@@ -11,7 +9,6 @@ let seq = 0;
 @Component({
   selector: 'ui-sheet',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'closed.emit()' },
   templateUrl: './sheet.html',
   styles: `

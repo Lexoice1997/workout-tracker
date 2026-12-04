@@ -1,5 +1,5 @@
 // apps/web/src/pages/history/ui/history.page.ts — тренировки по неделям, новые сверху
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SupabaseWorkoutRepository, WorkoutRepository, type HistoryEntry } from '@web/entities/workout';
 import { t, TPipe, type TKey } from '@web/shared/i18n';
@@ -29,7 +29,6 @@ function savedView(): View {
   selector: 'app-history-page',
   imports: [HistoryCalendar, RouterLink, UiButton, TPipe, ExerciseThumb],
   providers: [HistoryStore, { provide: WorkoutRepository, useClass: SupabaseWorkoutRepository }],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './history.page.html',
 })
 export class HistoryPage {

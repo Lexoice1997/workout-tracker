@@ -1,5 +1,5 @@
 // apps/web/src/features/auth-by-email/ui/login-form.ts — Angular 22, typed reactive forms
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SessionStore } from '@web/entities/session';
 import { t, TPipe } from '@web/shared/i18n';
@@ -10,7 +10,6 @@ export type AuthMode = 'sign-in' | 'sign-up';
 @Component({
   selector: 'app-login-form',
   imports: [ReactiveFormsModule, UiButton, TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-form.html',
 })
 export class LoginForm {

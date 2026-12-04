@@ -1,5 +1,5 @@
 // apps/web/src/pages/body/ui/body.page.ts — замеры: последний, динамика, форма, история
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import type { BodyField, FieldChange, GapTrend } from '@tracker/domain';
 import { BodyMetricRepository, SupabaseBodyMetricRepository, type BodyMetric } from '@web/entities/body-metric';
 import { MealRepository, SupabaseMealRepository } from '@web/entities/meal';
@@ -26,7 +26,6 @@ const v = (n: number | null) => (n === null ? '—' : formatKg(n));
     { provide: BodyMetricRepository, useClass: SupabaseBodyMetricRepository },
     { provide: MealRepository, useClass: SupabaseMealRepository }, // калории для графика
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './body.page.html',
 })
 export class BodyPage {

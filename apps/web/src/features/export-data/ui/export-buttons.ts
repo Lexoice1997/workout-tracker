@@ -1,5 +1,5 @@
 // apps/web/src/features/export-data/ui/export-buttons.ts — скачать всё в JSON (бэкап) или таблицы CSV: тренировки, питание, тело
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { todayLocal } from '@tracker/domain';
 import { t, TPipe, type TKey } from '@web/shared/i18n';
 import { UiButton } from '@web/shared/ui';
@@ -17,7 +17,6 @@ const CSV_KINDS: readonly { readonly kind: CsvKind; readonly label: TKey }[] = [
 @Component({
   selector: 'app-export-buttons',
   imports: [UiButton, TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './export-buttons.html',
 })
 export class ExportButtons {

@@ -1,6 +1,6 @@
 // apps/web/src/pages/records/ui/records.page.ts — «Рекорды»: лучшее по каждому упражнению за всё время.
 // Считает @tracker/domain (personalRecords) по истории тренировок; сверху — упражнения с весом по e1RM.
-import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from '@angular/core';
+import { Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { personalRecords, type ExerciseRecords } from '@tracker/domain';
 import { SupabaseWorkoutRepository, WorkoutRepository } from '@web/entities/workout';
@@ -15,7 +15,6 @@ const HISTORY_LIMIT = 2000;
   selector: 'app-records-page',
   imports: [RouterLink, TPipe, ExerciseThumb],
   providers: [{ provide: WorkoutRepository, useClass: SupabaseWorkoutRepository }],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './records.page.html',
 })
 export class RecordsPage implements OnInit {

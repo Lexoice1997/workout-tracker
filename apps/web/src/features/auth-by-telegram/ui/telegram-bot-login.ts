@@ -1,7 +1,7 @@
 // apps/web/src/features/auth-by-telegram/ui/telegram-bot-login.ts — вход через бота в браузере и мобильном приложении.
 // Кнопка → запрос входа (tg-auth start) → код на экране и ссылка на бота → «Войти» в боте → опрос забирает сессию.
 // Ссылку открывает отдельный тап: window.open после await Safari блокирует, а код пользователь видит до бота.
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, output, signal } from '@angular/core';
+import { Component, DestroyRef, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionStore, type TelegramLoginRequest } from '@web/entities/session';
 import { environment } from '@web/shared/config';
@@ -16,7 +16,6 @@ const TG_ICON = 'M9.78 15.27l-.4 4.02c.57 0 .82-.25 1.12-.54l2.69-2.57 5.58 4.08
 @Component({
   selector: 'app-telegram-bot-login',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './telegram-bot-login.html',
 })
 export class TelegramBotLogin {

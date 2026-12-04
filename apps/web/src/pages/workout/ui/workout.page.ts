@@ -1,7 +1,5 @@
 // apps/web/src/pages/workout/ui/workout.page.ts — тренировка одной страницей: все упражнения с таблицами подходов, таймер отдыха
-import {
-  ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, type OnInit, signal, untracked,
-} from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, type OnInit, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { restAdvice, setWeights, swapCandidates, workoutReview, type Exercise, type Workout, type WorkoutReview } from '@tracker/domain';
 import { ProfileSettings, REST_CHOICES } from '@web/entities/profile';
@@ -43,7 +41,6 @@ type SwapScope = 'today' | 'program';
     { provide: WorkoutRepository, useClass: OfflineWorkoutRepository },
     { provide: ProgramRepository, useClass: SupabaseProgramRepository }, // своё упражнение — в каталог
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workout.page.html',
 })
 export class WorkoutPage implements OnInit {

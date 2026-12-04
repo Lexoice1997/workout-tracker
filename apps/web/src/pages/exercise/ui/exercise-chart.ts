@@ -1,6 +1,6 @@
 // apps/web/src/pages/exercise/ui/exercise-chart.ts — линия показателя по тренировкам; тап по точке — её значение сверху.
 // Ось X — время (не порядковый номер): перерыв в тренировках виден как разрыв. Чистый SVG.
-import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
+import { Component, computed, effect, input, signal } from '@angular/core';
 import type { SeriesPoint } from '@tracker/domain';
 import { TPipe } from '@web/shared/i18n';
 import { formatDateLabel, formatInt, formatKg } from '@web/shared/lib/format';
@@ -13,7 +13,6 @@ const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 @Component({
   selector: 'app-exercise-chart',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './exercise-chart.html',
 })
 export class ExerciseChart {

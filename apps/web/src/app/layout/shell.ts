@@ -1,6 +1,6 @@
 // apps/web/src/app/layout/shell.ts — оболочка закрытой части: навигация + контент
 import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { AppearanceSync } from '@web/entities/profile';
@@ -18,7 +18,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0] ?? '/';
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, AppNav, SyncStatus, TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.html',
 })
 export class Shell {

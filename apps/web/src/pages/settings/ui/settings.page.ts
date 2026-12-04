@@ -1,5 +1,5 @@
 // apps/web/src/pages/settings/ui/settings.page.ts — «Настройки»: аккаунт, вид, тренировка, питание, данные, выход и удаление
-import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from '@angular/core';
+import { Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AppearanceSync, ProfileSettings } from '@web/entities/profile';
 import { SessionStore } from '@web/entities/session';
@@ -22,7 +22,6 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 @Component({
   selector: 'app-settings-page',
   imports: [ExportButtons, TelegramNotify, UiButton, TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
 })
 export class SettingsPage implements OnInit {

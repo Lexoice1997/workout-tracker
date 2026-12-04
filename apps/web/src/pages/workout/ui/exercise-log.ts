@@ -1,5 +1,5 @@
 // apps/web/src/pages/workout/ui/exercise-log.ts — карточка упражнения: таблица подходов, у каждого свой вес и повторы
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, type OnInit, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, type OnInit, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BAR_KG, bestE1rm, decide, nextPlan, platesPerSide, setWeights, warmupSets, type SetLog, type Workout } from '@tracker/domain';
 import { WorkoutRepository, type ExerciseCardVm } from '@web/entities/workout';
@@ -53,7 +53,6 @@ interface RowView extends RowState {
 @Component({
   selector: 'app-exercise-log',
   imports: [RouterLink, TPipe, ExerciseThumb],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block scroll-mt-24' },
   templateUrl: './exercise-log.html',
 })

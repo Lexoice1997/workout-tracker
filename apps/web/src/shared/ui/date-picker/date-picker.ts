@@ -1,6 +1,6 @@
 // apps/web/src/shared/ui/date-picker/date-picker.ts — UI-кит: свой календарь вместо <input type="date">
 import {
-  afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector,
+  afterNextRender, Component, computed, ElementRef, inject, Injector,
   input, model, signal, viewChild,
 } from '@angular/core';
 import { dateFormat, LOCALE, t, TPipe } from '../../i18n';
@@ -29,7 +29,6 @@ const cap = (s: string) => s.charAt(0).toLocaleUpperCase(LOCALE) + s.slice(1);
 @Component({
   selector: 'ui-date-picker',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative inline-block',
     '(document:pointerdown)': 'onOutside($event)',

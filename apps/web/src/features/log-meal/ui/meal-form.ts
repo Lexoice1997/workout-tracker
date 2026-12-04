@@ -1,5 +1,5 @@
 // apps/web/src/features/log-meal/ui/meal-form.ts — приём пищи вручную, черновик от ИИ (фото/текст) или правка записи
-import { ChangeDetectionStrategy, Component, computed, input, type OnInit, output, signal } from '@angular/core';
+import { Component, computed, input, type OnInit, output, signal } from '@angular/core';
 import { MEAL_SLOTS, macrosLookOff, scaleItem, slotByHour, sumMacros, type IsoDate } from '@tracker/domain';
 import type { Meal, MealDraft, MealInput, MealItem, MealSlot } from '@web/entities/meal';
 import { TPipe, t, type TKey } from '@web/shared/i18n';
@@ -29,7 +29,6 @@ const emptyItem = (): MealItem => ({ name: '', grams: 100, kcal: 0, protein: 0, 
 @Component({
   selector: 'app-meal-form',
   imports: [TPipe, UiButton],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './meal-form.html',
 })
 export class MealForm implements OnInit {

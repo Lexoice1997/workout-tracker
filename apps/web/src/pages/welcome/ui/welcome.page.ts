@@ -1,5 +1,5 @@
 // apps/web/src/pages/welcome/ui/welcome.page.ts — знакомство: цель, дни, опыт, о себе → программа и норма питания
-import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, signal } from '@angular/core';
+import { Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   ageFromBirthYear, calcTargets, isValidBody, todayLocal, waterTarget,
@@ -58,7 +58,6 @@ const LITERS = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
     { provide: ProgramRepository, useClass: SupabaseProgramRepository },
     { provide: BodyMetricRepository, useClass: SupabaseBodyMetricRepository },
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './welcome.page.html',
 })
 export class WelcomePage implements OnInit {

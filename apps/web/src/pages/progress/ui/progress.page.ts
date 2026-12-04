@@ -1,5 +1,5 @@
 // apps/web/src/pages/progress/ui/progress.page.ts — цели и темп по e1RM, объём по мышцам
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { GoalRepository, SupabaseGoalRepository } from '@web/entities/goal';
 import { GoalForm } from '@web/features/edit-goal';
 import { GoalChart } from '@web/widgets/goal-chart';
@@ -20,7 +20,6 @@ const pace = (kg: number) => (kg >= 0 ? '+' : '−') + formatKg(Math.abs(Number(
   selector: 'app-progress-page',
   imports: [GoalChart, GoalForm, MuscleVolumeCard, TPipe, UiButton],
   providers: [ProgressStore, { provide: GoalRepository, useClass: SupabaseGoalRepository }],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './progress.page.html',
 })
 export class ProgressPage {

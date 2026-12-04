@@ -1,5 +1,5 @@
 // apps/web/src/pages/login/ui/login.page.ts — вход: в Telegram Mini App — сам через Telegram; в браузере — почта или Telegram через бота
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { SessionStore } from '@web/entities/session';
 import { LoginForm, type AuthMode } from '@web/features/auth-by-email';
@@ -10,7 +10,6 @@ import { lang, LANG_NAMES, LANGS, setLanguage, t, TPipe, type Lang } from '@web/
 @Component({
   selector: 'app-login-page',
   imports: [LoginForm, TelegramAuth, TelegramBotLogin, TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.page.html',
 })
 export class LoginPage {

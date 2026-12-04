@@ -1,6 +1,6 @@
 // apps/web/src/pages/body/ui/weight-kcal-chart.ts — вес (линия) и калории (столбики) по неделям: работает ли норма.
 // Два графика друг под другом с общей осью недель — не две оси Y на одном: так читается без подсказки. Чистый SVG.
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import type { WeightKcalTrend, WeightKcalWeek } from '@tracker/domain';
 import { LOCALE, TPipe, t } from '@web/shared/i18n';
 import { formatInt, formatKg } from '@web/shared/lib/format';
@@ -15,7 +15,6 @@ const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);
 @Component({
   selector: 'app-weight-kcal-chart',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './weight-kcal-chart.html',
 })
 export class WeightKcalChart {

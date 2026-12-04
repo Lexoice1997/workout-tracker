@@ -1,5 +1,5 @@
 // apps/web/src/widgets/app-nav/ui/app-nav.ts — три вкладки внизу на телефоне, боковое меню с lg (≥1024px)
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { ProfileSettings } from '@web/entities/profile';
@@ -47,7 +47,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0] ?? '/';
 @Component({
   selector: 'app-nav',
   imports: [RouterLink, TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   templateUrl: './app-nav.html',
 })

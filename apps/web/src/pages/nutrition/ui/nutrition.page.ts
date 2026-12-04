@@ -1,6 +1,6 @@
 // apps/web/src/pages/nutrition/ui/nutrition.page.ts — питание за день: кольцо калорий, белок, записи
 // Еду можно записать по фото или текстом (ИИ считает черновик КБЖУ), вручную или повтором недавнего.
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { waterTarget, weekdayMon0, type Meal } from '@tracker/domain';
 import { MealRepository, OfflineMealRepository } from '@web/entities/meal';
 import { ProfileSettings } from '@web/entities/profile';
@@ -33,7 +33,6 @@ interface WeekBar {
     { provide: MealRepository, useClass: OfflineMealRepository },
     { provide: WaterRepository, useClass: OfflineWaterRepository },
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './nutrition.page.html',
 })
 export class NutritionPage {

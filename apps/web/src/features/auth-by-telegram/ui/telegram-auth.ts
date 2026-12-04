@@ -1,5 +1,5 @@
 // apps/web/src/features/auth-by-telegram/ui/telegram-auth.ts — вход внутри Telegram Mini App: без почты и пароля
-import { ChangeDetectionStrategy, Component, inject, type OnInit, output, signal } from '@angular/core';
+import { Component, inject, type OnInit, output, signal } from '@angular/core';
 import { SessionStore } from '@web/entities/session';
 import { TPipe } from '@web/shared/i18n';
 import { telegramWebApp } from '@web/shared/lib/telegram';
@@ -10,7 +10,6 @@ const AUTO_KEY = 'tg-auto-signin';
 @Component({
   selector: 'app-telegram-auth',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './telegram-auth.html',
 })
 export class TelegramAuth implements OnInit {

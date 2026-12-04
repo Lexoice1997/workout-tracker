@@ -1,5 +1,5 @@
 // apps/web/src/widgets/sync-status/ui/sync-status.ts — полоска «нет сети / в очереди N / ошибка отправки»
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { WorkoutOutbox } from '@web/entities/workout';
 import { Outbox } from '@web/shared/lib/outbox';
 import { t, TPipe } from '@web/shared/i18n';
@@ -7,7 +7,6 @@ import { t, TPipe } from '@web/shared/i18n';
 @Component({
   selector: 'app-sync-status',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   templateUrl: './sync-status.html',
 })

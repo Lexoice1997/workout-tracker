@@ -1,12 +1,11 @@
 // apps/web/src/shared/ui/stepper/stepper.ts — UI-кит: − значение +
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { Component, computed, input, model } from '@angular/core';
 import { TPipe } from '@web/shared/i18n';
 import { hapticSelection } from '@web/shared/lib/telegram';
 
 @Component({
   selector: 'ui-stepper',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stepper.html',
 })
 export class UiStepper {

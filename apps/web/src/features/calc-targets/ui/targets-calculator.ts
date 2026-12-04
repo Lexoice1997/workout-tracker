@@ -1,6 +1,6 @@
 // apps/web/src/features/calc-targets/ui/targets-calculator.ts — калькулятор нормы калорий и белка.
 // Пол, возраст, рост, вес, активность, цель → Миффлин — Сан Жеор (@tracker/domain) → «Применить» сохраняет норму в профиль.
-import { ChangeDetectionStrategy, Component, computed, inject, type OnInit, output, signal } from '@angular/core';
+import { Component, computed, inject, type OnInit, output, signal } from '@angular/core';
 import {
   ageFromBirthYear, calcTargets, isValidBody, type Activity, type FitnessGoal, type Sex,
 } from '@tracker/domain';
@@ -37,7 +37,6 @@ const num = (s: string): number => parseDecimal(s) ?? Number.NaN;
 @Component({
   selector: 'app-targets-calculator',
   imports: [TPipe, UiButton],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './targets-calculator.html',
 })
 export class TargetsCalculator implements OnInit {

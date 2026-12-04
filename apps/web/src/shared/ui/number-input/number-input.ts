@@ -1,5 +1,5 @@
 // apps/web/src/shared/ui/number-input/number-input.ts — UI-кит: число с запятой + кнопки ± шаг
-import { ChangeDetectionStrategy, Component, effect, input, model, signal } from '@angular/core';
+import { Component, effect, input, model, signal } from '@angular/core';
 import { TPipe } from '@web/shared/i18n';
 import { hapticSelection } from '@web/shared/lib/telegram';
 
@@ -16,7 +16,6 @@ const format = (v: number | null): string => (v === null ? '' : String(v).replac
 @Component({
   selector: 'ui-number-input',
   imports: [TPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './number-input.html',
 })
 export class UiNumberInput {
