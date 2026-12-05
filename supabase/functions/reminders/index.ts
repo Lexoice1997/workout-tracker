@@ -2,14 +2,16 @@
 // Для каждого привязанного чата смотрим локальный час пользователя (profiles.timezone):
 //  • notify_workout_hour — сегодня день тренировки по программе, а тренировки ещё нет → «ещё успеешь»;
 //  • notify_food_hour — за день ничего не записано → «запиши еду»; записано, но белка < 90% цели → «добери N г».
+//  • владельцу (OWNER_USER_ID, иначе MCP_USER_ID) по воскресеньям в 20:00 — сводка: новые пользователи, кто активен.
 // Каждое напоминание — не чаще раза в день (notification_log). Без ИИ: только запросы к своей базе.
 // Вызов: POST с заголовком x-cron-secret — секрет reminders_cron_secret из Vault (pg_cron берёт оттуда же).
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { serve } from '../_shared/sentry.ts';
 import { secretMatches } from '../_shared/safe-equal.ts';
+import { adminDigest, isOwner, type DigestActivity } from './admin-digest.ts';
 
 type Lang = 'ru' | 'en' | 'uz' | 'kaa';
-type Kind = 'workout' | 'food' | 'weekly';
+type Kind = 'workout' | 'food' | 'weekly' | 'admin';
 
 const T: Readonly<Record<Lang, {
   workout: (day: string) => string;
@@ -152,6 +154,7 @@ serve('reminders', async (req) => {
   const url = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const appUrl = Deno.env.get('APP_URL'); // необязательно: кнопка «Открыть приложение» под сообщением
+  const ownerId = Deno.env.get('OWNER_USER_ID') ?? Deno.env.get('MCP_USER_ID'); // сводка по пользователям — только ему
   if (!token || !url || !serviceKey) return new Response('not configured', { status: 500 });
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -255,6 +258,8 @@ serve('reminders', async (req) => {
     if (settings.workout && hour === settings.workoutHour) kinds.push('workout');
     if (settings.food && hour === settings.foodHour) kinds.push('food');
     if (settings.weekly && weekday === 7 && hour === WEEKLY_HOUR) kinds.push('weekly'); // воскресенье вечером
+    // сводка владельцу не зависит от notify_weekly: это не напоминание, а отчёт о приложении
+    if (isOwner(l.user_id, ownerId) && weekday === 7 && hour === WEEKLY_HOUR) kinds.push('admin');
     if (kinds.length) {
       due.push({
         userId: l.user_id, chatId: Number(l.chat_id), lang: langOf(l.lang), date, weekday, kinds,
@@ -348,6 +353,26 @@ serve('reminders', async (req) => {
     return [x.weekTitle, ...lines, '', x.weekMore].join('\n');
   }
 
+  /** Сводка владельцу: все пользователи и их записи за неделю. Почты не читаем — только id и дату регистрации */
+  async function adminText(d: Due): Promise<string> {
+    const from = addDays(d.date, -6);
+    const users: { id: string; createdAt: string }[] = [];
+    for (let page = 1; ; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw error;
+      users.push(...data.users.map((u) => ({ id: u.id, createdAt: u.created_at })));
+      if (data.users.length < 1000) break;
+    }
+    const tables = [['workouts', 'workout'], ['meals', 'meal'], ['body_metrics', 'body'], ['water_logs', 'water']] as const;
+    const rows = await Promise.all(tables.map(([table]) =>
+      admin.from(table).select('user_id, date').gte('date', from).lte('date', d.date).limit(10000)));
+    const activity: DigestActivity[] = rows.flatMap((r, i) =>
+      (r.data ?? []).map((x) => ({ userId: x.user_id, kind: tables[i][1], date: x.date })));
+    return adminDigest({
+      ownerId: d.userId, users, activity, telegramUserIds: new Set((links ?? []).map((l) => l.user_id)), from, to: d.date,
+    });
+  }
+
   let sent = 0;
   for (const d of due) {
     try {
@@ -370,6 +395,7 @@ serve('reminders', async (req) => {
         const text = await weeklyText(d);
         if (text && (await send(d, 'weekly', text))) sent++;
       }
+      if (d.kinds.includes('admin') && (await send(d, 'admin', await adminText(d)))) sent++;
     } catch (e) {
       console.error('reminders', d.userId, e);
     }
