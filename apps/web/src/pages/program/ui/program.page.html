@@ -179,13 +179,42 @@
                 </div>
               </div>
             } @else {
+              @let open = store.openSaved() === sp.id;
               <div class="flex items-center justify-between gap-3">
-                <div class="flex min-w-0 flex-col gap-0.5">
-                  <span class="text-body font-medium">{{ sp.title }}</span>
-                  <span class="text-caption text-muted tabular-nums">{{ savedInfo(sp) }}</span>
-                </div>
+                <!-- вся строка-название раскрывает просмотр: тап-цель шире, чем маленькая ссылка -->
+                <button type="button" class="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left" [attr.aria-expanded]="open" [attr.aria-controls]="'saved-' + sp.id" (click)="store.toggleSaved(sp.id)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"
+                       class="shrink-0 text-muted transition-transform" [class.rotate-90]="open"><path d="M9 6l6 6-6 6" /></svg>
+                  <span class="flex min-w-0 flex-col gap-0.5">
+                    <span class="text-body font-medium">{{ sp.title }}</span>
+                    <span class="text-caption text-muted tabular-nums">{{ savedInfo(sp) }}</span>
+                  </span>
+                </button>
                 <button type="button" [class]="link" [disabled]="store.saving()" (click)="store.askConfirm('activate:' + sp.id)">{{ 'program.mine.activate' | t }}</button>
               </div>
+              @if (open) {
+                <div [id]="'saved-' + sp.id" class="mt-2 flex flex-col gap-3 rounded-xl bg-soft p-3">
+                  @for (day of sp.days; track $index) {
+                    <div class="flex flex-col gap-1">
+                      <h3 class="text-caption font-semibold">
+                        <span class="text-muted">{{ day.weekday ? weekday(day.weekday) + ' ·' : '' }}</span> {{ day.title }}
+                      </h3>
+                      <ul class="flex flex-col gap-0.5">
+                        @for (e of day.exercises; track $index) {
+                          <li class="flex justify-between gap-3 text-caption">
+                            <span class="min-w-0">{{ e.name }}</span>
+                            <span class="shrink-0 text-muted tabular-nums">{{ scheme(e.sets, e.repMin, e.repMax) }}</span>
+                          </li>
+                        } @empty {
+                          <li class="text-caption text-muted">{{ 'program.noExercises' | t }}</li>
+                        }
+                      </ul>
+                    </div>
+                  } @empty {
+                    <p class="text-caption text-muted">{{ 'program.mine.noDays' | t }}</p>
+                  }
+                </div>
+              }
             }
           </li>
         }

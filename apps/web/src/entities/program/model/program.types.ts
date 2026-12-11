@@ -36,7 +36,8 @@ export interface SavedProgram {
   readonly id: string;
   readonly title: string;
   readonly cycleStart: string | null;
-  readonly dayCount: number;
+  /** Для просмотра перед включением: дни и упражнения по порядку */
+  readonly days: ProgramTemplate['days'];
 }
 
 export type TemplateLevel = 'beginner' | 'intermediate' | 'advanced';

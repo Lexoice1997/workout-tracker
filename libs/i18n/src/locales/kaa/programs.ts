@@ -51,6 +51,7 @@ export const programs: Translation<typeof source> = {
       activate: 'Aktiv etiw',
       confirm: '«{title}» aktiv etilsin be? Cikl búgin baslanadı, házirgi baǵdarlama usı jerde saqlanadı.',
       yes: 'Awa, aktiv etiw',
+      noDays: 'Baǵdarlamada házirshe kúnler joq.',
     },
   },
   welcome: {

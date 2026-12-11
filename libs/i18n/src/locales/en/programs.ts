@@ -51,6 +51,7 @@ export const programs: Translation<typeof source> = {
       activate: 'Make active',
       confirm: 'Make “{title}” active? The cycle starts today; your current program will be kept here.',
       yes: 'Yes, make active',
+      noDays: 'This program has no days yet.',
     },
   },
   welcome: {

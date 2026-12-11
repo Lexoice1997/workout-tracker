@@ -66,10 +66,12 @@ export class ProgramPage implements OnInit {
 
   /** «3 дня · старт 5 января» */
   protected savedInfo(p: SavedProgram): string {
-    const parts = [t('program.mine.days', { n: p.dayCount })];
+    const parts = [t('program.mine.days', { n: p.days.length })];
     if (p.cycleStart) parts.push(t('program.mine.start', { date: LONG.format(new Date(`${p.cycleStart}T00:00:00Z`)) }));
     return parts.join(' · ');
   }
+
+  protected readonly scheme = formatScheme;
 
   /** «4 × 8–10 · старт 72,5 кг · шаг 2,5» */
   protected details(s: ProgramSlot): string {

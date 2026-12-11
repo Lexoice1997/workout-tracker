@@ -51,6 +51,7 @@ export const programs: Translation<typeof source> = {
       activate: 'Faol qilish',
       confirm: '«{title}» faol qilinsinmi? Sikl bugundan boshlanadi, joriy dastur shu yerda saqlanadi.',
       yes: 'Ha, faol qilish',
+      noDays: 'Dasturda hali kunlar yoʻq.',
     },
   },
   welcome: {

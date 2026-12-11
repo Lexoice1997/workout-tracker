@@ -15,6 +15,8 @@ interface ProgramState {
   readonly templates: readonly ProgramTemplate[];
   /** Свои неактивные программы: заготовки следующих блоков и прошлые */
   readonly saved: readonly SavedProgram[];
+  /** Какая из «Моих программ» раскрыта для просмотра */
+  readonly openSaved: string | null;
   readonly status: 'loading' | 'ready' | 'empty' | 'error';
   readonly error: string | null;
   /** Что раскрыто: id слота | 'new:<dayId>' | 'day:<dayId>' | 'day:new' | 'cycle' */
@@ -31,7 +33,7 @@ const nextSort = (items: readonly { readonly sort: number }[]) => Math.max(0, ..
 
 export const ProgramStore = signalStore(
   withState<ProgramState>({
-    program: null, catalog: [], templates: [], saved: [], status: 'loading', error: null,
+    program: null, catalog: [], templates: [], saved: [], openSaved: null, status: 'loading', error: null,
     editing: null, confirm: null, reorderDay: null, savedId: null, saving: false, formError: null,
   }),
   withMethods((store, repo = inject(ProgramRepository)) => {
@@ -113,6 +115,9 @@ export const ProgramStore = signalStore(
         } catch (e) {
           patchState(store, { saving: false, formError: message(e) });
         }
+      },
+      toggleSaved(programId: string): void {
+        patchState(store, { openSaved: store.openSaved() === programId ? null : programId });
       },
       edit(key: string | null): void {
         patchState(store, { editing: key, confirm: null, formError: null, savedId: null });

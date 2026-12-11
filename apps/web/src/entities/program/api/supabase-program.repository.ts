@@ -120,7 +120,7 @@ export class SupabaseProgramRepository extends ProgramRepository {
   override async saved(): Promise<SavedProgram[]> {
     const { data, error } = await this.sb
       .from('programs')
-      .select('id, title, cycle_start, program_days(id)') // id дней, а не (count): агрегаты PostgREST в Supabase по умолчанию выключены
+      .select('id, title, cycle_start, program_days(title, weekday, sort, program_exercises(sets, rep_min, rep_max, sort, exercises(name)))')
       .eq('is_active', false)
       .not('user_id', 'is', null) // шаблоны — в templates()
       .order('cycle_start', { ascending: false, nullsFirst: false });
@@ -129,7 +129,17 @@ export class SupabaseProgramRepository extends ProgramRepository {
       id: p.id,
       title: tc(p.title),
       cycleStart: p.cycle_start,
-      dayCount: p.program_days.length,
+      // тот же вид, что у шаблонов: просмотр без редактора
+      days: [...p.program_days].sort(bySort).map((d) => ({
+        title: tc(d.title),
+        weekday: d.weekday,
+        exercises: [...d.program_exercises].sort(bySort).map((e) => ({
+          name: tc(e.exercises?.name ?? '—'),
+          sets: e.sets,
+          repMin: e.rep_min,
+          repMax: e.rep_max,
+        })),
+      })),
     }));
   }
 
