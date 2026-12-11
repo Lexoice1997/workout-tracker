@@ -159,6 +159,40 @@
     }
   }
 
+  @if ((store.status() === 'ready' || store.status() === 'empty') && store.saved().length) {
+    <!-- мои программы: заготовки следующих блоков и прошлые; активной может быть только одна -->
+    <section class="flex flex-col rounded-2xl border border-line bg-surface" aria-labelledby="mine-h">
+      <div class="border-b border-line px-4 py-3">
+        <h2 id="mine-h" class="text-body font-semibold">{{ 'program.mine.title' | t }}</h2>
+        <p class="text-caption text-muted">{{ 'program.mine.hint' | t }}</p>
+      </div>
+      <ul class="flex flex-col divide-y divide-line">
+        @for (sp of store.saved(); track sp.id) {
+          <li class="px-4 py-3">
+            @if (store.confirm() === 'activate:' + sp.id) {
+              <div class="flex flex-col gap-3 rounded-xl bg-soft p-3">
+                <p class="text-sm text-ink">{{ 'program.mine.confirm' | t: { title: sp.title } }}</p>
+                @if (store.formError()) { <p role="alert" class="text-sm text-danger">{{ store.formError() }}</p> }
+                <div class="flex gap-2">
+                  <button uiButton size="md" type="button" class="flex-1" [disabled]="store.saving()" (click)="store.activate(sp.id, today)">{{ 'program.mine.yes' | t }}</button>
+                  <button uiButton="secondary" size="md" type="button" class="flex-1" (click)="store.askConfirm(null)">{{ 'program.no' | t }}</button>
+                </div>
+              </div>
+            } @else {
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex min-w-0 flex-col gap-0.5">
+                  <span class="text-body font-medium">{{ sp.title }}</span>
+                  <span class="text-caption text-muted tabular-nums">{{ savedInfo(sp) }}</span>
+                </div>
+                <button type="button" [class]="link" [disabled]="store.saving()" (click)="store.askConfirm('activate:' + sp.id)">{{ 'program.mine.activate' | t }}</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   @if (picking(); as form) {
     <!-- выбор упражнения слота: тот же список с фото и поиском, что при замене в тренировке -->
     <ui-sheet [title]="'slotForm.chooseExercise' | t" (closed)="picking.set(null)">

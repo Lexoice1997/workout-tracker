@@ -43,6 +43,15 @@ export const programs: Translation<typeof source> = {
       step: 'step {kg}',
       repsProgression: 'progress by reps',
     },
+    mine: {
+      title: 'My programs',
+      hint: 'Saved programs. Workouts follow the active one above.',
+      days: { one: '{n} day', other: '{n} days' },
+      start: 'starts {date}',
+      activate: 'Make active',
+      confirm: 'Make “{title}” active? The cycle starts today; your current program will be kept here.',
+      yes: 'Yes, make active',
+    },
   },
   welcome: {
     stepOf: '{step} of {total}',

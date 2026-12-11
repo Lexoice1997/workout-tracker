@@ -2,7 +2,7 @@
 import { afterNextRender, Component, computed, inject, Injector, input, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { cycleWeek, todayLocal } from '@tracker/domain';
-import { ProgramRepository, SupabaseProgramRepository, type ProgramSlot } from '@web/entities/program';
+import { ProgramRepository, SupabaseProgramRepository, type ProgramSlot, type SavedProgram } from '@web/entities/program';
 import { ExercisePicker } from '@web/features/add-exercise';
 import { CycleForm } from '@web/features/edit-cycle';
 import { DayForm } from '@web/features/edit-day';
@@ -62,6 +62,13 @@ export class ProgramPage implements OnInit {
       () => document.getElementById(`slot-${slot}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
       { injector: this.injector },
     );
+  }
+
+  /** «3 дня · старт 5 января» */
+  protected savedInfo(p: SavedProgram): string {
+    const parts = [t('program.mine.days', { n: p.dayCount })];
+    if (p.cycleStart) parts.push(t('program.mine.start', { date: LONG.format(new Date(`${p.cycleStart}T00:00:00Z`)) }));
+    return parts.join(' · ');
   }
 
   /** «4 × 8–10 · старт 72,5 кг · шаг 2,5» */

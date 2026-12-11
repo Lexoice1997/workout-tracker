@@ -43,6 +43,15 @@ export const programs: Translation<typeof source> = {
       step: 'qadam {kg}',
       repsProgression: 'takror qoʻshib boriladi',
     },
+    mine: {
+      title: 'Mening dasturlarim',
+      hint: 'Saqlangan dasturlar. Mashgʻulotlar yuqoridagi faol dastur boʻyicha boradi.',
+      days: { one: '{n} kun', other: '{n} kun' },
+      start: 'boshlanishi {date}',
+      activate: 'Faol qilish',
+      confirm: '«{title}» faol qilinsinmi? Sikl bugundan boshlanadi, joriy dastur shu yerda saqlanadi.',
+      yes: 'Ha, faol qilish',
+    },
   },
   welcome: {
     stepOf: '{step}/{total}',

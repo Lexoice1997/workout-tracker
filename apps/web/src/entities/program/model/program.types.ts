@@ -31,6 +31,14 @@ export interface ProgramTree {
   readonly days: readonly ProgramDayWithSlots[];
 }
 
+/** Своя неактивная программа: заготовка на будущий блок или прошлая, на которую можно вернуться */
+export interface SavedProgram {
+  readonly id: string;
+  readonly title: string;
+  readonly cycleStart: string | null;
+  readonly dayCount: number;
+}
+
 export type TemplateLevel = 'beginner' | 'intermediate' | 'advanced';
 
 /** Готовая программа из каталога (programs с user_id = null) — только для просмотра и копирования */

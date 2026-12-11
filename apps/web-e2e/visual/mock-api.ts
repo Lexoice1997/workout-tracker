@@ -94,7 +94,8 @@ function respond(url: string, single: boolean): unknown {
   const table = path.slice('/rest/v1/'.length);
   switch (table) {
     case 'profiles': return single || url.includes('rest_default_sec') || url.includes('display_name') ? PROFILE : [PROFILE];
-    case 'programs': return url.includes('is_active') ? PROGRAM : [];
+    // is_active=eq.false — «Мои программы»: пусто, чтобы эталоны экрана программы не поменялись
+    case 'programs': return url.includes('is_active=eq.true') ? PROGRAM : [];
     case 'program_exercises': return SLOTS;
     case 'exercises':
       return url.includes('media_slug')

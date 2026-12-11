@@ -43,6 +43,15 @@ export const programs: Translation<typeof source> = {
       step: 'qádem {kg}',
       repsProgression: 'qaytalaw qosıladı',
     },
+    mine: {
+      title: 'Meniń baǵdarlamalarım',
+      hint: 'Saqlanǵan baǵdarlamalar. Shınıǵıwlar joqarıdaǵı aktiv baǵdarlama boyınsha boladı.',
+      days: { one: '{n} kún', other: '{n} kún' },
+      start: 'baslanıwı {date}',
+      activate: 'Aktiv etiw',
+      confirm: '«{title}» aktiv etilsin be? Cikl búgin baslanadı, házirgi baǵdarlama usı jerde saqlanadı.',
+      yes: 'Awa, aktiv etiw',
+    },
   },
   welcome: {
     stepOf: '{step}/{total}',

@@ -571,6 +571,10 @@ export type Database = {
         Args: { p_lang?: string }
         Returns: string
       }
+      activate_program: {
+        Args: { program_id: string; start_date: string }
+        Returns: undefined
+      }
       create_program_from_template: {
         Args: { template_id: string; start_date: string }
         Returns: string

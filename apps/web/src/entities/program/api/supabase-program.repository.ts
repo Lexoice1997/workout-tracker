@@ -5,7 +5,7 @@ import { SUPABASE } from '@web/shared/api';
 import { invalidateCaches } from '@web/shared/lib/memory-cache';
 import { LOCALE, t, tc } from '@web/shared/i18n';
 import type {
-  CatalogExercise, CyclePatch, DayPatch, Equipment, NewExercise, ProgramDay, ProgramSlot, ProgramTemplate, ProgramTree, SlotPatch,
+  CatalogExercise, CyclePatch, DayPatch, Equipment, NewExercise, ProgramDay, ProgramSlot, ProgramTemplate, ProgramTree, SavedProgram, SlotPatch,
   TemplateLevel, TrainingPreferences,
 } from '../model/program.types';
 import { ProgramRepository } from './program.repository';
@@ -113,6 +113,29 @@ export class SupabaseProgramRepository extends ProgramRepository {
 
   override async createFromTemplate(templateId: string, cycleStart: string): Promise<void> {
     const { error } = await this.sb.rpc('create_program_from_template', { template_id: templateId, start_date: cycleStart });
+    if (error) throw new Error(error.message);
+    invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
+  }
+
+  override async saved(): Promise<SavedProgram[]> {
+    const { data, error } = await this.sb
+      .from('programs')
+      .select('id, title, cycle_start, program_days(id)') // id дней, а не (count): агрегаты PostgREST в Supabase по умолчанию выключены
+      .eq('is_active', false)
+      .not('user_id', 'is', null) // шаблоны — в templates()
+      .order('cycle_start', { ascending: false, nullsFirst: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((p) => ({
+      id: p.id,
+      title: tc(p.title),
+      cycleStart: p.cycle_start,
+      dayCount: p.program_days.length,
+    }));
+  }
+
+  override async activate(programId: string, cycleStart: string): Promise<void> {
+    // одной функцией: уникальный индекс programs_one_active не даст включить вторую активную отдельным update
+    const { error } = await this.sb.rpc('activate_program', { program_id: programId, start_date: cycleStart });
     if (error) throw new Error(error.message);
     invalidateCaches('program'); // тренировка и «Сегодня» перечитают программу
   }
