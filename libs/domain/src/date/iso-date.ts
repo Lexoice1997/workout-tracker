@@ -32,3 +32,10 @@ export const weekdayMon0 = (iso: IsoDate): number => (parse(iso).getUTCDay() + 6
 /** Ограничить датой min/max (строки ISO сравниваются лексикографически корректно) */
 export const clampIso = (iso: IsoDate, min: IsoDate | null, max: IsoDate | null): IsoDate =>
   min !== null && iso < min ? min : max !== null && iso > max ? max : iso;
+
+/** Номер дня от 1970-01-01: одна и та же дата → одно число на любом устройстве и в любом поясе */
+export const dayNumber = (iso: IsoDate): number => Math.round(parse(iso).getTime() / 86_400_000);
+
+/** «Что-то дня» из списка длиной count: весь день одно и то же, назавтра — следующее по кругу */
+export const dailyIndex = (iso: IsoDate, count: number): number =>
+  count > 0 ? ((dayNumber(iso) % count) + count) % count : 0;

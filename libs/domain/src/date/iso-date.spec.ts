@@ -1,6 +1,6 @@
 // libs/domain/src/date/iso-date.spec.ts — vitest: «сегодня» и арифметика дат
 import { describe, expect, it } from 'vitest';
-import { addDays, addMonths, clampIso, isIso, todayLocal, weekdayMon0 } from './iso-date';
+import { addDays, addMonths, clampIso, dailyIndex, isIso, todayLocal, weekdayMon0 } from './iso-date';
 
 describe('todayLocal', () => {
   it('отдаёт YYYY-MM-DD', () => expect(todayLocal(new Date(2026, 11, 4, 12))).toBe('2026-12-04'));
@@ -45,4 +45,18 @@ describe('clampIso', () => {
     expect(clampIso('2026-12-31', null, '2026-12-04')).toBe('2026-12-04');
     expect(clampIso('2026-06-01', '2026-01-01', '2026-12-31')).toBe('2026-06-01');
   });
+});
+
+describe('dailyIndex', () => {
+  it('один и тот же день — один индекс', () => expect(dailyIndex('2026-12-12', 20)).toBe(dailyIndex('2026-12-12', 20)));
+  it('назавтра — следующий по кругу', () =>
+    expect(dailyIndex('2026-12-13', 20)).toBe((dailyIndex('2026-12-12', 20) + 1) % 20));
+  it('всегда в пределах списка, и до 1970 тоже', () => {
+    for (const d of ['1969-12-31', '2026-02-28', '2030-07-01']) {
+      const i = dailyIndex(d, 7);
+      expect(i).toBeGreaterThanOrEqual(0);
+      expect(i).toBeLessThan(7);
+    }
+  });
+  it('пустой список — 0, без NaN', () => expect(dailyIndex('2026-12-12', 0)).toBe(0));
 });
